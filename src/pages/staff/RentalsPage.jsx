@@ -60,6 +60,7 @@ export default function RentalsPage({ embedded = false }) {
   const [cancelTarget, setCancelTarget] = useState(null);   // 取消申請確認
   const [editTarget, setEditTarget] = useState(null);       // 修改申請 {r, form:{pickupDate,returnDate,rentalType,quantities}, settings}
   const [noteTarget, setNoteTarget] = useState(null);       // 員工備註 {r, text}
+  const [orderFilter, setOrderFilter] = useState('all'); // 申請單篩選：all 全部｜active 進行中｜closed 已結案（含已取消）
   const [depositTarget, setDepositTarget] = useState(null); // 退回押金確認
   const [depositRefundMethod, setDepositRefundMethod] = useState(''); // 押金退款方式（必選）：cash＝自動寫結帳加減項｜transfer
   const [rowSaving, setRowSaving] = useState(false); // { type:'confirm'|'return', rental }
@@ -190,13 +191,11 @@ export default function RentalsPage({ embedded = false }) {
       <SegmentedTabs
         tabs={[
           { key:'notify', label:`通知${notifyCount>0?` (${notifyCount})`:''}` },
-          { key:'stats', label:'備貨統計' },
-          { key:'padcal', label:'抱石墊月曆' },
-          { key:'all', label:'全部申請' },
-          { key:'history', label:'歷史紀錄' },
+          { key:'orders', label:'申請單' },
+          { key:'stockcal', label:'備貨與月曆' },
         ]}
         value={tab}
-        onChange={k => { setTab(k); if(k==='stats') loadStats(); }}
+        onChange={k => { setTab(k); if(k==='stockcal') loadStats(); }}
         style={{ marginBottom:16 }} />
 
       {loading ? <div style={{ textAlign:'center', color:'#999', padding:40 }}>載入中...</div> : (<>
@@ -234,11 +233,8 @@ export default function RentalsPage({ embedded = false }) {
           </div>
         )}
 
-        {/* ── 抱石墊月曆（自己載入資料） ── */}
-        {tab === 'padcal' && <CrashPadCalendar />}
-
-        {/* ── 備貨統計 ── */}
-        {tab === 'stats' && (
+        {/* ── 備貨與月曆：備貨統計（上）＋抱石墊月曆（下） ── */}
+        {tab === 'stockcal' && (
           <div>
             <div style={{ display:'flex', gap:10, marginBottom:16, alignItems:'flex-end' }}>
               <div>
@@ -312,16 +308,33 @@ export default function RentalsPage({ embedded = false }) {
           </div>
         )}
 
-        {/* ── 全部申請 ── */}
-        {tab === 'all' && (
-          <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-            {rentals.length === 0 && <div style={{ textAlign:'center', color:'#999', padding:40 }}>尚無申請記錄</div>}
-            {rentals.map(r => <RentalCard key={r.id} r={r} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
+        {tab === 'stockcal' && (
+          <div style={{ marginTop:28, paddingTop:20, borderTop:'1px solid #E8D5D5' }}>
+            <div style={{ fontSize:15, fontWeight:700, marginBottom:12 }}>🪨 抱石墊月曆</div>
+            <CrashPadCalendar />
           </div>
         )}
 
-        {/* ── 歷史紀錄（歸還＋押金處理完畢／已取消） ── */}
-        {tab === 'history' && (
+        {/* ── 申請單（原「全部申請」＋「歷史紀錄」）：用篩選切換 ── */}
+        {tab === 'orders' && (
+          <div style={{ display:'flex', gap:8, marginBottom:12, flexWrap:'wrap' }}>
+            {[['all', `全部（${rentals.length}）`], ['active', `進行中（${notifyCount}）`], ['closed', `已結案／已取消（${historyRentals.length}）`]].map(([k, l]) => (
+              <button key={k} onClick={() => setOrderFilter(k)}
+                style={{ height:32, padding:'0 14px', borderRadius:16, border:'0.5px solid ' + (orderFilter === k ? '#8B1A1A' : '#E8D5D5'), background: orderFilter === k ? '#8B1A1A' : '#fff', color: orderFilter === k ? '#fff' : '#666', fontSize:12, fontWeight: orderFilter === k ? 600 : 400, cursor:'pointer' }}>{l}</button>
+            ))}
+          </div>
+        )}
+
+        {/* ── 申請單：全部／進行中（卡片） ── */}
+        {tab === 'orders' && orderFilter !== 'closed' && (
+          <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+            {rentals.length === 0 && <div style={{ textAlign:'center', color:'#999', padding:40 }}>尚無申請記錄</div>}
+            {(orderFilter === 'active' ? rentals.filter(r => ['pending','confirmed','active'].includes(r.status) || awaitDeposit.includes(r)) : rentals).map(r => <RentalCard key={r.id} r={r} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
+          </div>
+        )}
+
+        {/* ── 申請單：已結案／已取消（表格；原「歷史紀錄」：歸還＋押金處理完畢／已取消） ── */}
+        {tab === 'orders' && orderFilter === 'closed' && (
           <div>
             {historyRentals.length === 0 && <div style={{ textAlign:'center', color:'#999', padding:40 }}>尚無歷史紀錄</div>}
             {historyRentals.length > 0 && (
