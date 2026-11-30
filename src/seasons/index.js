@@ -2,10 +2,11 @@
 // 期間：台灣日期 start～end（含首尾）自動啟用，結束自動恢復原樣，不用再部署。
 // 預覽：網址加 ?season=<key>（如 ?season=christmas）可在期間外檢查畫面；舊的 ?thanksgiving=1 仍有效（＝感恩節）。預覽只是畫面，不寫入任何資料。
 import thanksgiving from './thanksgiving.jsx';
+import christmas from './christmas.jsx';
 import { pickActive, pickInbox } from './pick.js';
 
 // 新增一季：在這裡 import 並加入 SEASONS，另在 styles/seasons.css 加 html[data-season="<key>"] 的變數區塊。
-export const SEASONS = { thanksgiving };
+export const SEASONS = { thanksgiving, christmas };
 
 const taipeiToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 

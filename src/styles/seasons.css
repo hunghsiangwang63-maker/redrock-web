@@ -69,3 +69,14 @@ html[data-season="thanksgiving"] {
   --ss-shadow: rgba(90,52,20,.3);
   --ss-bubble-fg: #7A4A21; --ss-bubble-border: #E0A44E; --ss-bubble-shadow: rgba(90,52,20,.25);
 }
+
+html[data-season="christmas"] {
+  --ss-bg: #EAF2FF;
+  --ss-page: radial-gradient(1200px 500px at 85% -5%, rgba(255,255,255,.8), transparent 60%), linear-gradient(180deg,#EAF2FF 0%,#DCE8FA 60%,#CFDDF4 100%);
+  --ss-nav-bg: #F4F8FF; --ss-nav-border: #C9D8F0; --ss-nav-shadow: 0 -2px 10px rgba(40,60,110,.12);
+  --ss-nav-active-bg: #FFD9DC; --ss-nav-active-fg: #8F1822;
+  --ss-shadow: rgba(20,30,70,.3);
+  --ss-bubble-fg: #8F1822; --ss-bubble-border: #D93A44; --ss-bubble-shadow: rgba(20,30,70,.25);
+}
+/* 聖誕底部裝飾條偏高（約 125px），縮小置中以免蓋住太多內容 */
+html[data-season="christmas"] .rr-ss-ground-img img { width:64%; margin:0 auto; }
