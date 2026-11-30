@@ -1,4 +1,4 @@
-// 聖誕節（2026-12-15～12-28；收件匣顯示到 2027-01-04）。素材放 public/christmas/（3D 紅寶石吉祥物；圖檔缺失時沒有程式繪製的備用圖形，該處不顯示）。
+// 聖誕節（2026-12-21～12-27；收件匣顯示到 2027-01-03）。素材放 public/christmas/（3D 紅寶石吉祥物；圖檔缺失時沒有程式繪製的備用圖形，該處不顯示）。
 // 句子與貼紙 id 必須與後端 config/thanksCards.js 的 SEASONS.christmas 一致。
 import { tt } from '../utils/memberI18n';
 
@@ -35,7 +35,7 @@ const tileStyle = (f, fi) => {
 
 const christmas = {
   key: 'christmas',
-  start: '2026-12-15', end: '2026-12-28', inboxEnd: '2027-01-04',   // 與後端 config/thanksCards.js 的 SEASONS 一致
+  start: '2026-12-21', end: '2026-12-27', inboxEnd: '2027-01-03',   // 與後端 config/thanksCards.js 的 SEASONS 一致
   base: '/christmas',
   stickerShadow: 'drop-shadow(0 2px 3px rgba(20,30,70,.3))',
   colors: { brown: C.redD, ink: C.ink, red: C.red, inboxTitle: C.redD },
@@ -66,7 +66,7 @@ const christmas = {
   cta: { style: { marginTop:12, width:'100%', height:48, borderRadius:24, border:'none', background:'linear-gradient(180deg,#D93A44 0%,#B3202A 55%,#8F1822 100%)', color:'#fff', fontSize:16, fontWeight:800, letterSpacing:.5, cursor:'pointer', textShadow:'0 1px 2px rgba(80,0,0,.45)', boxShadow:'0 6px 14px rgba(179,32,42,.4), inset 0 1px 0 rgba(255,255,255,.4)' },
          replyBg: 'linear-gradient(90deg,#D93A44,#8F1822)' },
   falling: { items: ['snow1', 'snow2', 'snow3', 'snow1', 'star1', 'snow2', 'snowball', 'snow3'], rotate: true, sway: 10, speed: 2, shadow: 'drop-shadow(0 1px 2px rgba(20,30,70,.25))' },
-  flyer: { enabled: false },   // 之後要做雪橇飛行再開（素材：第三包 santa_sleigh）
+  flyer: { frames: ['sleigh1', 'sleigh2'], frameRatio: '2 / 1', faces: 'left', widthA: 150, widthB: 112, shadow: 'drop-shadow(0 3px 5px rgba(20,30,70,.35))' },   // 雪橇（圖朝左；兩格同圖，沒有拍翅）
   ground: { homeOnly: true, fallbackStickers: { left: [['gift', 34], ['holly', 26]], right: [['star', 28], ['gift', 30]] } },
   tiles: { style: tileStyle, labelColor: '#7E1620', labelShadow: '0 1px 2px rgba(255,255,255,.6)',
     deco: [{ index: 0, sticker: 'holly', pos: { left: -8, top: -10 } }, { index: 3, sticker: 'star', pos: { right: -9, bottom: -8 } }], decoSize: 26 },

@@ -97,6 +97,7 @@ export function FlyingThing({ season }) {
   const ok2 = useSeasonAsset(season, f && f.frames ? f.frames[1] : null);
   if (!f || f.enabled === false) return null;   // 這一季沒有會飛的東西（或已關閉）
   const hasImg = !!(ok1 && ok2);
+  if (!hasImg && !f.fallbackA) return null;   // 圖檔未載入且沒有備用繪製：先不顯示（避免呼叫不存在的 fallback）
   // 圖檔朝向：faces==='left'＝圖朝左，往右飛的 A 要翻面、往左飛的 B 不翻；程式繪製備用版以 fallbackFlip 指定哪一隻翻面
   const flipA = hasImg ? f.faces === 'left' : f.fallbackFlip === 'a';
   const flipB = hasImg ? f.faces === 'right' : f.fallbackFlip === 'b';
