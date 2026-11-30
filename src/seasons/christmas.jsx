@@ -4,7 +4,7 @@ import { tt } from '../utils/memberI18n';
 
 const C = { red:'#B3202A', redD:'#7E1620', green:'#1F6B45', gold:'#E8B33A', cream:'#FFF6EA', ink:'#4A2226', snow:'#EAF2FF' };
 
-// ── 感謝卡片句子（草稿：待使用者確認後才上線；id 與後端一致）──
+// ── 感謝卡片句子（使用者 2026-11-30 確認；id 與後端一致；TOP 三語不翻）──
 const PHRASES = {
   x1: () => tt('謝謝你，有你真好！', 'Thank you — so glad you are here!', 'ありがとう、あなたがいてよかった！'),
   x2: () => tt('感謝你這一年的陪伴與鼓勵！', 'Thanks for your company and encouragement this year!', '今年も寄り添って励ましてくれてありがとう！'),
@@ -14,16 +14,24 @@ const PHRASES = {
   x6: () => tt('你是我最棒的岩友！', 'You are my best climbing buddy!', '最高のクライミング仲間！'),
   x7: () => tt('聖誕快樂，新的一年繼續一起爬！', 'Merry Christmas — let\'s keep climbing next year!', 'メリークリスマス、来年も一緒に登ろう！'),
   x8: () => tt('祝你聖誕快樂，天天平安！', 'Merry Christmas, stay safe!', 'メリークリスマス、毎日無事で！'),
-  x9: () => tt('今年的紅點，聖誕老公公幫你收！', 'Santa is saving your redpoint this year!', '今年のレッドポイントはサンタさんが見ています！'),
-  x10: () => tt('願你今年的路線，都是 Flash！', 'May all your routes be flashes this year!', '今年のルートがすべてフラッシュになりますように！'),
-  x11: () => tt('放手爬，保護交給我！', "Let go and climb — I've got your belay!", '思い切って登って、ビレイは任せて！'),
-  x12: () => tt('今天的你比昨天更強！', "You're stronger than yesterday!", '昨日より強くなってるよ！'),
-  x13: () => tt('卡關沒關係，休息一下再來！', 'Stuck? Rest a bit and try again!', '行き詰まったら、少し休んでもう一度！'),
-  x14: () => tt('手抓緊，心放鬆，加油！', 'Grip tight, stay relaxed — go!', '手はしっかり、心はリラックス、がんばれ！'),
-  x15: () => tt('下一條紅點就是你的！', 'Your next redpoint is coming!', '次のレッドポイントはあなたのもの！'),
-  x16: () => tt('你笑著爬的樣子最棒！', 'You look best climbing with a smile!', '笑顔で登る姿が一番素敵！'),
-  x17: () => tt('願新的一年，一路向上！', 'Climb higher in the new year!', '新しい年も、どんどん上へ！'),
-  x18: () => tt('掉下來只是重來一次，再來！', 'A fall is just a reset — go again!', '落ちてもリセット、もう一回！'),
+  x9: () => tt('聖誕快樂！願你的新年一路向上！', 'Merry Christmas! May your new year go higher and higher!', 'メリークリスマス！新しい年もどんどん上へ！'),
+  x10: () => tt('聖誕老公公說：你今年很努力！', 'Santa says you worked hard this year!', 'サンタさんが言ってるよ、今年もよくがんばったね！'),
+  x11: () => tt('願你的聖誕襪裝滿好手點與好運！', 'May your stocking be full of good holds and good luck!', '靴下がいいホールドと幸運でいっぱいになりますように！'),
+  x12: () => tt('今年最好的聖誕禮物，就是認識你！', 'The best gift this year is knowing you!', '今年一番のプレゼントは、あなたに出会えたこと！'),
+  x13: () => tt('聖誕快樂，願你平安落地、天天開心！', 'Merry Christmas — safe landings and happy days!', 'メリークリスマス、安全に着地して毎日楽しく！'),
+  x14: () => tt('暖暖的冬天，一起去爬牆吧！', 'A cozy winter — let\'s go climbing together!', 'あったかい冬、一緒に登りに行こう！'),
+  x15: () => tt('今年的 TOP，聖誕老公公幫你收！', 'Santa is saving your TOP this year!', '今年のTOPはサンタさんが見ています！'),
+  x16: () => tt('願你今年的路線，都是 Flash！', 'May all your routes be flashes this year!', '今年のルートがすべてフラッシュになりますように！'),
+  x17: () => tt('放手爬，保護交給我！', 'Let go and climb — I\'ve got your belay!', '思い切って登って、ビレイは任せて！'),
+  x18: () => tt('今天的你比昨天更強！', 'You\'re stronger than yesterday!', '昨日より強くなってるよ！'),
+  x19: () => tt('卡關沒關係，休息一下再來！', 'Stuck? Rest a bit and try again!', '行き詰まったら、少し休んでもう一度！'),
+  x20: () => tt('手抓緊，心放鬆，加油！', 'Grip tight, stay relaxed — go!', '手はしっかり、心はリラックス、がんばれ！'),
+  x21: () => tt('下一條 TOP 就是你的！', 'Your next TOP is coming!', '次のTOPはあなたのもの！'),
+  x22: () => tt('你笑著爬的樣子最棒！', 'You look best climbing with a smile!', '笑顔で登る姿が一番素敵！'),
+  x23: () => tt('願你抓到的每個點，都像禮物一樣驚喜！', 'May every hold you grab feel like a surprise gift!', 'つかむホールドが全部プレゼントみたいにうれしいものでありますように！'),
+  x24: () => tt('像雪花一樣輕盈，輕鬆登頂！', 'Light as a snowflake — float to the top!', '雪の結晶みたいに軽やかに、トップまで！'),
+  x25: () => tt('跳向下一個點，我在下面接你！', 'Dyno to the next hold — I\'ll be here to catch you!', '次のホールドに跳んで、下で待ってるよ！'),
+  x26: () => tt('掉下來只是重來一次，再來！', 'A fall is just a reset — go again!', '落ちてもリセット、もう一回！'),
 };
 
 const tileStyle = (f, fi) => {
@@ -72,8 +80,8 @@ const christmas = {
     deco: [{ index: 0, sticker: 'holly', pos: { left: -8, top: -10 } }, { index: 3, sticker: 'star', pos: { right: -9, bottom: -8 } }], decoSize: 26 },
   cards: {
     phrases: PHRASES,
-    groups: [{ label: () => tt('感謝與祝福', 'Thanks & wishes', '感謝と祝福'), ids: ['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8'] },
-             { label: () => tt('打氣（攀岩哏）', 'Cheer-ups (climbing talk)', '応援（クライミング用語）'), ids: ['x9', 'x10', 'x11', 'x12', 'x13', 'x14', 'x15', 'x16', 'x17', 'x18'] }],
+    groups: [{ label: () => tt('祝福與感謝', 'Wishes & thanks', '祝福と感謝'), ids: ['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'x9', 'x10', 'x11', 'x12', 'x13', 'x14'] },
+             { label: () => tt('打氣（攀岩哏）', 'Cheer-ups (climbing talk)', '応援（クライミング用語）'), ids: ['x15', 'x16', 'x17', 'x18', 'x19', 'x20', 'x21', 'x22', 'x23', 'x24', 'x25', 'x26'] }],
     stickers: ['gift', 'bells', 'candycane', 'gingerbread', 'cocoa', 'mittens', 'tree', 'stocking', 'snowman', 'reindeer', 'penguin', 'snowglobe', 'ornament', 'star', 'wreath', 'candle', 'holly', 'cabin'],
     stickerFallback: () => null,
     face: { bg: 'linear-gradient(135deg,#FFF9EC 0%,#FBE3D8 100%)', border: '1.5px dashed #B3202A', shadow: '0 3px 10px rgba(126,22,32,.2)', toColor: '#8F1822' },
