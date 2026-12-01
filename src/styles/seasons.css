@@ -80,3 +80,12 @@ html[data-season="christmas"] {
 }
 /* 聖誕底部裝飾條偏高（約 125px），縮小置中以免蓋住太多內容 */
 html[data-season="christmas"] .rr-ss-ground-img img { width:64%; margin:0 auto; }
+
+html[data-season="duanwu"] {
+  --ss-bg: #EAF6EC;
+  --ss-page: radial-gradient(1200px 500px at 85% -5%, rgba(255,255,255,.85), transparent 60%), linear-gradient(180deg,#EAF6EC 0%,#DCEEDF 60%,#CCE5D1 100%);
+  --ss-nav-bg: #F3FAF4; --ss-nav-border: #BFDDC6; --ss-nav-shadow: 0 -2px 10px rgba(30,90,60,.12);
+  --ss-nav-active-bg: #CFEBD6; --ss-nav-active-fg: #14452D;
+  --ss-shadow: rgba(20,60,40,.3);
+  --ss-bubble-fg: #14452D; --ss-bubble-border: #3FA66B; --ss-bubble-shadow: rgba(20,60,40,.25);
+}
