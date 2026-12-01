@@ -67,7 +67,14 @@ memberClient.interceptors.request.use(config => {
   config.headers['X-Client-App'] = 'member'; // 供後端統計會員端/員工端流量拆分（2026-08-20）
   return config;
 });
-memberClient.interceptors.response.use(res => res, err => {
+memberClient.interceptors.response.use(res => {
+  // 滑動續期：後端在 token 發出超過 1 天後，於 X-Refreshed-Token 帶新的 30 天 token（只在仍登入時換，避免登出後被延遲回應重新寫入）
+  try {
+    const fresh = res.headers && res.headers['x-refreshed-token'];
+    if (fresh && localStorage.getItem('member_token')) localStorage.setItem('member_token', fresh);
+  } catch (e) { /* localStorage 不可用就略過 */ }
+  return res;
+}, err => {
   if (err.response?.status === 401 && !window.location.pathname.includes('/member/login')) {
     localStorage.removeItem('member_token');
     localStorage.removeItem('member');
