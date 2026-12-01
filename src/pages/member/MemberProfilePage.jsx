@@ -644,7 +644,8 @@ export default function MemberProfilePage() {
                 if (pwForm.newPw.length < 8) { setMsg(t('密碼至少 8 碼')); setMsgOk(false); return; }
                 try {
                   const { memberClient } = await import('../../api/client');
-                  await memberClient.put('/auth/member/password', { currentPassword: pwForm.current, newPassword: pwForm.newPw });
+                  const pwRes = await memberClient.put('/auth/member/password', { currentPassword: pwForm.current, newPassword: pwForm.newPw });
+                  if (pwRes.data && pwRes.data.token) localStorage.setItem('member_token', pwRes.data.token);   // 舊 token 已失效，換上新的
                   setMsg(t('密碼已更新')); setMsgOk(true);
                   setTimeout(() => { setMsg(''); setShowChangePassword(false); setPwForm({ current:'', newPw:'', confirm:'' }); }, 1500);
                 } catch (e) { setMsg(e.response?.data?.message || t('修改失敗，請確認目前密碼')); setMsgOk(false); }
