@@ -654,21 +654,19 @@ export default function PassesPage() {
                     <div style={{ fontSize:14, fontWeight:700 }}>📋 定期票</div>
                     <DlBtn type="passes" label="下載明細"/>
                   </div>
-                  <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8, marginBottom:14 }}>
-                    <Stat label="總發出" value={(passStats.total||0)-(passStats.cancelled||0)}/>
-                    <Stat label="有效" value={passStats.active} color={COLORS_MAP.active}/>
-                    <Stat label="已過期" value={passStats.expired} color={COLORS_MAP.expired}/>
+                  {/* 已過期、已取消的定期票不顯示（2026-12-01）：只看目前有效 */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr', gap:8, marginBottom:14 }}>
+                    <Stat label="有效定期票" value={passStats.active} color={COLORS_MAP.active}/>
                   </div>
-                  {Object.keys(passStats.byType||{}).length > 0 && (
+                  {Object.values(passStats.byType||{}).some(v => v.active > 0) && (
                     <ResponsiveContainer width="100%" height={150}>
-                      <BarChart data={Object.entries(passStats.byType).map(([name,v])=>({name,...v}))} layout="vertical" margin={{left:10,right:10}}>
+                      <BarChart data={Object.entries(passStats.byType).filter(([,v])=>v.active>0).map(([name,v])=>({name,...v}))} layout="vertical" margin={{left:10,right:10}}>
                         <CartesianGrid strokeDasharray="3 3"/>
                         <XAxis type="number" fontSize={10}/>
                         <YAxis dataKey="name" type="category" fontSize={10} width={90}/>
                         <Tooltip content={<Tip/>}/>
                         <Legend wrapperStyle={{fontSize:11}}/>
                         <Bar dataKey="active" name="有效" fill={COLORS_MAP.active} stackId="a"/>
-                        <Bar dataKey="expired" name="過期" fill={COLORS_MAP.expired} stackId="a"/>
                       </BarChart>
                     </ResponsiveContainer>
                   )}
