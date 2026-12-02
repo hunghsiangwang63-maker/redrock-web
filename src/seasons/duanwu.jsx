@@ -45,7 +45,7 @@ const duanwu = {
   },
   cta: { style: { marginTop:12, width:'100%', height:48, borderRadius:24, border:'none', background:'linear-gradient(180deg,#3FA66B 0%,#1F6B45 100%)', color:'#fff', fontSize:16, fontWeight:800, cursor:'pointer' }, replyBg: 'linear-gradient(90deg,#3FA66B,#1F6B45)' },
   falling: { enabled: false },   // 這一季不做飄落物（使用者 2026-12-02 決定）
-  flyer: { frames: ['snake1', 'snake1'], frameRatio: '900 / 245', faces: 'left', widthA: 170, widthB: 124, shadow: 'drop-shadow(0 3px 5px rgba(20,60,40,.3))' },   // 飛行白蛇（圖朝左，兩格同圖）
+  flyer: { frames: ['snake1', 'snake2'], frameRatio: '900 / 199', faces: 'left', widthA: 170, widthB: 124, shadow: 'drop-shadow(0 3px 5px rgba(20,60,40,.3))' },   // 飛行白蛇（圖朝左，兩格＝尾巴上翹／下擺，輪流顯示＝拍尾；真透明 PNG，水花雲霧半透明）
   ground: { homeOnly: true, fallbackStickers: { left: [['lotus', 30]], right: [['boat', 34]] } },
   tiles: { style: tileStyle, labelColor: '#14452D', labelShadow: '0 1px 2px rgba(255,255,255,.7)',
     deco: [{ index: 0, sticker: 'lotus', pos: { left: -8, top: -10 } }, { index: 3, sticker: 'umbrella', pos: { right: -9, bottom: -8 } }], decoSize: 26 },
