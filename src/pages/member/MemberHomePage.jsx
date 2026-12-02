@@ -264,14 +264,14 @@ export default function MemberHomePage() {
       {isHalloween() && <HalloweenHero />}
       {isHalloween() && <FlyingWitch />}
       {season && <SeasonHero season={season} />}
-      {season && (
+      {season && season.card.enabled !== false && (   // card.enabled:false＝這一季不放祝福／感謝卡片區（端午）
         <div style={{ position:'relative', margin:'18px 16px 0' }}>
           <SeasonCard season={season} title={season.text.cardTitle()} lines={season.text.cardLines()} insetRight={getMemberLang() === 'zh' ? 52 : 66} />
           <div aria-hidden="true" style={{ position:'absolute', ...season.card.mailerPos }}><SeasonImg season={season} name={season.assets.mailer} size={season.card.mailerSize} /></div>
           <SendSeasonCard />
         </div>
       )}
-      {inboxSeason && <SeasonCardInbox />}
+      {inboxSeason && inboxSeason.card.enabled !== false && <SeasonCardInbox />}
 
       {/* 今日已入場橫幅（全天顯示；資料源自後端 my-today，隔日消失、取消後消失）*/}
       {todayCheckin?.checkedIn && (

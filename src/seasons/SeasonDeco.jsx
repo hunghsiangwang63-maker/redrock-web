@@ -68,6 +68,7 @@ const FALL_POS = [
 ];
 export function FallingItems({ season }) {
   const f = season.falling;
+  if (!f || f.enabled === false || !f.items || !f.items.length) return null;   // 這一季沒有飄落物
   const sp = f.speed || 1;   // 飄落速度倍率（2＝掉得慢一倍）
   return (
     <div className="rr-ss-falling" aria-hidden="true">
