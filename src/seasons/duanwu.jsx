@@ -1,6 +1,6 @@
 // 端午節（2027 端午＝06-09；外觀 2027-06-02～06-13）。素材放 public/duanwu/（西湖雷峰塔＋龍舟＋白蛇傳元素，3D 紅寶石吉祥物）。
 // 不做感謝卡片（沒有送卡、沒有收件匣）；沒有程式繪製的備用圖形，缺圖的位置不顯示。
-// 試做版（2026-12-02）：吉祥物只有 E（撐傘石橋）與 F（抱白蛇雄黃酒壺）、貼紙只有白蛇傳 9 款；不做飄落物；飛行白蛇與其他姿勢待素材。
+// 試做版（2026-12-02）：吉祥物只有 E（撐傘石橋）與 F（抱白蛇雄黃酒壺）、貼紙＝白蛇傳 9 款＋傳統端午 6 款（肉粽、鹼粽、香包、龍舟、艾草、小鼓）；不做飄落物與祝福卡；飛行白蛇兩格拍尾。
 import { tt } from '../utils/memberI18n';
 
 const C = { green:'#1F6B45', greenD:'#14452D', red:'#B3202A', gold:'#E8B33A', ink:'#23402F', cream:'#F4FBF3' };
@@ -48,7 +48,8 @@ const duanwu = {
   flyer: { frames: ['snake1', 'snake2'], frameRatio: '900 / 199', faces: 'left', widthA: 170, widthB: 124, shadow: 'drop-shadow(0 3px 5px rgba(20,60,40,.3))' },   // 飛行白蛇（圖朝左，兩格＝尾巴上翹／下擺，輪流顯示＝拍尾；真透明 PNG，水花雲霧半透明）
   ground: { homeOnly: true, fallbackStickers: { left: [['lotus', 30]], right: [['boat', 34]] } },
   tiles: { style: tileStyle, labelColor: '#14452D', labelShadow: '0 1px 2px rgba(255,255,255,.7)',
-    deco: [{ index: 0, sticker: 'lotus', pos: { left: -8, top: -10 } }, { index: 3, sticker: 'umbrella', pos: { right: -9, bottom: -8 } }], decoSize: 26 },
+    deco: [{ index: 0, sticker: 'zongzi', pos: { left: -8, top: -10 } }, { index: 3, sticker: 'umbrella', pos: { right: -9, bottom: -8 } },
+           { index: 4, sticker: 'sachet', pos: { left: -8, bottom: -8 } }, { index: 7, sticker: 'aicao', pos: { right: -8, top: -10 } }], decoSize: 26 },
   cards: { phrases: {}, groups: [], stickers: [], stickerFallback: () => null,
     face: { bg: 'linear-gradient(135deg,#F4FBF3 0%,#DDF0DF 100%)', border: '1.5px dashed #5FAE7C', shadow: '0 3px 10px rgba(20,80,50,.18)', toColor: '#1F6B45' } },
 };
