@@ -39,7 +39,7 @@ export default function ParticipantsImport({ http, onImport, plain = false, acce
       const res = await http.get('/experience-bookings/participants-template', { responseType: 'blob', timeout: 30000 });
       const url = URL.createObjectURL(res.data);
       const a = document.createElement('a');
-      a.href = url; a.download = '體驗課程參加人員範本.xlsx'; a.click();
+      a.href = url; a.download = T('體驗課程參加人員範本.xlsx', 'Experience-class-participants-template.xlsx', '体験クラス参加者テンプレート.xlsx'); a.click();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
     } catch (e) {
       setInfo({ ok: false, text: T('範本下載失敗，請稍後再試', 'Template download failed. Please try again.', 'テンプレートのダウンロードに失敗しました') });

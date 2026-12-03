@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { reportClientError } from '../utils/reportClientError';
+import { pickLang } from '../utils/pickLang';
 
 // 回報「顯示QR時內容全黑、像卡在頁面轉場的空白畫面、等待也不會恢復」——查證全站原本沒有任何
 // React Error Boundary：任何未捕捉的 render 例外都會讓 React 把整棵樹直接卸載、只剩空的
@@ -36,15 +37,15 @@ export default class ErrorBoundary extends Component {
           <div style={{ fontFamily: 'Georgia,serif', fontStyle: 'italic', fontWeight: 700, fontSize: 20, color: '#8B1A1A', marginBottom: 16 }}>
             RedRock
           </div>
-          <div style={{ fontSize: 16, color: '#333', marginBottom: 8, fontWeight: 600 }}>發生錯誤</div>
+          <div style={{ fontSize: 16, color: '#333', marginBottom: 8, fontWeight: 600 }}>{pickLang('發生錯誤', 'Something went wrong', 'エラーが発生しました')}</div>
           <div style={{ fontSize: 13, color: '#666', marginBottom: 24, lineHeight: 1.6, maxWidth: 320 }}>
-            頁面出了點問題，請重新整理再試一次；如持續發生請告知櫃檯或客服。
+            {pickLang('頁面出了點問題，請重新整理再試一次；如持續發生請告知櫃檯或客服。', 'Something went wrong with this page. Please refresh and try again. If it keeps happening, please let the front desk or support know.', 'ページで問題が発生しました。再読み込みしてもう一度お試しください。繰り返し発生する場合は、フロントまたはサポートまでお知らせください。')}
           </div>
           <button
             onClick={() => window.location.reload()}
             style={{ height: 44, padding: '0 28px', borderRadius: 22, background: '#8B1A1A', color: '#fff', border: 'none', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}
           >
-            重新整理
+            {pickLang('重新整理', 'Refresh', '再読み込み')}
           </button>
         </div>
       );

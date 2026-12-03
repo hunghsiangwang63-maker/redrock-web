@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import ErrorAlertModal from '../../components/ErrorAlertModal';
 import MemberLogoutButton from '../../components/MemberLogoutButton';
 import MemberBottomNav from '../../components/MemberBottomNav';
-import { t, tt, isEn } from '../../utils/memberI18n';
+import { t, tt, isEn, getMemberLang } from '../../utils/memberI18n';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useMember } from '../../store/memberStore.jsx';
 import { memberClient } from '../../api/client';
@@ -2886,7 +2886,7 @@ export default function MemberCoursesPage() {
                 </div>
                 <div style={{ fontWeight:600, fontSize:12, marginBottom:6, color:'#666' }}>{t('場館合約基本資料')}</div>
                 <GymContractInfoBox contract={gymContracts[selectedCourse?.gymId]}/>
-                <FullContractTermsBox course={selectedCourse} text={contractTerms.course}/>
+                <FullContractTermsBox course={selectedCourse} text={(getMemberLang() === 'en' ? contractTerms.courseEn : getMemberLang() === 'ja' ? contractTerms.courseJa : '') || contractTerms.course}/>
                 <label style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 14px', borderRadius:8, border:`1.5px solid ${confirmedContractTerms?'#2D7D46':'#E8D5D5'}`, background: confirmedContractTerms?'#E6F4EB':'#fff', cursor:'pointer', marginTop:10 }}>
                   <input type="checkbox" checked={confirmedContractTerms} onChange={e => setConfirmedContractTerms(e.target.checked)} style={{ width:18, height:18, accentColor:'#2D7D46' }}/>
                   <span style={{ fontSize:13, fontWeight:500, color: confirmedContractTerms?'#2D7D46':'#444' }}>{t('我已詳閱並同意本課程服務同意書之完整條款內容')}</span>

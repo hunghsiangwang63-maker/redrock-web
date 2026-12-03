@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { pickLang } from '../utils/pickLang';
 
 // 主動偵測新版本：定期 no-store 問 /version.json（每次 build 都會換新 buildId，見 vite.config.js），
 // 跟這次打包內嵌的 VITE_BUILD_ID 不同就顯示更新提示。解決純被動等瀏覽器 cache 標頭生效的兩個痛點：
@@ -103,7 +104,7 @@ export default function UpdateChecker() {
       padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10,
       boxShadow: '0 4px 16px rgba(0,0,0,.25)', fontSize: 13,
     }}>
-      <span style={{ flex: 1 }}>發現新版本，重新整理即可更新</span>
+      <span style={{ flex: 1 }}>{pickLang('發現新版本，重新整理即可更新', 'A new version is available. Refresh to update.', '新しいバージョンがあります。更新するには再読み込みしてください。')}</span>
       <button
         onClick={() => {
           // 純 reload() 在部分行動瀏覽器（尤其 iOS Safari／已加到主畫面的 standalone PWA）
@@ -115,13 +116,13 @@ export default function UpdateChecker() {
           window.location.href = url.toString();
         }}
         style={{ height: 30, padding: '0 12px', borderRadius: 8, background: '#8B1A1A', color: '#fff', border: 'none', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
-      >重新整理</button>
+      >{pickLang('重新整理', 'Refresh', '再読み込み')}</button>
       <button
         onClick={() => {
           try { localStorage.setItem(DISMISS_KEY, latestBuildId); } catch { /* 無痕模式等情況，本次關掉仍有效，只是不會跨次記住 */ }
           setDismissed(true);
         }}
-        aria-label="稍後再說"
+        aria-label={pickLang('稍後再說', 'Later', 'あとで')}
         style={{ width: 24, height: 24, borderRadius: 6, background: 'none', border: 'none', color: '#bbb', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
       >
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
