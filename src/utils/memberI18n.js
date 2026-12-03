@@ -1688,6 +1688,8 @@ const DICT_EN = {
   '此時段已額滿': 'This time slot is full',
   '已有其他人報名此時段，請至課程頁面查看是否有其他可預約時段': 'Someone else has already booked this slot. Please check the course page for other available slots.',
   '查看其他時段 →': 'View other slots →',
+  '立即註冊（Register）': 'Sign up now',
+  '紅石攀岩 RedRock': 'RedRock Climbing Gym',
 };
 
 const DICT_JA = {
@@ -3365,6 +3367,8 @@ const DICT_JA = {
   '此時段已額滿': 'この時間帯は満員です',
   '已有其他人報名此時段，請至課程頁面查看是否有其他可預約時段': 'この時間帯は他の方が予約済みです。コースページで他の予約可能な時間帯をご確認ください。',
   '查看其他時段 →': '他の時間帯を見る →',
+  '立即註冊（Register）': '今すぐ登録',
+  '紅石攀岩 RedRock': 'RedRock クライミングジム',
 };
 
 export const getMemberLang = () => {
@@ -3387,6 +3391,15 @@ export const toggleMemberLang = () => {
     const cur = getMemberLang();
     const next = cur === 'zh' ? 'en' : cur === 'en' ? 'ja' : 'zh';
     localStorage.setItem('memberLang', next);
+    // 已登入就先把語言偏好存到會員資料（Email 等通知依此選語言），最多等 1.2 秒再重新載入；失敗不影響切換，
+    // 下次開 App 時 memberStore 會再補同步。
+    if (localStorage.getItem('member_token')) {
+      import('../api/client').then(({ memberClient }) => memberClient.put('/auth/member/lang', { lang: next }, { timeout: 1200 })
+        .then(() => { try { localStorage.setItem('memberLangSynced', next); } catch {} })
+        .catch(() => {}))
+        .finally(() => window.location.reload());
+      return;
+    }
   } catch {}
   window.location.reload();
 };

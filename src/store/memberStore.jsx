@@ -1,5 +1,21 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { memberClient } from '../api/client';
+import { getMemberLang } from '../utils/memberI18n';
+
+// 把目前介面語言存到會員資料（Email 等通知依此選語言）。
+// 這台裝置「已同步過的語言」記在 localStorage.memberLangSynced，語言變了或從沒同步過才送（失敗下次再試）。
+// 中文是預設，從沒同步過又是中文就不必送。
+const syncMemberLang = () => {
+  try {
+    if (!localStorage.getItem('member_token')) return;
+    const lang = getMemberLang();
+    const synced = localStorage.getItem('memberLangSynced');
+    if (synced === lang || (!synced && lang === 'zh')) return;
+    memberClient.put('/auth/member/lang', { lang })
+      .then(() => { try { localStorage.setItem('memberLangSynced', lang); } catch {} })
+      .catch(() => {});
+  } catch {}
+};
 
 const MemberContext = createContext(null);
 
@@ -22,6 +38,7 @@ export const MemberProvider = ({ children }) => {
     localStorage.setItem('member', JSON.stringify(memberData));
     // 會員用不同的 key 避免跟工作人員衝突
     setMember(memberData);
+    setTimeout(syncMemberLang, 0);
   };
 
   const logout = () => {
@@ -64,6 +81,7 @@ export const MemberProvider = ({ children }) => {
           });
         }
       })
+      .then(() => syncMemberLang())
       .catch(() => {}) // 失敗（離線等）維持既有快取；401 由 client 攔截器處理
       .finally(() => setSimResolving(false)); // 解析完 → 路由守衛可放行
   }, []);

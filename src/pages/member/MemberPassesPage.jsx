@@ -729,7 +729,7 @@ export default function MemberPassesPage() {
   const renderDiscountCard = (c, dim) => (
     <div key={c.id} onClick={() => handleTicketClick(c, c.source === 'legacy' ? 'legacy_discount' : 'discount_card')}
       style={{ background:'linear-gradient(135deg,#8B1A1A,#C0392B)', borderRadius:14, padding:18, color:'#fff', marginBottom:12, position:'relative', overflow:'hidden', cursor:'pointer', opacity: dim ? 0.55 : 1 }}>
-      <div style={{ position:'absolute', right:14, top:12, fontFamily:'Georgia,serif', fontStyle:'italic', fontSize:15, opacity:.16, fontWeight:700, whiteSpace:'nowrap' }}>RedRock 紅石攀岩館</div>
+      <div style={{ position:'absolute', right:14, top:12, fontFamily:'Georgia,serif', fontStyle:'italic', fontSize:15, opacity:.16, fontWeight:700, whiteSpace:'nowrap' }}>{t('RedRock 紅石攀岩館')}</div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
         <div style={{ fontSize:10, opacity:.75, letterSpacing:1 }}>{t(c.source === 'legacy' ? '舊折扣卡' : c.source === 'transferred' ? '移轉優惠卡' : '優惠卡')}{!dim && c.isExpiringSoon && ` ${t('⚠ 即將到期')}`}</div>
         <div style={{ display:'flex', gap:6, alignItems:'center' }}>
@@ -757,7 +757,7 @@ export default function MemberPassesPage() {
   const renderBlackCard = (c, dim) => (
     <div key={c.id} onClick={() => handleTicketClick(c, 'black_card')}
       style={{ background:'linear-gradient(135deg,#1a1a1a,#444)', borderRadius:14, padding:18, color:'#fff', marginBottom:12, position:'relative', overflow:'hidden', cursor:'pointer', opacity: dim ? 0.55 : 1 }}>
-      <div style={{ position:'absolute', right:14, top:12, fontFamily:'Georgia,serif', fontStyle:'italic', fontSize:15, opacity:.16, fontWeight:700, whiteSpace:'nowrap' }}>RedRock 紅石攀岩館</div>
+      <div style={{ position:'absolute', right:14, top:12, fontFamily:'Georgia,serif', fontStyle:'italic', fontSize:15, opacity:.16, fontWeight:700, whiteSpace:'nowrap' }}>{t('RedRock 紅石攀岩館')}</div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
         <div style={{ fontSize:10, opacity:.75, letterSpacing:1 }}>{t('黑卡')}</div>
         <div style={{ display:'flex', gap:6, alignItems:'center' }}>

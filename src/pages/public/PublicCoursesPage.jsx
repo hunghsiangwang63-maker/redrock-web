@@ -71,7 +71,7 @@ export default function PublicCoursesPage() {
             <div style={{ fontSize: 20, color: RED, flexShrink: 0 }}>›</div>
           </div>
         ))}
-        <div style={{ textAlign: 'center', color: '#999', fontSize: 12, marginTop: 20, lineHeight: 1.8 }}>紅石攀岩 RedRock<br/>新竹館 03-6686635 · 士林館 02-28837591</div>
+        <div style={{ textAlign: 'center', color: '#999', fontSize: 12, marginTop: 20, lineHeight: 1.8 }}>{t('紅石攀岩 RedRock')}<br/>{t('新竹館')} 03-6686635 · {t('士林館')} 02-28837591</div>
       </div>
     </div>
   );

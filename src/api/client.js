@@ -59,6 +59,16 @@ client.interceptors.response.use(res => res, err => {
   return Promise.reject(err);
 });
 
+// 英／日文介面：把後端回傳的中文 message 依對照表翻成英日文（見 utils/apiErrorI18n.js）。
+// 對照表很大，用動態載入，只有英日文介面第一次遇到帶 message 的回應時才載入（員工端、中文介面不會載入）。
+// 回傳 Promise（需要翻譯時）或 null（不需要）。失敗就維持中文原文。
+const translateMessageIfNeeded = (data) => {
+  let lang = 'zh';
+  try { lang = localStorage.getItem('memberLang') || 'zh'; } catch (e) { /* 無痕等情況 */ }
+  if ((lang !== 'en' && lang !== 'ja') || !data || typeof data !== 'object' || typeof data.message !== 'string') return null;
+  return import('../utils/apiErrorI18n').then(m => m.translateResponseData(data, lang)).catch(() => {});
+};
+
 // 會員 client
 export const memberClient = axios.create({ baseURL: BASE, timeout: 10000 });
 memberClient.interceptors.request.use(config => {
@@ -73,14 +83,16 @@ memberClient.interceptors.response.use(res => {
     const fresh = res.headers && res.headers['x-refreshed-token'];
     if (fresh && localStorage.getItem('member_token')) localStorage.setItem('member_token', fresh);
   } catch (e) { /* localStorage 不可用就略過 */ }
-  return res;
+  const p = translateMessageIfNeeded(res.data);
+  return p ? p.then(() => res) : res;
 }, err => {
   if (err.response?.status === 401 && !window.location.pathname.includes('/member/login')) {
     localStorage.removeItem('member_token');
     localStorage.removeItem('member');
     window.location.href = '/member/login';
   }
-  return Promise.reject(err);
+  const p = translateMessageIfNeeded(err.response?.data);
+  return p ? p.then(() => Promise.reject(err)) : Promise.reject(err);
 });
 
 // 訪客公開報名頁 client（免登入：課程/工作坊/試上/比賽/體驗的公開連結報名頁）——
@@ -91,6 +103,13 @@ export const publicClient = axios.create({ baseURL: BASE, timeout: 10000 });
 publicClient.interceptors.request.use(config => {
   config.headers['X-Client-App'] = 'member';
   return config;
+});
+publicClient.interceptors.response.use(res => {
+  const p = translateMessageIfNeeded(res.data);
+  return p ? p.then(() => res) : res;
+}, err => {
+  const p = translateMessageIfNeeded(err.response?.data);
+  return p ? p.then(() => Promise.reject(err)) : Promise.reject(err);
 });
 
 export default client;

@@ -1411,7 +1411,7 @@ export default function MemberCoursesPage() {
                                 {c.type === 'weekly' ? t('週課') : t('工作坊')}
                               </span>
                               {c.installment?.enabled && (
-                                <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:10, background:'#FAEEDA', color:'#854F0B' }}>可分期</span>
+                                <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:10, background:'#FAEEDA', color:'#854F0B' }}>{t('可分期')}</span>
                               )}
                             </div>
                           </div>
@@ -1456,7 +1456,7 @@ export default function MemberCoursesPage() {
                           {g[0].type === 'weekly' ? t('週課') : t('工作坊')}
                         </span>
                         {anyInstallment && (
-                          <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:10, background:'#FAEEDA', color:'#854F0B' }}>可分期</span>
+                          <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:10, background:'#FAEEDA', color:'#854F0B' }}>{t('可分期')}</span>
                         )}
                       </div>
                     </div>
@@ -3107,7 +3107,7 @@ export default function MemberCoursesPage() {
             <label style={{ fontSize:12, color:'#666', display:'block', marginBottom:6 }}>{t('事由 *')}</label>
             <select value={adjustReasonKey} onChange={e => setAdjustReasonKey(e.target.value)}
               style={{ width:'100%', height:38, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 10px', fontSize:13, outline:'none', boxSizing:'border-box', marginBottom:10, background:'#fff', color:'#1a1a1a' }}>
-              <option value="">請選擇事由</option>
+              <option value="">{t('請選擇事由')}</option>
               {adjustReasons.map(r => (<option key={r.key} value={r.key}>{r.label}</option>))}
             </select>
             {adjustModal.type === 'transfer' && (
