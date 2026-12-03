@@ -4,6 +4,8 @@
 // 抽成單一共用元件，兩處改為 import——條款文字改由設定頁（GET /settings/contract-terms/member）
 // 動態提供，兩處自動同步不再各自維護；場館合約基本資料的手機版兩欄斷行問題也在此一次修正。
 //
+import { getMemberLang, tt } from '../utils/memberI18n';
+
 // fillTemplate 邏輯需與後端 src/utils/contractTermsDefaults.js 完全一致（{{tokenName}} 樣板變數）。
 export function fillTemplate(text, vars) {
   return String(text || '').replace(/\{\{(\w+)\}\}/g, (_, k) => (vars && vars[k] != null ? vars[k] : `{{${k}}}`));
@@ -14,11 +16,24 @@ export function fillTemplate(text, vars) {
 // PaymentMethodFixBox 的 scoped class 慣例）。
 export function GymContractInfoBox({ contract }) {
   const g = contract || {};
+  // 英日文介面：欄位名稱翻譯；數值中可機械轉換的部分（館名、坪、人、保險效期民國年）一併轉換，
+  // 姓名、地址、電話、信箱、統編等原樣顯示（設定頁只存中文）。
+  const lang = getMemberLang();
+  const gymV = (v) => {
+    if (!v || lang === 'zh') return v;
+    let x = String(v);
+    const gymNames = { en: ['RedRock Climbing Gym', 'Hsinchu', 'Shilin'], ja: ['レッドロック・クライミングジム', '新竹店', '士林店'] }[lang];
+    x = x.replace(/紅石攀岩館[\s-]*新竹館/, `${gymNames[0]} ${gymNames[1]}`).replace(/紅石攀岩館[\s-]*士林館/, `${gymNames[0]} ${gymNames[2]}`);
+    x = x.replace(/(\d+)\s*坪/, lang === 'en' ? '$1 ping' : '$1坪').replace(/(\d+)\s*人/, lang === 'en' ? '$1 people' : '$1人');
+    x = x.replace(/富邦產險期限/, lang === 'en' ? 'Fubon Insurance, valid' : '富邦産業保険 有効期間');
+    x = x.replace(/(\d{3})\/(\d{2})\/(\d{2})/g, (_, y, m, d) => `${Number(y) + 1911}/${m}/${d}`);
+    return x;
+  };
   const rows = [
-    ['場所名稱', g.venueName], ['負責人', g.personInCharge], ['履約地點', g.contractLocation],
-    ['坪數', g.areaPing], ['場館可容納人數', g.maxCapacity], ['預計招收會員人數', g.expectedMembers],
-    ['聯絡電話', g.contactPhone], ['電子信箱', g.contactEmail], ['公司登記或行號證明', g.businessRegistrationNo],
-    ['公共意外責任險額度與效期', g.liabilityInsurancePeriod], ['每一人體傷責任', g.perPersonInjuryLiability],
+    [tt('場所名稱', 'Venue Name', '施設名'), gymV(g.venueName)], [tt('負責人', 'Person in Charge', '責任者'), g.personInCharge], [tt('履約地點', 'Place of Performance', '履行場所'), g.contractLocation],
+    [tt('坪數', 'Floor Area', '面積'), gymV(g.areaPing)], [tt('場館可容納人數', 'Venue Capacity', '施設の収容人数'), gymV(g.maxCapacity)], [tt('預計招收會員人數', 'Expected Number of Members', '募集予定会員数'), gymV(g.expectedMembers)],
+    [tt('聯絡電話', 'Phone', '電話番号'), g.contactPhone], [tt('電子信箱', 'Email', 'メールアドレス'), g.contactEmail], [tt('公司登記或行號證明', 'Business Registration No.', '会社登記・商号証明'), g.businessRegistrationNo],
+    [tt('公共意外責任險額度與效期', 'Public Liability Insurance (Coverage and Period)', '賠償責任保険（保険金額と期間）'), gymV(g.liabilityInsurancePeriod)], [tt('每一人體傷責任', 'Bodily Injury Liability per Person', '1名あたりの傷害賠償責任'), g.perPersonInjuryLiability],
   ];
   return (
     <>
@@ -30,7 +45,7 @@ export function GymContractInfoBox({ contract }) {
       `}</style>
       <div style={{ background:'#fff', border:'0.5px solid #E8D5D5', borderRadius:8, padding:'10px 14px', marginBottom:10, fontSize:11.5, color:'#444', textAlign:'left' }}>
         <div className="gym-contract-info-box">
-          {rows.map(([label, val], i) => (<div key={i}><span style={{ color:'#999' }}>{label}：</span>{val || '－'}</div>))}
+          {rows.map(([label, val], i) => (<div key={i}><span style={{ color:'#999' }}>{label}{lang === 'zh' ? '：' : ': '}</span>{val || '－'}</div>))}
         </div>
       </div>
     </>
