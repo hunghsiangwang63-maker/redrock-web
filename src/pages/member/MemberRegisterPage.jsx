@@ -3,7 +3,7 @@ import PasswordInput from '../../components/PasswordInput';
 import { useNavigate } from 'react-router-dom';
 import { memberSelfRegister } from '../../api/memberAuth';
 import { isUnder4, isMinor } from '../../utils/age';
-import { t, toggleMemberLang, nextLangLabel } from '../../utils/memberI18n';
+import { t, toggleMemberLang, nextLangLabel, getMemberLang } from '../../utils/memberI18n';
 
 const inputStyle = { width:'100%', height:44, borderRadius:10, border:'0.5px solid #E8D5D5', padding:'0 14px', fontSize:15, background:'#FBF5F5', outline:'none', color:'#1a1a1a', boxSizing:'border-box' };
 const labelStyle = { fontSize:12, color:'#6b6b6b', display:'block', marginBottom:5 };
@@ -38,7 +38,7 @@ export default function MemberRegisterPage() {
     }
     setLoading(true);
     try {
-      const payload = { ...form };
+      const payload = { ...form, lang: getMemberLang() };   // 註冊當下的介面語言：驗證信與之後的通知信依此選語言
       if (!minor) { delete payload.parentName; delete payload.parentPhone; delete payload.parentRelation; }
       await memberSelfRegister(payload);
       setDone(true);
