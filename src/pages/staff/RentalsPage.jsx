@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { getRentals, getRentalStats, updateRentalSettings, getRentalSettingsStaff, cancelRentalStaff, updateRentalStaff, saveRentalStaffNote, returnRentalDeposit, getRentalInvoices, createRentalInvoice, voidRentalInvoice } from '../../api/rentals';
+import { getRentals, getRentalStats, updateRentalSettings, getRentalSettingsStaff, getRentalStockSettings, saveRentalStockSettings, resetRentalStockSettings, cancelRentalStaff, updateRentalStaff, saveRentalStaffNote, returnRentalDeposit, getRentalInvoices, createRentalInvoice, voidRentalInvoice } from '../../api/rentals';
 import { useAuth } from '../../store/authStore';
 import { GYM_LABEL } from '../../utils/gymLabel';
 import dayjs from 'dayjs';
@@ -68,6 +68,9 @@ export default function RentalsPage({ embedded = false }) {
   const [rentalInvRefresh, setRentalInvRefresh] = useState(0); // 關閉發票 modal 時 +1，讓按鍵重查一次最新狀態
   const [rentalInvoiceTarget, setRentalInvoiceTarget] = useState(null);
   const [settingsModal, setSettingsModal] = useState(false);
+  const [stockForm, setStockForm] = useState(null);     // 抱石墊數量管制設定表單（字串，方便輸入）
+  const [stockInfo, setStockInfo] = useState(null);     // { defaults, isCustom, updatedAt, updatedByName }
+  const [stockSaving, setStockSaving] = useState(false);
   const [rentalSettings, setRentalSettings] = useState(null);
   const [settingsSaving, setSettingsSaving] = useState(false);
 
@@ -151,10 +154,37 @@ export default function RentalsPage({ embedded = false }) {
     finally { setRowSaving(false); }
   };
 
+  const loadStockSettings = async () => {
+    try {
+      const r = (await getRentalStockSettings()).data;
+      setStockInfo({ defaults: r.defaults, isCustom: r.isCustom, updatedAt: r.updatedAt, updatedByName: r.updatedByName });
+      setStockForm({ hc: String(r.crashPad.stockByGym['gym-hsinchu']), sl: String(r.crashPad.stockByGym['gym-shilin']), max: String(r.crashPad.maxTotal), adv: String(r.crashPad.advanceDays) });
+    } catch (e) { setStockForm(null); showMsg('抱石墊數量設定讀取失敗', 'red'); }
+  };
+  const handleSaveStock = async () => {
+    const n = (v) => (v !== '' && Number.isInteger(Number(v))) ? Number(v) : NaN;
+    const f = stockForm; const hc = n(f.hc), sl = n(f.sl), max = n(f.max), adv = n(f.adv);
+    if ([hc, sl, max, adv].some(Number.isNaN) || hc < 0 || sl < 0 || max < 0 || adv < 0) { showMsg('請輸入 0 以上的整數', 'red'); return; }
+    setStockSaving(true);
+    try {
+      await saveRentalStockSettings({ stockByGym: { 'gym-hsinchu': hc, 'gym-shilin': sl }, advanceDays: adv, maxTotal: max });
+      showMsg('抱石墊數量設定已儲存'); await loadStockSettings();
+    } catch (err) { showMsg(err.response?.data?.message || '儲存失敗', 'red'); }
+    finally { setStockSaving(false); }
+  };
+  const handleResetStock = async () => {
+    if (!window.confirm('恢復成預設值（新竹 3、士林 4、兩館合計 7、提前 14 天）？')) return;
+    setStockSaving(true);
+    try { await resetRentalStockSettings(); showMsg('已恢復預設'); await loadStockSettings(); }
+    catch (err) { showMsg(err.response?.data?.message || '恢復失敗', 'red'); }
+    finally { setStockSaving(false); }
+  };
+
   const openSettings = async () => {
     const r = await getRentalSettingsStaff();
     setRentalSettings(r.data);
     setSettingsModal(true);
+    loadStockSettings();
   };
 
   // 通知分組：確認收款後仍保留在通知，直到 歸還＋押金退回（或歸還時已註記扣除）才移入歷史
@@ -542,6 +572,31 @@ export default function RentalsPage({ embedded = false }) {
       {/* 費率設定 Modal */}
       {settingsModal && rentalSettings && (
         <Modal title="器材費率設定" onClose={() => setSettingsModal(false)}>
+          {/* 抱石墊數量管制（與下方費率分開儲存，不會互相覆蓋） */}
+          {stockForm && (
+            <div style={{ background:'#EEF5FF', borderRadius:10, padding:14, marginBottom:12, border:'0.5px solid #C9D9F2' }}>
+              <div style={{ fontWeight:600, fontSize:13, marginBottom:4 }}>🪨 抱石墊數量管制</div>
+              <div style={{ fontSize:11, color:'#555', marginBottom:10, lineHeight:1.6 }}>
+                各館「常態數量」＝不用提前預約就能借的張數（扣掉已借出、已預約的才是剩餘）；超過常態數量的預約須提前預約並標「需調度」；兩館合計不可超過「合計上限」（實體總張數，員工也不能略過）。儲存後立即生效，不影響已建立的預約。
+              </div>
+              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                {[['hc','新竹館常態數量（張）'],['sl','士林館常態數量（張）'],['max','兩館合計上限（張）'],['adv','超過常態須提前預約（天）']].map(([k,label]) => (
+                  <div key={k}>
+                    <label style={{ fontSize:11, color:'#666', display:'block', marginBottom:4 }}>{label}</label>
+                    <input type="number" min="0" style={inp} value={stockForm[k]} onChange={e => setStockForm(f => ({ ...f, [k]: e.target.value }))}/>
+                  </div>
+                ))}
+              </div>
+              <div style={{ fontSize:11, color:'#777', marginTop:8 }}>
+                {stockInfo?.isCustom ? `目前為自訂設定${stockInfo.updatedByName ? `（${stockInfo.updatedByName} 於 ${dayjs(stockInfo.updatedAt).format('YYYY/MM/DD HH:mm')}）` : ''}` : '目前使用系統預設'}
+                {stockInfo?.defaults ? `　預設：新竹 ${stockInfo.defaults.stockByGym['gym-hsinchu']}、士林 ${stockInfo.defaults.stockByGym['gym-shilin']}、合計 ${stockInfo.defaults.maxTotal}、提前 ${stockInfo.defaults.advanceDays} 天` : ''}
+              </div>
+              <div style={{ display:'flex', gap:8, marginTop:10 }}>
+                <button onClick={handleSaveStock} disabled={stockSaving} style={{ flex:2, height:36, borderRadius:8, background:'#185FA5', color:'#fff', border:'none', fontSize:12, fontWeight:600, cursor:'pointer' }}>{stockSaving ? '處理中...' : '儲存數量設定'}</button>
+                {stockInfo?.isCustom && <button onClick={handleResetStock} disabled={stockSaving} style={{ flex:1, height:36, borderRadius:8, background:'none', color:'#666', border:'0.5px solid #ccc', fontSize:12, cursor:'pointer' }}>恢復預設</button>}
+              </div>
+            </div>
+          )}
           {Object.entries(rentalSettings).filter(([k]) => k !== 'updatedAt').map(([type, cfg]) => (
             cfg && typeof cfg === 'object' && cfg.name ? (
               <div key={type} style={{ background:'#FBF5F5', borderRadius:10, padding:14, marginBottom:12 }}>

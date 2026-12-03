@@ -22,3 +22,7 @@ export const returnRental = (id, data) => client.post(`/rentals/${id}/return`, d
 export const getRentalInvoices = (rentalId) => client.get(`/rentals/${rentalId}/invoices`);
 export const createRentalInvoice = (rentalId, data) => client.post(`/rentals/${rentalId}/invoices`, data);
 export const voidRentalInvoice = (id, voidReason) => client.post(`/rentals/invoices/${id}/void`, { voidReason });
+// 抱石墊數量管制設定（各館常態數量、提前預約天數、兩館合計上限）：管理員／館長
+export const getRentalStockSettings = () => client.get('/rentals/stock-settings');
+export const saveRentalStockSettings = (data) => client.put('/rentals/stock-settings', data);
+export const resetRentalStockSettings = () => client.delete('/rentals/stock-settings');
