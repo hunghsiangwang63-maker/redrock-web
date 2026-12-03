@@ -3,7 +3,14 @@ import MemberLogoutButton from '../../components/MemberLogoutButton';
 import MemberBottomNav from '../../components/MemberBottomNav';
 import { useNavigate } from 'react-router-dom';
 import { memberClient } from '../../api/client';
-import { t } from '../../utils/memberI18n';
+import { t, getMemberLang } from '../../utils/memberI18n';
+
+// 常見問題依語言挑選（後端只在中文與預設相同時才附英日文版；沒有就顯示中文）
+const faqText = (item, field) => {
+  const lang = getMemberLang();
+  const suffix = lang === 'en' ? 'En' : lang === 'ja' ? 'Ja' : '';
+  return (suffix && item[field + suffix]) || item[field];
+};
 
 // 會員端「問題諮詢」（2026-09-02 新增）：常見問題（制式回覆，瀏覽不進員工端待辦）
 // ＋自訂提問（自由輸入標題/內容，送出後進員工端待辦頁，待人工回覆；有新回覆時底部導航
@@ -127,12 +134,12 @@ export default function MemberInquiriesPage() {
                   <div key={item.id} style={{ background:'#fff', borderRadius:12, border:'0.5px solid #E8D5D5', overflow:'hidden' }}>
                     <div onClick={() => setOpenFaqId(o => o === item.id ? null : item.id)}
                       style={{ padding:'12px 14px', display:'flex', alignItems:'center', justifyContent:'space-between', cursor:'pointer' }}>
-                      <div style={{ fontSize:13, fontWeight:600, color:'#333', textAlign:'left', flex:1, paddingRight:8 }}>Q. {item.question}</div>
+                      <div style={{ fontSize:13, fontWeight:600, color:'#333', textAlign:'left', flex:1, paddingRight:8 }}>Q. {faqText(item, 'question')}</div>
                       <div style={{ fontSize:14, color:'#999', flexShrink:0 }}>{open ? '−' : '+'}</div>
                     </div>
                     {open && (
                       <div style={{ padding:'0 14px 14px', fontSize:12, color:'#666', lineHeight:1.8, textAlign:'left', borderTop:'0.5px solid #F0EDED', paddingTop:10, whiteSpace:'pre-wrap' }}>
-                        A. {item.answer}
+                        A. {faqText(item, 'answer')}
                       </div>
                     )}
                   </div>
