@@ -148,25 +148,30 @@ export default function MemberRentalPage() {
     return () => { alive = false; clearTimeout(timer); };
   }, [gymId, pickupDate, returnDate, rentalType, rentalMode]);
 
+  // 攀岩隊員租金九折（單項租金 ≥ 100 才打折，押金不打折）：這裡只是預覽，實際金額以後端申請結果為準
+  const isTeamNow = !!member?.isTeamMember && (!member?.teamMemberUntil || String(member.teamMemberUntil).slice(0, 10) >= dayjs().format('YYYY-MM-DD'));
+  const teamDisc = (amt) => (isTeamNow && amt >= 100) ? Math.round(amt * 0.9) : amt;
   const calcTotal = () => {
-    if (!settings) return { rentalFee: 0, deposit: 0 };
+    if (!settings) return { rentalFee: 0, deposit: 0, listFee: 0 };
     if (rentalMode === 'locker') {
       const tier = lockerCfg?.monthlyTiers?.[lockerMonths] || 0;
-      return { rentalFee: tier, deposit: 0 };
+      return { rentalFee: teamDisc(tier), deposit: 0, listFee: tier };
     }
-    let rentalFee = 0, deposit = 0;
+    let rentalFee = 0, deposit = 0, listFee = 0;
     Object.entries(quantities).forEach(([type, qty]) => {
       if (qty > 0 && settings[type]) {
         const cfg = settings[type];
-        rentalFee += (rentalType === 'weekend' ? cfg.weekendFee : cfg.sevenDayFee) * qty;
+        const item = (rentalType === 'weekend' ? cfg.weekendFee : cfg.sevenDayFee) * qty;
+        listFee += item;
+        rentalFee += teamDisc(item);
         deposit += cfg.deposit * qty;
       }
     });
-    return { rentalFee, deposit };
+    return { rentalFee, deposit, listFee };
   };
 
   const hasItems = rentalMode === 'locker' ? !!lockerCfg : Object.values(quantities).some(q => q > 0);
-  const { rentalFee, deposit } = calcTotal();
+  const { rentalFee, deposit, listFee } = calcTotal();
 
   // 抱石墊剩餘數量（依館別、借出日、歸還日、數量；後端權威，這裡只是提示）
   useEffect(() => {
@@ -429,7 +434,7 @@ export default function MemberRentalPage() {
               <div style={{ background:'#FBF5F5', borderRadius:10, border:'0.5px solid #E8D5D5', padding:14, marginBottom:16 }}>
                 <div style={{ display:'flex', justifyContent:'space-between', fontSize:13, marginBottom:6 }}>
                   <span style={{ color:'#666' }}>{rentalMode==='locker'?tt(`月租費（${lockerMonths} 個月）`, `Monthly Fee (${lockerMonths} mo)`, `月額料金（${lockerMonths}ヶ月）`):t('租金')}</span>
-                  <span style={{ fontWeight:600 }}>NT${rentalFee}</span>
+                  <span style={{ fontWeight:600 }}>{rentalFee < listFee && <span style={{ textDecoration:'line-through', color:'#aaa', fontWeight:400, marginRight:6 }}>NT${listFee}</span>}NT${rentalFee}</span>
                 </div>
                 {rentalMode==='locker' && returnDate && (
                   <div style={{ display:'flex', justifyContent:'space-between', fontSize:13, marginBottom:8 }}>
