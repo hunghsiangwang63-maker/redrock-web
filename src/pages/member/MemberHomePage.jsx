@@ -195,6 +195,8 @@ export default function MemberHomePage() {
 
   // 通知的隱藏鍵（沒有固定 id，用類型＋對象組成）；左滑刪除：比賽駁回／退費完成同時走原本的伺服器「知道了」，其餘只在本機隱藏
   const alertKey = (a) => `ra|${a.type || ''}|${a.kind || ''}|${a.regId || a.link || a.name || ''}|${a.memberName || ''}`;
+  // 只有「已完成／純告知」的通知可以左滑刪除；待補文件、轉帳／繳費資訊被退回等需要會員處理的不可刪，處理完會自動消失
+  const alertDeletable = (a) => ['course_closure_makeup', 'experience_cancelled', 'competition_refund_done'].includes(a.type) || ['refund_done', 'reject'].includes(a.kind);
   const deleteAlert = (a) => {
     dismissItem(alertKey(a));
     if (a.regId && (a.kind === 'reject' || a.kind === 'refund_done')) {
@@ -721,7 +723,7 @@ export default function MemberHomePage() {
         <div style={{ padding:'14px 16px 0' }}>
           <div style={{ fontSize:11, color:'#999', fontWeight:600, letterSpacing:.5, textTransform:'uppercase', marginBottom:8 }}>{t('🔔 通知')}</div>
           {rejectAlerts.filter(a => !dismissed[alertKey(a)]).map((a, i) => (
-            <SwipeToDelete key={`ra${alertKey(a)}`} onDelete={() => deleteAlert(a)}>
+            <SwipeToDelete key={`ra${alertKey(a)}`} onDelete={() => deleteAlert(a)} disabled={!alertDeletable(a)}>
             <div onClick={() => navigate(a.link)}
               style={{ background: a.kind === 'refund_done' ? '#E6F4EB' : a.kind === 'action' ? '#FAEEDA' : '#FCEBEB', border: `0.5px solid ${a.kind === 'refund_done' ? '#C3E6D0' : a.kind === 'action' ? '#EAD3A0' : '#EEC1C1'}`, borderRadius:12, padding:'12px 14px', display:'flex', alignItems:'center', gap:10, cursor:'pointer', marginBottom:8 }}>
               <div style={{ fontSize:20 }}>{a.type === 'course_closure_makeup' ? '🧗' : a.kind === 'refund_done' ? '✅' : a.kind === 'action' ? '✍️' : a.kind === 'reject' ? '⛔' : '⚠️'}</div>

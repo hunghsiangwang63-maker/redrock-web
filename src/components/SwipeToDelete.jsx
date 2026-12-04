@@ -5,7 +5,7 @@ import { tt } from '../utils/memberI18n';
 // 往右滑或點卡片本身會收回。拖曳後的那一下點擊會被吞掉，避免誤觸卡片原本的導頁。
 const BTN_W = 76;
 
-export default function SwipeToDelete({ children, onDelete, bottomGap = 8 }) {
+export default function SwipeToDelete({ children, onDelete, bottomGap = 8, disabled = false }) {
   const [dx, setDx] = useState(0);          // 目前位移（0～-BTN_W）
   const [dragging, setDragging] = useState(false);
   const st = useRef({ x: 0, y: 0, base: 0, moved: false, lock: null });
@@ -36,6 +36,7 @@ export default function SwipeToDelete({ children, onDelete, bottomGap = 8 }) {
     if (dx !== 0) { e.stopPropagation(); e.preventDefault(); setDx(0); }
   };
 
+  if (disabled) return children;   // 不可刪除的項目（例如需要會員處理的通知）原樣顯示
   return (
     <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 12 }}>
       <button type="button" onClick={onDelete} aria-label={tt('刪除', 'Delete', '削除')}
