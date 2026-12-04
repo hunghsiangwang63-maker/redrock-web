@@ -578,7 +578,7 @@ export default function CompetitionsPage() {
     if (r.isEarlyBird) a.push('早鳥');
     if (r.competitionType==='kids') a.push(r.isCurrentStudent ? '當期學員' : '非當期學員');
     if (r.paidByMakeup) a.push('補課券抵費');
-    if (r.competitionType==='tiered' && r.tier) a.push({ team:'攀岩隊員', vip:'VIP', student_pass:'學員/長期票', partner_team:'友館隊員', other:'一般' }[r.tier] || r.tier);
+    if (r.competitionType==='tiered' && r.tier) a.push({ staff:'員工', team:'攀岩隊員', vip:'VIP', student_pass:'學員/長期票', partner_team:'友館隊員', other:'一般' }[r.tier] || r.tier);
     if (r.isTeamDiscount) a.push('隊員9折');
     if (r.paymentMethod==='cash' && r.status!=='cancelled') a.push('臨櫃');
     if (r.status==='waitlist' && r.waitlistPosition) a.push(`候補#${r.waitlistPosition}`);
