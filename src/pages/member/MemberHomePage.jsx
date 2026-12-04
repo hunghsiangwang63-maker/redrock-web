@@ -18,6 +18,7 @@ const HW_TILES = [
 import { useState, useEffect, useRef } from 'react';
 import MemberLogoutButton from '../../components/MemberLogoutButton';
 import MemberBottomNav from '../../components/MemberBottomNav';
+import SwipeToDelete from '../../components/SwipeToDelete';
 import { t, tt, toggleMemberLang, nextLangLabel, localeCode, getMemberLang } from '../../utils/memberI18n';
 import { useNavigate } from 'react-router-dom';
 import { useMember } from '../../store/memberStore.jsx';
@@ -64,6 +65,20 @@ export default function MemberHomePage() {
   const [showSignupSheet, setShowSignupSheet] = useState(false); // 「報名」一格展開：課程／體驗／比賽
   const [todayCheckin, setTodayCheckin] = useState(null); // { checkedIn, gymId, checkedInAt }
   const [identity, setIdentity] = useState(null);        // { teamMember, courseAccess }（隊員/課程學員身份與效期）
+  // 左滑「刪除」＝只在這支手機的首頁隱藏（不刪資料）：記在 localStorage，依會員分開、保留 60 天
+  const dismissKey = `memberHomeDismissed_${member?.id || ''}`;
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      const m = JSON.parse(localStorage.getItem(`memberHomeDismissed_${member?.id || ''}`) || '{}');
+      const cut = Date.now() - 60 * 864e5;
+      return Object.fromEntries(Object.entries(m).filter(([, ts]) => ts > cut));
+    } catch (e) { return {}; }
+  });
+  const dismissItem = (key) => setDismissed(prev => {
+    const next = { ...prev, [key]: Date.now() };
+    try { localStorage.setItem(dismissKey, JSON.stringify(next)); } catch (e) { /* 儲存失敗只影響下次重開 */ }
+    return next;
+  });
   const [rejectAlerts, setRejectAlerts] = useState([]);   // 轉帳被退回的訂單（首頁通知；補正後自動消失）
   // 補租器材（已入場後補租岩鞋/粉袋）：'idle'(未開啟) | 'select'(選項目+付款) | 'qr'(等店員掃碼確認) | 'confirmed'
   const [raStep, setRaStep] = useState('idle');
@@ -176,6 +191,15 @@ export default function MemberHomePage() {
     memberClient.get('/members/my/alerts')
       .then(r => { if (seq === loadSeqRef.current) setRejectAlerts(r.data?.alerts || []); })
       .catch(() => { if (seq === loadSeqRef.current) setRejectAlerts([]); });
+  };
+
+  // 通知的隱藏鍵（沒有固定 id，用類型＋對象組成）；左滑刪除：比賽駁回／退費完成同時走原本的伺服器「知道了」，其餘只在本機隱藏
+  const alertKey = (a) => `ra|${a.type || ''}|${a.kind || ''}|${a.regId || a.link || a.name || ''}|${a.memberName || ''}`;
+  const deleteAlert = (a) => {
+    dismissItem(alertKey(a));
+    if (a.regId && (a.kind === 'reject' || a.kind === 'refund_done')) {
+      memberClient.post(`/competitions/registrations/${a.regId}/${a.kind === 'reject' ? 'dismiss-rejection' : 'dismiss-refund-alert'}`).catch(() => {});
+    }
   };
 
   // 「知道了」關閉比賽已駁回通知（不影響其他通知類型；樂觀移除，失敗則不動畫面）
@@ -614,7 +638,7 @@ export default function MemberHomePage() {
           // 課程/體驗提醒為系統自動產生（近一週），自訂提醒為店員手動增減（不限一週、依開始顯示日排序，無日期者排最前）；
           // 三種混在同一份清單依日期排序顯示，各自保留原本的卡片樣式。
           const items = [
-            ...myEnrollments.map(e => ({ sortKey: e.date, node: (() => {
+            ...myEnrollments.map(e => ({ key: `c-${e.id}`, sortKey: e.date, node: (() => {
               const isLeave = e.status === 'leave';
               const isMakeup = e.isMakeup === true;
               const isCancelled = e.status === 'course_cancelled';
@@ -635,7 +659,7 @@ export default function MemberHomePage() {
                 </div>
               );
             })() })),
-            ...myExperiences.map(b => ({ sortKey: b.bookingDate, node: (
+            ...myExperiences.map(b => ({ key: `x-${b.id}`, sortKey: b.bookingDate, node: (
               // 課程試上（kind==='trial'）已改顯示於「課程總覽 → 課程試上」，不再是「體驗預約」（2026-09-07）
               <div key={`x-${b.id}`} onClick={() => navigate(b.kind==='trial' ? '/member/courses?tab=trial' : '/member/experience?tab=my')}
                 style={{ background:'#FBF5F5', borderRadius:12, border:'0.5px solid #E8D5D5', padding:'12px 14px', marginBottom:8, display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer' }}>
@@ -651,7 +675,7 @@ export default function MemberHomePage() {
                 <div style={{ fontSize:20 }}>🧗</div>
               </div>
             ) })),
-            ...myRentalEvents.map(ev => ({ sortKey: ev.date, node: (
+            ...myRentalEvents.map(ev => ({ key: `rt-${ev.id}-${ev.kind}-${ev.date}`, sortKey: ev.date, node: (
               <div key={`rt-${ev.id}-${ev.kind}`} onClick={() => navigate('/member/rental')}
                 style={{ background: ev.overdue ? '#FFF0F0' : '#F2F7FB', borderRadius:12, border:`0.5px solid ${ev.overdue ? '#FFB3B3' : '#BBD3EA'}`, padding:'12px 14px', marginBottom:8, display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer' }}>
                 <div>
@@ -669,7 +693,7 @@ export default function MemberHomePage() {
                 <div style={{ fontSize:20 }}>{ev.kind === 'pickup' ? '🎒' : '📦'}</div>
               </div>
             ) })),
-            ...myReminders.map(r => ({ sortKey: r.showFrom || '0000-00-00', node: (
+            ...myReminders.map(r => ({ key: `r-${r.id}`, sortKey: r.showFrom || '0000-00-00', node: (
               <div key={`r-${r.id}`} onClick={r.link ? () => navigate(r.link) : undefined}
                 style={{ background:'#FFF8E6', borderRadius:12, border:'0.5px solid #F0D890', padding:'12px 14px', marginBottom:8, display:'flex', justifyContent:'space-between', alignItems:'center', cursor: r.link ? 'pointer' : 'default' }}>
                 <div>
@@ -682,17 +706,23 @@ export default function MemberHomePage() {
                   : <div style={{ fontSize:20 }}>{r.icon || '📣'}</div>}
               </div>
             ) })),
-          ].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-          return <>{items.map(i => i.node)}</>;
+          ].filter(i => !dismissed[i.key]).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+          if (!items.length) return (
+            <div style={{ background:'#fff', borderRadius:12, border:'0.5px solid #E8D5D5', padding:'16px 14px', textAlign:'center', color:'#999', fontSize:13 }}>
+              {t('一週內沒有課程或體驗活動')}
+            </div>
+          );
+          return <>{items.map(i => <SwipeToDelete key={i.key} onDelete={() => dismissItem(i.key)}>{i.node}</SwipeToDelete>)}</>;
         })()}
       </div>
 
       {/* 🔔 通知（退回事項/待補文件；處理完成自動消失）— 置於課程活動提醒之後 */}
-      {rejectAlerts.length > 0 && (
+      {rejectAlerts.filter(a => !dismissed[alertKey(a)]).length > 0 && (
         <div style={{ padding:'14px 16px 0' }}>
           <div style={{ fontSize:11, color:'#999', fontWeight:600, letterSpacing:.5, textTransform:'uppercase', marginBottom:8 }}>{t('🔔 通知')}</div>
-          {rejectAlerts.map((a, i) => (
-            <div key={`ra${i}`} onClick={() => navigate(a.link)}
+          {rejectAlerts.filter(a => !dismissed[alertKey(a)]).map((a, i) => (
+            <SwipeToDelete key={`ra${alertKey(a)}`} onDelete={() => deleteAlert(a)}>
+            <div onClick={() => navigate(a.link)}
               style={{ background: a.kind === 'refund_done' ? '#E6F4EB' : a.kind === 'action' ? '#FAEEDA' : '#FCEBEB', border: `0.5px solid ${a.kind === 'refund_done' ? '#C3E6D0' : a.kind === 'action' ? '#EAD3A0' : '#EEC1C1'}`, borderRadius:12, padding:'12px 14px', display:'flex', alignItems:'center', gap:10, cursor:'pointer', marginBottom:8 }}>
               <div style={{ fontSize:20 }}>{a.type === 'course_closure_makeup' ? '🧗' : a.kind === 'refund_done' ? '✅' : a.kind === 'action' ? '✍️' : a.kind === 'reject' ? '⛔' : '⚠️'}</div>
               <div style={{ flex:1, minWidth:0 }}>
@@ -747,6 +777,7 @@ export default function MemberHomePage() {
                 <div style={{ fontSize:14, color: a.kind === 'action' ? '#854F0B' : '#A32D2D' }}>›</div>
               )}
             </div>
+            </SwipeToDelete>
           ))}
         </div>
       )}
