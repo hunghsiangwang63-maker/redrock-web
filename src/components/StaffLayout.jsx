@@ -4,6 +4,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../store/authStore.jsx';
 import client from '../api/client';
 import LoadErrorBanner from './LoadErrorBanner';
+import Modal from './Modal';
 
 // 抱石路線攻略：入口暫時隱藏（測試期間直接輸入 /staff/routes 進入）；全部測試完成後改 true 正式上線
 const ROUTES_FEATURE_LIVE = true;
@@ -123,6 +124,22 @@ export default function StaffLayout() {
   const [clockInErr, setClockInErr] = useState('');
   const [clockInLoading, setClockInLoading] = useState(false);
   const [showClockOut, setShowClockOut] = useState(false);
+  // 登出其他所有裝置（2026-12-05）：僅員工「個人帳號」登入時提供；需輸入目前密碼，成功後換上新 token（本機維持登入）
+  const [showLogoutOthers, setShowLogoutOthers] = useState(false);
+  const [logoutOthersPw, setLogoutOthersPw] = useState('');
+  const [logoutOthersMsg, setLogoutOthersMsg] = useState({ text: '', ok: false });
+  const [logoutOthersBusy, setLogoutOthersBusy] = useState(false);
+  const canLogoutOthers = !!(staff && !station && localStorage.getItem('token'));
+  const submitLogoutOthers = async () => {
+    setLogoutOthersBusy(true); setLogoutOthersMsg({ text: '', ok: false });
+    try {
+      const res = await client.post('/auth/staff/logout-all', { currentPassword: logoutOthersPw });
+      if (res.data && res.data.token) localStorage.setItem('token', res.data.token);
+      setLogoutOthersMsg({ text: '已登出其他所有裝置（這台維持登入）', ok: true });
+      setTimeout(() => { setShowLogoutOthers(false); setLogoutOthersPw(''); setLogoutOthersMsg({ text: '', ok: false }); }, 1500);
+    } catch (e) { setLogoutOthersMsg({ text: e.response?.data?.message || '操作失敗，請稍後再試', ok: false }); }
+    finally { setLogoutOthersBusy(false); }
+  };
   const [clockOutNotes, setClockOutNotes] = useState('');
   const [clockOutLoading, setClockOutLoading] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -206,6 +223,13 @@ export default function StaffLayout() {
             <button onClick={() => setShowClockIn(true)}
               style={{ height:isMobile?36:30, padding:'0 12px', borderRadius:8, border:'none', background:'#8B1A1A', color:'#fff', fontSize:isMobile?13:12, cursor:'pointer', fontWeight:500 }}>
               打卡上班
+            </button>
+          )}
+          {canLogoutOthers && (
+            <button onClick={() => { setLogoutOthersPw(''); setLogoutOthersMsg({ text: '', ok: false }); setShowLogoutOthers(true); }}
+              title="讓這個帳號在其他電腦與手機登出（這台維持登入）"
+              style={{ height:isMobile?36:30, padding:'0 10px', borderRadius:8, border:'0.5px solid #E8D5D5', background:'none', color:'#999', fontSize:isMobile?13:12, cursor:'pointer' }}>
+              登出其他裝置
             </button>
           )}
           <button onClick={handleLogout}
@@ -371,6 +395,24 @@ export default function StaffLayout() {
       )}
 
       {/* 交班 Modal */}
+      {showLogoutOthers && (
+        <Modal title="登出其他所有裝置" width={420} onClose={() => setShowLogoutOthers(false)}>
+          <div style={{ fontSize:13, color:'#666', lineHeight:1.7, marginBottom:14 }}>
+            如果懷疑帳號被他人使用、或在別台電腦／手機忘記登出，可以讓這個帳號在<b>其他所有裝置</b>登出（<b>這台維持登入</b>；用此帳號打卡值班的其他電腦也會被登出）。請輸入目前密碼確認。
+          </div>
+          <PasswordInput value={logoutOthersPw} onChange={e => setLogoutOthersPw(e.target.value)} placeholder="目前密碼"
+            style={{ width:'100%', height:40, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 12px', fontSize:14, background:'#FBF5F5', outline:'none', color:'#1a1a1a', boxSizing:'border-box', marginBottom:12 }}/>
+          {logoutOthersMsg.text && <div style={{ background: logoutOthersMsg.ok ? '#E6F4EB' : '#FCEBEB', color: logoutOthersMsg.ok ? '#2D7D46' : '#A32D2D', borderRadius:8, padding:'8px 12px', fontSize:13, marginBottom:12 }}>{logoutOthersMsg.text}</div>}
+          <div style={{ display:'flex', gap:8 }}>
+            <button onClick={() => setShowLogoutOthers(false)} style={{ flex:1, height:40, borderRadius:9, border:'0.5px solid #E8D5D5', background:'#fff', color:'#444', fontSize:13, cursor:'pointer' }}>取消</button>
+            <button onClick={submitLogoutOthers} disabled={logoutOthersBusy || !logoutOthersPw}
+              style={{ flex:2, height:40, borderRadius:9, background:'#8B1A1A', color:'#fff', border:'none', fontSize:13, fontWeight:500, cursor:'pointer', opacity:(logoutOthersBusy || !logoutOthersPw) ? .5 : 1 }}>
+              {logoutOthersBusy ? '處理中…' : '確認登出其他裝置'}
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {showClockOut && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.5)', zIndex:200, display:'flex', alignItems:'flex-end', justifyContent:'center' }}>
           <div style={{ background:'#fff', borderRadius:'20px 20px 0 0', padding:28, width:'100%', maxWidth:480 }}>
