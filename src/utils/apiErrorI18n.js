@@ -7,6 +7,21 @@
 // 這個檔案很大，只在英／日文介面第一次需要時才動態載入（員工端不載入）。
 const DATA = [
 [
+"登入已失效（密碼已變更或已登出所有裝置），請重新登入",
+"Your session has expired (password changed or signed out of all devices). Please sign in again.",
+"ログインの有効期限が切れました（パスワード変更またはすべての端末からのログアウト）。もう一度ログインしてください。"
+],
+[
+"已登出所有其他裝置",
+"Signed out of all other devices",
+"他のすべての端末からログアウトしました"
+],
+[
+"此帳號尚未設定密碼，請先使用「忘記密碼」設定",
+"This account has no password yet. Please use “Forgot password” to set one.",
+"このアカウントにはまだパスワードが設定されていません。「パスワードを忘れた場合」から設定してください。"
+],
+[
 "QR Code 不存在",
 "QR code not found",
 "QRコードが見つかりません"
