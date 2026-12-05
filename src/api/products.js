@@ -22,6 +22,9 @@ export const deleteProductPermanent = (id) =>
 export const restockProduct = (id, data) =>
   client.post(`/products/${id}/restock`, data);
 
+export const stockoutProduct = (id, data) =>
+  client.post(`/products/${id}/stockout`, data);
+
 export const setWarehouseStock = (productId, variantId, quantity) =>
   client.put(`/products/${productId}/variants/${variantId}/warehouse-stock`, { quantity });
 

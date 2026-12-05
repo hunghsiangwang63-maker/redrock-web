@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { getProducts, getInactiveProducts, createProduct, updateProduct, deleteProduct, deleteProductPermanent, restockProduct, sellProducts, setWarehouseStock, getProductSales, returnSale, getSaleInvoices, createSaleInvoice, voidSaleInvoice, getStocktakeHistory, getRestockLogs, getStocktakeDraft, saveStocktakeDraft, clearStocktakeDraft } from '../../api/products';
+import { getProducts, getInactiveProducts, createProduct, updateProduct, deleteProduct, deleteProductPermanent, restockProduct, stockoutProduct, sellProducts, setWarehouseStock, getProductSales, returnSale, getSaleInvoices, createSaleInvoice, voidSaleInvoice, getStocktakeHistory, getRestockLogs, getStocktakeDraft, saveStocktakeDraft, clearStocktakeDraft } from '../../api/products';
 import InvoiceIssuer, { RealPrintPanel } from '../../components/InvoiceIssuer';
 import CheckTick from '../../components/CheckTick';
 import { InvoiceButtonAuto, InvoiceButtonView } from '../../components/InvoiceButton';
@@ -214,6 +214,13 @@ export default function SalesPage({ embedded = false }) {
   const [restockVariantId, setRestockVariantId] = useState('');
   const [restockQty, setRestockQty] = useState('');
   const [restockNote, setRestockNote] = useState('');
+  // 出庫（2026-12-05）：與入庫同一組欄位，權限相同；數量不可超過目前庫存（後端也會擋）
+  const [showStockout, setShowStockout] = useState(null);
+  const [stockoutVariantId, setStockoutVariantId] = useState('');
+  const [stockoutQty, setStockoutQty] = useState('');
+  const [stockoutNote, setStockoutNote] = useState('');
+  const [stockoutErr, setStockoutErr] = useState('');
+  const stockOf = (v) => (isWarehouse ? (v.warehouseStock ?? 0) : (v.gymStock?.[targetGymId] ?? v.stock ?? 0));
   const [editingWarehouse, setEditingWarehouse] = useState(null); // variantId 正在編輯中
   const [warehouseInput, setWarehouseInput] = useState('');
   const isSuperAdmin = staff?.role === 'super_admin';
@@ -366,6 +373,20 @@ export default function SalesPage({ embedded = false }) {
       showMsg(res.data.message); setShowRestock(null); setRestockQty(''); setRestockNote(''); setRestockVariantId('');
       await loadProducts();
     } catch (err) { showMsg('入庫失敗', 'red'); }
+    finally { setLoading(false); }
+  };
+
+  const handleStockout = async () => {
+    const qty = Number(stockoutQty);
+    if (!stockoutVariantId || !Number.isInteger(qty) || qty <= 0) { setStockoutErr('請選擇變體並輸入大於 0 的整數數量'); return; }
+    const v = (showStockout.variants || []).find(x => x.id === stockoutVariantId);
+    if (v && qty > stockOf(v)) { setStockoutErr(`庫存不足：目前只有 ${stockOf(v)} 件`); return; }
+    setLoading(true); setStockoutErr('');
+    try {
+      const res = await stockoutProduct(showStockout.id, { variantId: stockoutVariantId, quantity: qty, note: stockoutNote, gymId: targetGymId });
+      showMsg(res.data.message); setShowStockout(null); setStockoutQty(''); setStockoutNote(''); setStockoutVariantId('');
+      await loadProducts();
+    } catch (err) { setStockoutErr(err.response?.data?.message || '出庫失敗，請再試一次'); }
     finally { setLoading(false); }
   };
 
@@ -1041,6 +1062,10 @@ export default function SalesPage({ embedded = false }) {
                     style={{ height:30, padding:'0 12px', borderRadius:8, background:'#E6F4EB', color:'#2D7D46', border:'none', fontSize:12, cursor:'pointer', fontWeight:500 }}>
                     入庫
                   </button>
+                  <button onClick={() => { setShowStockout(p); setStockoutVariantId(p.variants?.[0]?.id||''); setStockoutQty(''); setStockoutNote(''); setStockoutErr(''); }}
+                    style={{ height:30, padding:'0 12px', borderRadius:8, background:'#FCEBEB', color:'#A32D2D', border:'none', fontSize:12, cursor:'pointer', fontWeight:500 }}>
+                    出庫
+                  </button>
                   <button onClick={() => { setEditingProduct(p); setProductForm({ brand:p.brand||'', name:p.name, description:p.description||'', category:p.category, lowStockAlert:p.lowStockAlert||5, variants: p.variants||[] }); }}
                     style={{ height:30, padding:'0 12px', borderRadius:8, background:'#fff', color:'#444', border:'0.5px solid #E8D5D5', fontSize:12, cursor:'pointer' }}>
                     編輯
@@ -1305,6 +1330,46 @@ export default function SalesPage({ embedded = false }) {
             </table>
           </div>
           <div style={{ fontSize:11, color:'#999', marginTop:8, lineHeight:1.6 }}>只包含用「入庫」功能記錄的進貨；盤點調整、直接修改庫存、銷售扣庫存不在這裡。</div>
+        </Modal>
+      )}
+
+      {/* ── 出庫 Modal ── */}
+      {showStockout && (
+        <Modal title={`出庫 — ${showStockout.name}`} onClose={() => setShowStockout(null)}>
+          <div style={{ marginBottom:12, background:'#FCEEEE', border:'0.5px solid #EEC1C1', borderRadius:8, padding:'8px 12px', fontSize:13, color:'#A32D2D', fontWeight:600 }}>
+            📤 從這裡出庫：{isWarehouse ? '倉庫（中央庫存）' : ((gyms.find(g => g.id === targetGymId)?.shortName) || (gyms.find(g => g.id === targetGymId)?.name) || ({ 'gym-hsinchu':'新竹館', 'gym-shilin':'士林館' }[targetGymId]) || targetGymId)}
+            <span style={{ fontWeight:400, color:'#888', marginLeft:6 }}>（依上方場館選擇）</span>
+          </div>
+          <div style={{ marginBottom:12 }}>
+            <label style={{ fontSize:11, color:'#666', display:'block', marginBottom:5 }}>選擇變體</label>
+            <select value={stockoutVariantId} onChange={e => { setStockoutVariantId(e.target.value); setStockoutErr(''); }}
+              style={{ width:'100%', height:38, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 12px', fontSize:13, background:'#FBF5F5', outline:'none', color:'#1a1a1a' }}>
+              {(showStockout.variants||[]).map(v => (
+                <option key={v.id} value={v.id}>
+                  {[v.size, v.color].filter(Boolean).join(' / ') || '標準'} ({isWarehouse ? '倉庫庫存' : '本館庫存'}: {stockOf(v)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div style={{ marginBottom:12 }}>
+            <label style={{ fontSize:11, color:'#666', display:'block', marginBottom:5 }}>出庫數量</label>
+            <input type="number" min="1" value={stockoutQty} onChange={e => { setStockoutQty(e.target.value); setStockoutErr(''); }} placeholder="請輸入數量"
+              style={{ width:'100%', height:38, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 12px', fontSize:13, background:'#FBF5F5', outline:'none', color:'#1a1a1a', boxSizing:'border-box' }}/>
+          </div>
+          <div style={{ marginBottom:12 }}>
+            <label style={{ fontSize:11, color:'#666', display:'block', marginBottom:5 }}>備註（選填，建議寫原因）</label>
+            <input type="text" value={stockoutNote} onChange={e => setStockoutNote(e.target.value)} placeholder="如：報廢、贈品、調撥到另一館"
+              style={{ width:'100%', height:38, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 12px', fontSize:13, background:'#FBF5F5', outline:'none', color:'#1a1a1a', boxSizing:'border-box' }}/>
+          </div>
+          {stockoutErr && <div style={{ background:'#FCEBEB', color:'#A32D2D', borderRadius:8, padding:'8px 12px', fontSize:12, marginBottom:12 }}>{stockoutErr}</div>}
+          <div style={{ display:'flex', gap:8 }}>
+            <button onClick={() => setShowStockout(null)}
+              style={{ flex:1, height:40, borderRadius:9, border:'0.5px solid #E8D5D5', background:'#fff', color:'#444', fontSize:13, cursor:'pointer' }}>取消</button>
+            <button onClick={handleStockout} disabled={loading}
+              style={{ flex:2, height:40, borderRadius:9, background:'#A32D2D', color:'#fff', border:'none', fontSize:13, fontWeight:500, cursor:'pointer' }}>
+              {loading ? '出庫中...' : '確認出庫'}
+            </button>
+          </div>
         </Modal>
       )}
 
