@@ -679,7 +679,7 @@ export default function SalesPage({ embedded = false }) {
         <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
         {tab === 'inventory' && (
           <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
-            <input ref={fileRef} type="file" accept=".xlsx,.xls" style={{ display:'none' }} onChange={handleImport}/>
+            <input ref={fileRef} type="file" accept=".xlsx" style={{ display:'none' }} onChange={handleImport}/>
             {isAdmin && <button onClick={handleExport}
               style={{ height:isMobile?40:36, padding:`0 ${isMobile?16:14}px`, borderRadius:8, background:'#2D7D46', color:'#fff', border:'none', fontSize: isMobile?14:13, cursor:'pointer' }}>
               📤 匯出庫存

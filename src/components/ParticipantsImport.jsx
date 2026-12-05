@@ -74,7 +74,7 @@ export default function ParticipantsImport({ http, onImport, plain = false, acce
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" disabled={busy} onClick={downloadTemplate} style={btn}>{T('下載 Excel 範本', 'Download Template', 'テンプレートをダウンロード')}</button>
         <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} style={{ ...btn, background: accent, color: '#fff' }}>{busy ? T('處理中…', 'Working…', '処理中…') : T('上傳 Excel 匯入', 'Upload Excel', 'Excelをアップロード')}</button>
-        <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" onChange={onFile} style={{ display: 'none' }} />
+        <input ref={fileRef} type="file" accept=".xlsx,.csv" onChange={onFile} style={{ display: 'none' }} />
       </div>
       {info && (
         <div style={{ marginTop: 8, fontSize: 12, lineHeight: 1.7, color: info.ok ? '#27500A' : '#A32D2D' }}>
