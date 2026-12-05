@@ -31,7 +31,7 @@ export default function MemberProfilePage() {
   const [showLogout, setShowLogout] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
-  // 登出所有裝置（2026-12-05）：需輸入目前密碼；成功後後端回傳新 token，目前這台維持登入
+  // 登出其他所有裝置（2026-12-05）：需輸入目前密碼；成功後後端回傳新 token，目前這台維持登入
   const [showLogoutAll, setShowLogoutAll] = useState(false);
   const [logoutAllPw, setLogoutAllPw] = useState('');
   const [logoutAllBusy, setLogoutAllBusy] = useState(false);
@@ -338,7 +338,7 @@ export default function MemberProfilePage() {
           {[
             { icon:'✏️', label:t('修改個人資料'), action: () => { const ec = (member?.emergencyContact||'').split('/').map(s => s.trim()); setEditForm({ name: member?.name||'', email: member?.email||'', birthday: member?.birthday||'', gender: member?.gender||'', nickname: member?.nickname||'', ecName: ec[0]||'', ecRelation: ec[1]||'', ecPhone: ec[2]||'' }); setShowEditProfile(true); } },
             { icon:'🔑', label:t('修改密碼'), action: () => setShowChangePassword(true) },
-            { icon:'🔒', label:t('登出所有裝置'), action: () => { setMsg(''); setLogoutAllPw(''); setShowLogoutAll(true); } },
+            { icon:'🔒', label:t('登出其他所有裝置'), action: () => { setMsg(''); setLogoutAllPw(''); setShowLogoutAll(true); } },
             { icon:'🔔', label:t('Line 官方通知設定'), action: () => setShowNotification(true) },
             { icon:'👨‍👩‍👧‍👦', label:t('家庭成員（限兒童及青少年）'), action: () => { loadChildren(); setShowFamily(true); } },
           ].map((item, i) => (
@@ -661,13 +661,13 @@ export default function MemberProfilePage() {
         </div>
       )}
 
-      {/* 登出所有裝置 */}
+      {/* 登出其他所有裝置 */}
       {showLogoutAll && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.45)', zIndex:200, display:'flex', alignItems:'flex-end', justifyContent:'center' }}>
           <div style={{ background:'#fff', borderRadius:'20px 20px 0 0', padding:'20px 20px 36px', width:'100%' }}>
             <div style={{ width:36, height:4, background:'#DDD', borderRadius:2, margin:'0 auto 16px' }}/>
-            <div style={{ fontSize:16, fontWeight:600, marginBottom:10 }}>{t('登出所有裝置')}</div>
-            <div style={{ fontSize:13, color:'#666', lineHeight:1.6, marginBottom:16 }}>{t('如果懷疑帳號被他人使用、或手機遺失，可以讓這個帳號在所有手機與瀏覽器登出（目前這台維持登入）。請輸入目前密碼確認。')}</div>
+            <div style={{ fontSize:16, fontWeight:600, marginBottom:10 }}>{t('登出其他所有裝置')}</div>
+            <div style={{ fontSize:13, color:'#666', lineHeight:1.6, marginBottom:16 }}>{t('如果懷疑帳號被他人使用、或手機遺失，可以讓這個帳號在其他所有手機與瀏覽器登出（目前這台維持登入）。請輸入目前密碼確認。')}</div>
             <div style={{ marginBottom:14 }}>
               <label style={{ fontSize:12, color:'#666', display:'block', marginBottom:5 }}>{t('目前密碼')}</label>
               <PasswordInput value={logoutAllPw} onChange={e => setLogoutAllPw(e.target.value)} placeholder="••••••••"
@@ -688,7 +688,7 @@ export default function MemberProfilePage() {
                 } catch (e) { setMsg(e.response?.data?.message || t('操作失敗，請稍後再試')); setMsgOk(false); }
                 finally { setLogoutAllBusy(false); }
               }}
-                style={{ flex:2, height:48, borderRadius:12, background:'#8B1A1A', color:'#fff', border:'none', fontSize:14, fontWeight:500, cursor:'pointer', opacity: (logoutAllBusy || !logoutAllPw) ? .5 : 1 }}>{t('確認登出所有裝置')}</button>
+                style={{ flex:2, height:48, borderRadius:12, background:'#8B1A1A', color:'#fff', border:'none', fontSize:14, fontWeight:500, cursor:'pointer', opacity: (logoutAllBusy || !logoutAllPw) ? .5 : 1 }}>{t('確認登出其他所有裝置')}</button>
             </div>
           </div>
         </div>
