@@ -659,11 +659,11 @@ export default function PassesPage() {
                     <Stat label="有效定期票" value={passStats.active} color={COLORS_MAP.active}/>
                   </div>
                   {Object.values(passStats.byType||{}).some(v => v.active > 0) && (
-                    <ResponsiveContainer width="100%" height={150}>
+                    <ResponsiveContainer width="100%" height={Math.max(150, Object.values(passStats.byType).filter(v => v.active > 0).length * 34 + 50)}>
                       <BarChart data={Object.entries(passStats.byType).filter(([,v])=>v.active>0).map(([name,v])=>({name,...v}))} layout="vertical" margin={{left:10,right:10}}>
                         <CartesianGrid strokeDasharray="3 3"/>
                         <XAxis type="number" fontSize={10}/>
-                        <YAxis dataKey="name" type="category" fontSize={10} width={90}/>
+                        <YAxis dataKey="name" type="category" fontSize={10} width={100} interval={0}/>   {/* interval=0：每個票種名稱都要顯示，不讓圖表自動藏標籤 */}
                         <Tooltip content={<Tip/>}/>
                         <Legend wrapperStyle={{fontSize:11}}/>
                         <Bar dataKey="active" name="有效" fill={COLORS_MAP.active} stackId="a"/>
