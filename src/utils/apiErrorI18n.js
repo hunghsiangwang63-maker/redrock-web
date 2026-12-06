@@ -2282,6 +2282,11 @@ const DATA = [
 "実際の振込金額を入力してください"
 ],
 [
+"請填寫緊急聯絡人姓名與電話",
+"Please enter the emergency contact's name and phone number",
+"緊急連絡先の氏名と電話番号を入力してください"
+],
+[
 "請填寫平常練習岩館",
 "Please enter your usual climbing gym",
 "普段のクライミングジムを入力してください"

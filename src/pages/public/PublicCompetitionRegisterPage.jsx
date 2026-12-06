@@ -93,6 +93,7 @@ export default function PublicCompetitionRegisterPage() {
     if (!phone.trim()) return setErr(t('請填寫手機號碼'));
     if (!email.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setErr(t('請填寫有效的 Email'));
     if (!practiceGym.trim()) return setErr(t('請填寫平常練習岩館'));
+    if (!emergencyContact.trim() || !emergencyPhone.trim()) return setErr(t('請填寫緊急聯絡人資訊'));
     for (const f of (comp.customFields || [])) {
       if (f.required && !customFieldValues[f.key]) return setErr(tt(`請填寫「${f.label}」`, `Please fill in "${f.label}"`, `「${f.label}」を入力してください`));
     }
@@ -118,7 +119,7 @@ export default function PublicCompetitionRegisterPage() {
         parentRelation: isMinor ? parentRelation.trim() : null,
         // 簽名當下的同意書快照（賽事有自訂內容時後端以自己的為準）
         waiverShownText: waiverText, waiverLang: getMemberLang(), photoConsent: agreedPhoto,
-        idNumber, emergencyContact, emergencyRelation, emergencyPhone,
+        idNumber, emergencyContact: emergencyContact.trim(), emergencyRelation, emergencyPhone: emergencyPhone.trim(),
         height: height || null, armSpan: armSpan || null, memberNote,
         practiceGym: practiceGym.trim(),
         partnerGymId: (comp?.competitionType === 'tiered' && partnerGymId) ? partnerGymId : null,
@@ -228,7 +229,7 @@ export default function PublicCompetitionRegisterPage() {
         </div>
 
         <div style={card}>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>{t('緊急聯絡人（選填）')}</div>
+          <div style={{ fontWeight: 700, fontSize: 15 }}>{t('緊急聯絡人 *')}</div>
           <label style={{ ...label, marginTop: 10 }}>{t('姓名')}</label>
           <input value={emergencyContact} onChange={e => setEmergencyContact(e.target.value)} style={input} />
           <label style={label}>{t('關係')}</label>
