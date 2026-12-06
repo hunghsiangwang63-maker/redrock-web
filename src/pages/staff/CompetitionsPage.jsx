@@ -451,12 +451,20 @@ export default function CompetitionsPage() {
   // 之前）就先呼叫、拿到分頁的 window 參考，換好 token 之後再用 win.location.href 導頁——這樣
   // window.open 本身仍在使用者手勢的當下觸發，不會被擋。
   const [scoringOpeningGeneral, setScoringOpeningGeneral] = useState(false);
+  const [scoringLink, setScoringLink] = useState(null); // 備援：自動開啟失敗（新分頁空白／被擋）時顯示可手動點的連結
   const openScoringSystemGeneral = async () => {
-    const win = window.open('', '_blank');
+    // 2026-12-06：手機（尤其 iPhone Safari）對「先 window.open('') 空白分頁、await 後再改網址」常失敗，
+    // 結果新分頁一直是空白（黎晉瑋案例）；手機一律改成「本頁直接跳轉」，電腦維持新分頁，
+    // 兩種都另外顯示一條備援連結（token 約 1 小時內有效，使用者點連結即可）。
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+    const win = isMobile ? null : window.open('', '_blank');
     setScoringOpeningGeneral(true);
+    setScoringLink(null);
     try {
       const r = await ssoCompAuth();
       const url = `https://comp.redrocktaiwan.com/?${new URLSearchParams({ ssoToken: r.data.token }).toString()}`;
+      setScoringLink(url);
+      if (isMobile) { window.location.href = url; return; }
       if (win && !win.closed) win.location.href = url;
       else window.open(url, '_blank', 'noopener');
     } catch (e) {
@@ -599,6 +607,10 @@ export default function CompetitionsPage() {
             style={{ height:36, padding:'0 16px', borderRadius:8, background:'#fff', color:'#185FA5', border:'0.5px solid #185FA5', fontSize:13, fontWeight:500, cursor:'pointer' }}>
             {scoringOpeningGeneral ? '進入中…' : '🎯 進入賽事計分系統'}
           </button>
+          {scoringLink && <a href={scoringLink} target="_blank" rel="noopener noreferrer"
+            style={{ height:36, display:'inline-flex', alignItems:'center', padding:'0 12px', fontSize:12, color:'#185FA5', textDecoration:'underline' }}>
+            新分頁空白？點此開啟
+          </a>}
           {canSponsor && <button onClick={openSponsors}
             style={{ height:36, padding:'0 16px', borderRadius:8, background:'#fff', color:'#8B6914', border:'0.5px solid #C9A227', fontSize:13, fontWeight:500, cursor:'pointer' }}>
             🤝 贊助商 Logo
