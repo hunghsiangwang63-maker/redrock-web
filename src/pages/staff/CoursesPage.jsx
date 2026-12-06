@@ -1660,7 +1660,7 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
                             )}
                             {s.status !== 'cancelled' && s.makeupClosed === true && (
                               <span style={{ fontSize:10, fontWeight:600, padding:'1px 7px', borderRadius:6, background:'#F0EDED', color:'#777' }}>
-                                補課已關閉
+                                補課/試上已關閉
                               </span>
                             )}
                             {s.status !== 'cancelled' && (
@@ -2476,9 +2476,9 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
             <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:12.5, color:'#444', cursor:'pointer' }}>
               <input type="checkbox" checked={!!sessionForm.makeupClosed}
                 onChange={e => setSessionForm({ ...sessionForm, makeupClosed: e.target.checked })} />
-              關閉此堂補課名額
+              關閉此堂補課與試上名額
             </label>
-            <div style={{ fontSize:11, color:'#999', marginTop:3 }}>只影響這一堂——其他日期梯次的補課設定不受影響（整梯次補課開關在「加開梯次/編輯梯次」）。</div>
+            <div style={{ fontSize:11, color:'#999', marginTop:3 }}>只影響這一堂：補課與單堂試上都不再開放；其他日期梯次不受影響（整梯次補課開關在「加開梯次/編輯梯次」）。</div>
           </div>
           {(() => {
             const _course = courses.find(c => c.id === editingSession.courseId) || (selectedCourse?.id === editingSession.courseId ? selectedCourse : null);
