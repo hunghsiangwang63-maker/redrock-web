@@ -252,7 +252,22 @@ export default function CheckinPage() {
   const inputRef = useRef(null);
 
   useEffect(() => { loadStats(); loadEntryTypes(); }, []); // 待審核/轉帳確認/通知 已移至待辦頁
-  useEffect(() => { client.get('/settings/transition').then(r => { setCheckinAlreadyPaid(!!r.data.checkinAlreadyPaid); setCheckinLegacyDiscount(!!r.data.checkinLegacyDiscountCard); }).catch(() => {}); }, []);
+  // 轉換期設定（「已付費入場」「舊折扣卡 8 折」選項）：失敗會自動重試（最多 3 次，間隔 2/5/10 秒），
+  // 且每次選定會員時再讀一次（2026-12-06：值班頁整天開著，載入當下單次逾時會讓按鈕整天消失）
+  const loadTransition = async (retries = 3) => {
+    for (let i = 0; i <= retries; i++) {
+      try {
+        const r = await client.get('/settings/transition');
+        setCheckinAlreadyPaid(!!r.data.checkinAlreadyPaid);
+        setCheckinLegacyDiscount(!!r.data.checkinLegacyDiscountCard);
+        return true;
+      } catch (e) {
+        if (i < retries) await new Promise(res => setTimeout(res, [2000, 5000, 10000][i] || 10000));
+      }
+    }
+    return false;
+  };
+  useEffect(() => { loadTransition(); }, []);
   useEffect(() => {
     if (tab === 'scan') inputRef.current?.focus();
     if (tab === 'today') loadTodayCheckIns();
@@ -536,6 +551,7 @@ export default function CheckinPage() {
   // 選定入場人員（親子共用電話時可能是家長本人或某位子會員）並帶出入場資格。
   // 抽出成獨立函式：讓「選擇入場人員」按鈕點擊、與 handlePhoneSearch 找到唯一人選時的自動選取共用同一份邏輯。
   const selectPhoneMember = async (m) => {
+    loadTransition(0);   // 背景再確認一次轉換期設定（不等待、失敗不影響入場流程）
     setPhoneSelectedMember(m);
     setMemberEligibility(null);
     setPhoneDiscountKind(null);
