@@ -2899,7 +2899,7 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
           <div style={{ overflowX:'auto' }}>
           <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12, minWidth:720 }}>
             <thead><tr style={{ background:'#FBF5F5' }}>
-              {['姓名','請假日期','補課券','請假','補課額度(剩/共)','已排補課'].map(h=><th key={h} style={{ padding:'6px 10px', textAlign:'left', fontWeight:600, color:'#666', borderBottom:'0.5px solid #E8D5D5', whiteSpace:'nowrap' }}>{h}</th>)}
+              {['姓名','請假日期','補課券說明','請假','補課額度(剩/共)','已排補課'].map(h=><th key={h} style={{ padding:'6px 10px', textAlign:'left', fontWeight:600, color:'#666', borderBottom:'0.5px solid #E8D5D5', whiteSpace:'nowrap' }}>{h}</th>)}
             </tr></thead>
             <tbody>
               {(g.rows||[]).map(r=>(
@@ -2996,7 +2996,7 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
             <div style={{ overflowX:'auto' }}>
             <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12, minWidth:760 }}>
               <thead><tr style={{ background:'#FBF5F5' }}>
-                {['姓名','請假日期','補課券','請假','補課額度(剩/共)','補課到期','已排補課'].map(h=><th key={h} style={{ padding:'8px 10px', textAlign:'left', fontWeight:600, color:'#666', borderBottom:'0.5px solid #E8D5D5', whiteSpace:'nowrap' }}>{h}</th>)}
+                {['姓名','請假日期','補課券說明','請假','補課額度(剩/共)','補課到期','已排補課'].map(h=><th key={h} style={{ padding:'8px 10px', textAlign:'left', fontWeight:600, color:'#666', borderBottom:'0.5px solid #E8D5D5', whiteSpace:'nowrap' }}>{h}</th>)}
               </tr></thead>
               <tbody>
                 {(lmSummary.rows||[]).map(r=>(
