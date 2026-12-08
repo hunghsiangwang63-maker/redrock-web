@@ -82,10 +82,10 @@ export default function CheckinPage() {
   // ⚠️ 由 targetGymId 效果、快速入場成功後、視窗取得焦點三處觸發；連續快速入場多位學員可能讓
   // 多次載入重疊，用序號只採用最新一次回應，避免過期資料蓋掉最新學員名單。
   const courseStudentsSeqRef = useRef(0);
-  const loadCourseStudents = async () => {
+  const loadCourseStudents = async (silent = false) => {
     if (!targetGymId) return;
     const seq = ++courseStudentsSeqRef.current;
-    setCourseStudentsLoading(true);
+    if (!silent) setCourseStudentsLoading(true);
     try {
       const res = await getTodayCourseStudents(targetGymId);
       if (seq !== courseStudentsSeqRef.current) return;
@@ -124,24 +124,35 @@ export default function CheckinPage() {
     }
   };
 
+  // 「今日課程學員」點入場：樂觀更新（按下去畫面立刻標「已入場」，失敗才還原並顯示原因）；
+  // 後端走快速路徑（帶 courseSessionId：略過重複的資格驗證、入場與出席同時寫入），
+  // 名單與統計改成背景同時重抓、不再卡住按鈕（原本要依序等 3 個請求，約 3 秒）。
+  const markStudentCheckedInLocal = (memberId, sessionId) => {
+    const patch = (s) => (s.memberId === memberId ? { ...s, alreadyCheckedIn: true, attendance: 'present' } : s);
+    setCourseStudents(list => list.map(patch));
+    setCourseSessions(list => list.map(g => (sessionId && g.sessionId !== sessionId) ? g : { ...g, students: (g.students || []).map(patch) }));
+  };
   const handleQuickCourseCheckin = async (student, group) => {
     if (student.alreadyCheckedIn) { showQuickMsg(`${student.memberName} 今天已入場`, 'red'); return; }
     if (quickCheckinLoading) { showQuickMsg('上一位還在處理中，請稍候再點；若一直卡住請重新整理頁面', 'red'); return; }
     setQuickCheckinLoading(student.memberId);
+    markStudentCheckedInLocal(student.memberId, group?.sessionId);
     try {
-      await client.post('/checkin/phone', {
+      const res = await client.post('/checkin/phone', {
         memberId: student.memberId,
         gymId: targetGymId,
         entryType: 'course_access',
         paymentMethod: 'cash',
+        ...(group?.sessionId ? { courseSessionId: group.sessionId } : {}),
       });
       showQuickMsg(`${student.memberName} 入場成功`);
-      // 入場＝出席：入場後端只會在「尚無出席紀錄」時自動標出席，若先前被標缺席要在這裡改回出席
-      if (group?.sessionId && student.attendance && student.attendance !== 'present') {
-        try { await markCourseAttendance({ sessionId: group.sessionId, memberId: student.memberId, status: 'present' }); } catch (e) { /* 不影響入場 */ }
+      // 入場＝出席：快速路徑後端已同時標出席；舊流程只在「尚無出席紀錄」時自動標，先前被標缺席要在這裡改回
+      if (!res.data?.attendanceMarked && group?.sessionId && student.attendance && student.attendance !== 'present') {
+        markCourseAttendance({ sessionId: group.sessionId, memberId: student.memberId, status: 'present' }).catch(() => { /* 不影響入場 */ });
       }
-      await loadCourseStudents();
-      await loadStats();
+      // 背景同時重抓（不等待）
+      loadCourseStudents(true);
+      loadStats();
     } catch (err) {
       const status = err.response?.status;
       const msg = err.response?.data?.message
@@ -149,7 +160,7 @@ export default function CheckinPage() {
           : err.code === 'ECONNABORTED' ? '連線逾時，請再點一次（先確認該學員是否已入場）'
           : status ? `入場失敗（錯誤 ${status}）` : '網路連線失敗，請確認網路後再試');
       showQuickMsg(`${student.memberName}：${msg}`, 'red');
-      loadCourseStudents(); // 重新抓名單，避免畫面顯示過期的「點擊入場」
+      loadCourseStudents(true); // 重新抓名單，還原樂觀更新、避免畫面顯示過期狀態
     } finally {
       setQuickCheckinLoading(null);
     }
