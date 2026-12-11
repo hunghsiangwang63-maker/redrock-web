@@ -12,6 +12,7 @@ import InvoiceIssuer from '../../components/InvoiceIssuer';
 import { InvoiceButtonView } from '../../components/InvoiceButton';
 import { useAuth } from '../../store/authStore';
 import dayjs from 'dayjs';
+import PaymentCorrectionModal from '../../components/PaymentCorrectionModal';
 
 // 日期補星期幾（格式對齊全站既有慣例，如 SchedulePage/RevenuePage 的 週X）
 const WD = ['日','一','二','三','四','五','六'];
@@ -44,6 +45,7 @@ export default function ExperienceBookingsPage() {
   const PUBLIC_BOOK_URL = 'https://app.redrocktaiwan.com/book/experience';
   const [bookings, setBookings] = useState([]);
   const [invoiceTarget, setInvoiceTarget] = useState(null); // 開立發票 modal 目標（booking 物件）
+  const [payCorrId, setPayCorrId] = useState(null); // 管理員「更正收款」彈窗（預約 id）
   const [showPast, setShowPast] = useState(false); // 已完成（過期）預約收合
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState(''); const [msgType, setMsgType] = useState('ok');
@@ -486,6 +488,9 @@ export default function ExperienceBookingsPage() {
                       {b.status==='confirmed' && b.kind!=='trial' && (
                         <button onClick={()=>openCoach(b)} style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #2D7D46', color:'#2D7D46', fontSize:12, cursor:'pointer' }}>{b.coachName?'👟 改教練':'👟 指定教練'}</button>
                       )}
+                      {isAdmin && b.status==='confirmed' && (b.paymentStatus==='confirmed' || b.status==='confirmed') && Number(b.totalFee) > 0 && (
+                        <button onClick={()=>setPayCorrId(b.id)} style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #E8D5D5', color:'#8B1A1A', fontSize:12, cursor:'pointer' }}>💳 更正收款</button>
+                      )}
                       {b.status==='confirmed' && canInvoice && (() => {
                         const defaultAmount = resolveExperienceInvoiceAmount(b);
                         if (defaultAmount <= 0) return null;
@@ -869,6 +874,7 @@ export default function ExperienceBookingsPage() {
       )}
 
       {/* 開立發票（共用元件，與課程/比賽/入場/POS/租借同一套；依開關自動切換真列印／手動記帳版） */}
+      {payCorrId && <PaymentCorrectionModal kind="experience" id={payCorrId} onClose={()=>setPayCorrId(null)} onDone={()=>{ load(); }} />}
       {invoiceTarget && (() => {
         const b = invoiceTarget;
         const n = Number(b.numParticipants) || 0;

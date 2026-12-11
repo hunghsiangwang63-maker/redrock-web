@@ -8,6 +8,7 @@ import SegmentedTabs from '../../components/SegmentedTabs';
 import InvoiceIssuer from '../../components/InvoiceIssuer';
 import { InvoiceButtonAuto } from '../../components/InvoiceButton';
 import CrashPadCalendar from '../../components/CrashPadCalendar';
+import PaymentCorrectionModal from '../../components/PaymentCorrectionModal';
 
 const Tag = ({ type='ok', children }) => {
   const s = { ok:{bg:'#E6F4EB',color:'#2D7D46'}, red:{bg:'#FCEBEB',color:'#A32D2D'}, warn:{bg:'#FAEEDA',color:'#854F0B'}, blue:{bg:'#E6F1FB',color:'#185FA5'}, gray:{bg:'#F0EDED',color:'#666'} };
@@ -60,6 +61,7 @@ export default function RentalsPage({ embedded = false }) {
   const [cancelTarget, setCancelTarget] = useState(null);   // 取消申請確認
   const [editTarget, setEditTarget] = useState(null);       // 修改申請 {r, form:{pickupDate,returnDate,rentalType,quantities}, settings}
   const [noteTarget, setNoteTarget] = useState(null);       // 員工備註 {r, text}
+  const [payCorrId, setPayCorrId] = useState(null);         // 管理員「更正收款」彈窗（租借單 id）
   const [orderFilter, setOrderFilter] = useState('all'); // 申請單篩選：all 全部｜active 進行中｜closed 已結案（含已取消）
   const [depositTarget, setDepositTarget] = useState(null); // 退回押金確認
   const [depositRefundMethod, setDepositRefundMethod] = useState(''); // 押金退款方式（必選）：cash＝自動寫結帳加減項｜transfer
@@ -236,25 +238,25 @@ export default function RentalsPage({ embedded = false }) {
             {pendingRentals.length > 0 && (
               <div>
                 <div style={{ fontSize:13, fontWeight:600, color:'#854F0B', marginBottom:8 }}>⏳ 待確認申請（{pendingRentals.length}）</div>
-                {pendingRentals.map(r => <RentalCard key={r.id} r={r} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
+                {pendingRentals.map(r => <RentalCard key={r.id} r={r} onPayCorrect={isAdmin ? setPayCorrId : null} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
               </div>
             )}
             {confirmedRentals.length > 0 && (
               <div>
                 <div style={{ fontSize:13, fontWeight:600, color:'#185FA5', marginBottom:8 }}>📦 待取件（{confirmedRentals.length}）</div>
-                {confirmedRentals.map(r => <RentalCard key={r.id} r={r} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
+                {confirmedRentals.map(r => <RentalCard key={r.id} r={r} onPayCorrect={isAdmin ? setPayCorrId : null} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
               </div>
             )}
             {activeRentals.length > 0 && (
               <div>
                 <div style={{ fontSize:13, fontWeight:600, color:'#2D7D46', marginBottom:8 }}>🧗 使用中・待歸還（{activeRentals.length}）</div>
-                {activeRentals.map(r => <RentalCard key={r.id} r={r} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
+                {activeRentals.map(r => <RentalCard key={r.id} r={r} onPayCorrect={isAdmin ? setPayCorrId : null} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
               </div>
             )}
             {awaitDeposit.length > 0 && (
               <div>
                 <div style={{ fontSize:13, fontWeight:600, color:'#8B1A1A', marginBottom:8 }}>💰 已歸還・待退押金（{awaitDeposit.length}）</div>
-                {awaitDeposit.map(r => <RentalCard key={r.id} r={r} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
+                {awaitDeposit.map(r => <RentalCard key={r.id} r={r} onPayCorrect={isAdmin ? setPayCorrId : null} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
               </div>
             )}
             {notifyCount === 0 && (
@@ -359,7 +361,7 @@ export default function RentalsPage({ embedded = false }) {
         {tab === 'orders' && orderFilter !== 'closed' && (
           <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
             {rentals.length === 0 && <div style={{ textAlign:'center', color:'#999', padding:40 }}>尚無申請記錄</div>}
-            {(orderFilter === 'active' ? rentals.filter(r => ['pending','confirmed','active'].includes(r.status) || awaitDeposit.includes(r)) : rentals).map(r => <RentalCard key={r.id} r={r} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
+            {(orderFilter === 'active' ? rentals.filter(r => ['pending','confirmed','active'].includes(r.status) || awaitDeposit.includes(r)) : rentals).map(r => <RentalCard key={r.id} r={r} onPayCorrect={isAdmin ? setPayCorrId : null} onAction={setActionModal} onCancel={setCancelTarget} onEdit={openEdit} onNote={(x)=>setNoteTarget({ r:x, text:x.staffNote||'' })} onDeposit={setDepositTarget}/>)}
           </div>
         )}
 
@@ -532,6 +534,7 @@ export default function RentalsPage({ embedded = false }) {
       )}
 
       {/* 員工備註（會員看不到） */}
+      {payCorrId && <PaymentCorrectionModal kind="rental" id={payCorrId} onClose={() => setPayCorrId(null)} onDone={() => { loadAll(); }} />}
       {noteTarget && (
         <Modal title={`員工備註 — ${noteTarget.r.memberName}`} onClose={() => setNoteTarget(null)}>
           <div style={{ fontSize:12, color:'#854F0B', marginBottom:8 }}>此備註僅員工端可見，會員看不到。</div>
@@ -648,7 +651,7 @@ export default function RentalsPage({ embedded = false }) {
   );
 }
 
-function RentalCard({ r, onAction, onCancel, onEdit, onNote, onDeposit }) {
+function RentalCard({ r, onAction, onCancel, onEdit, onNote, onDeposit, onPayCorrect }) {
   const sl = STATUS[r.status] || STATUS.pending;
   const editable = ['pending', 'confirmed'].includes(r.status);
   return (
@@ -706,6 +709,10 @@ function RentalCard({ r, onAction, onCancel, onEdit, onNote, onDeposit }) {
         {r.status !== 'cancelled' && (
           <button onClick={() => onNote(r)}
             style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #E8D5D5', color:'#854F0B', fontSize:12, cursor:'pointer' }}>📝 備註</button>
+        )}
+        {onPayCorrect && r.paymentStatus === 'confirmed' && r.status !== 'cancelled' && (Number(r.totalRentalFee) > 0 || Number(r.totalDeposit) > 0) && (
+          <button onClick={() => onPayCorrect(r.id)}
+            style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #E8D5D5', color:'#8B1A1A', fontSize:12, cursor:'pointer' }}>💳 更正收款</button>
         )}
         {r.depositReturned && <span style={{ fontSize:11, color:'#2D7D46' }}>✓ 押金已退回</span>}
       </div>

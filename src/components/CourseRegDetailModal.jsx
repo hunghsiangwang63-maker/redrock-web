@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import Modal from './Modal';
+import PaymentCorrectionModal from './PaymentCorrectionModal';
 
 // 課程學員「詳細資料」modal（唯讀）：個別學員完整報名/繳費/備註資訊，比照賽事管理報名名單頁的詳細資料彈窗樣式。
 // 共用於「會員 → 課程學員」報表（已開課/已過期梯次）與「課程管理 → 報名名單」（尚未開課梯次），資料來源不同、欄位形狀一致。
@@ -13,7 +14,8 @@ const COURSE_PAY_LABEL = { direct_pay: '直接付按摩師', pending: '待確認
 // editable/onSaveAmount（選填）：管理員在彈窗內編輯實收金額——預設檢視模式，按「✏️ 編輯」才出現輸入框
 // （2026-08-27 需求：名單列不再直接編輯、統一進彈窗檢視後按編輯）。不傳＝維持原本純唯讀（CoursesPage 報名名單沿用）。
 // onVerifyPartnerGym（選填，(approved:boolean)=>Promise）：友館價人工核對（比照比賽），僅 r.partnerGymPending 時顯示按鈕。
-export default function CourseRegDetailModal({ r, onClose, editable = false, onSaveAmount, onVerifyPartnerGym }) {
+export default function CourseRegDetailModal({ r, onClose, editable = false, onSaveAmount, onVerifyPartnerGym, onCorrected }) {
+  const [payCorr, setPayCorr] = useState(false); // 管理員「更正收款」（付款方式／實收金額＋帳務同步）
   const [editingAmt, setEditingAmt] = useState(false);
   const [amtVal, setAmtVal] = useState(r.receivedAmount ?? 0);
   const [amtSaving, setAmtSaving] = useState(false);
@@ -54,6 +56,10 @@ export default function CourseRegDetailModal({ r, onClose, editable = false, onS
         {Row('費用', r.fee != null ? `NT$${r.fee}` : '—')}
         {r.feeCalcNote && Row('計算過程', <span style={{ color: '#2D7D46' }}>{r.feeCalcNote}</span>)}
         {Row('付款方式', r.paymentMethod)}
+        {editable && r.enrollmentId && r.paymentStatus === 'confirmed' && Row('更正收款', (
+          <button onClick={() => setPayCorr(true)}
+            style={{ height: 24, padding: '0 8px', borderRadius: 6, background: '#fff', color: '#8B1A1A', border: '1px solid #E8D5D5', fontSize: 11, cursor: 'pointer' }}>💳 更正付款方式／實收金額</button>
+        ))}
         {Row('付款狀態', COURSE_PAY_LABEL[r.paymentStatus] || r.paymentStatus)}
         {Row('會員自報金額', r.memberPaidAmount != null ? `NT$${r.memberPaidAmount}` : '—')}
         {Row('店員核對金額', r.confirmedAmount != null ? `NT$${r.confirmedAmount}` : '—')}
@@ -103,6 +109,7 @@ export default function CourseRegDetailModal({ r, onClose, editable = false, onS
             style={{ flex: 1, height: 38, borderRadius: 9, background: '#fff', color: '#854F0B', border: '1px solid #854F0B', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>取消友館價</button>
         </div>
       )}
+      {payCorr && <PaymentCorrectionModal kind="course" id={r.enrollmentId} onClose={() => setPayCorr(false)} onDone={() => { onCorrected?.(); }} />}
       <button onClick={onClose} style={{ marginTop: 10, width: '100%', height: 40, borderRadius: 9, background: '#8B1A1A', color: '#fff', border: 'none', fontSize: 13, cursor: 'pointer' }}>關閉</button>
     </Modal>
   );

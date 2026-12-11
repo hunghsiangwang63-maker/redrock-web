@@ -949,7 +949,8 @@ export default function MembersPage() {
                 await updateReceivedAmount(regDetailTarget.enrollmentId, num);
                 applyReceivedAmountEdit(regDetailTarget.enrollmentId, num);
                 setRegDetailTarget(t => t ? { ...t, receivedAmount: num, receivedAmountOverride: num } : t);
-              }} />
+              }}
+              onCorrected={() => { setRegDetailTarget(null); getActiveCourseStudents(reportGymId).then(r => setCourseList(r.data.courses || [])).catch(() => {}); }} />
           )}
 
           {/* 歷史開課資料（已過期梯次）：排在最後、預設收合，展開後下拉選擇單一梯次查看 */}

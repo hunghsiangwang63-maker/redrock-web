@@ -13,6 +13,7 @@ import { InvoiceButtonView } from '../../components/InvoiceButton';
 import { broadcastCompetitionReminder, uploadReminderImage } from '../../api/memberReminders';
 import ReminderFormFields from '../../components/ReminderFormFields';
 import { ssoCompAuth } from '../../api/compAuth';
+import PaymentCorrectionModal from '../../components/PaymentCorrectionModal';
 
 // 「實收金額」就地編修（管理員；扣除保費，供開發票/結帳共用）——比照課程學員頁的實收金額編輯器
 // 2026-08-27 改制：預設「檢視模式」（純文字），管理員按「✏️ 編輯」才出現輸入框＋儲存/取消
@@ -251,6 +252,7 @@ export default function CompetitionsPage() {
   const [regTab, setRegTab] = useState('all'); // all | refunds
   const [statusFilter, setStatusFilter] = useState('all'); // 依報名狀態下拉篩選
   const [regDetail, setRegDetail] = useState(null); // 點列開詳細資料
+  const [payCorrId, setPayCorrId] = useState(null); // 管理員「更正收款」彈窗（報名 id）
   const [actionModal, setActionModal] = useState(null); // { type:'pay'|'refund', reg }
   const [invoiceTarget, setInvoiceTarget] = useState(null); // 開立發票 modal 目標（registration 物件）
   const [formAction, setFormAction] = useState(null); // { type:'return'|'reject', reg }
@@ -1122,6 +1124,7 @@ export default function CompetitionsPage() {
                 {(r.paymentMethod==='transfer' || r.bankName) && Row('匯款銀行', r.bankName)}
                 {r.paymentDate && Row('繳款日期', r.paymentDate)}
                 {r.paymentStatus==='confirmed' && Row('確認收款', `NT$${r.paidAmount||r.registrationFee}｜${r.paidConfirmedByName||'—'}`)}
+                {isManagerOnly && r.paymentStatus==='confirmed' && r.registrationFee>0 && Row('更正收款', <button onClick={()=>setPayCorrId(r.id)} style={{ height:26, padding:'0 10px', borderRadius:6, background:'#fff', color:'#8B1A1A', border:'1px solid #E8D5D5', fontSize:11, cursor:'pointer' }}>💳 更正付款方式／實收金額</button>)}
                 {r.insuranceFee != null && competitions.find(x=>x.id===r.competitionId)?.hasInsurance !== false && Row('保險費', `NT$${r.insuranceFee}${r.isChild?'（兒童）':'（成人）'}`)}
                 {Row('實收金額', isManagerOnly
                   ? <RegReceivedAmountEditor reg={r} onSaved={(id, amt) => {
@@ -1170,6 +1173,9 @@ export default function CompetitionsPage() {
           </div>
         </div>
       )}
+
+      {payCorrId && <PaymentCorrectionModal kind="competition" id={payCorrId} onClose={()=>setPayCorrId(null)}
+        onDone={()=>{ setRegDetail(null); if (showRegistrations) openRegistrations(showRegistrations); }} />}
 
       {/* 賽前通知 Modal：編輯草稿 → 發送給該賽事目前有效（非取消）報名者（BCC，彼此不見信箱） */}
       {noticeModal && (
