@@ -710,7 +710,7 @@ function RentalCard({ r, onAction, onCancel, onEdit, onNote, onDeposit, onPayCor
           <button onClick={() => onNote(r)}
             style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #E8D5D5', color:'#854F0B', fontSize:12, cursor:'pointer' }}>📝 備註</button>
         )}
-        {onPayCorrect && r.paymentStatus === 'confirmed' && r.status !== 'cancelled' && (Number(r.totalRentalFee) > 0 || Number(r.totalDeposit) > 0) && (
+        {onPayCorrect && r.status !== 'cancelled' && (Number(r.totalRentalFee) > 0 || Number(r.totalDeposit) > 0) && (
           <button onClick={() => onPayCorrect(r.id)}
             style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #E8D5D5', color:'#8B1A1A', fontSize:12, cursor:'pointer' }}>💳 更正收款</button>
         )}

@@ -56,7 +56,7 @@ export default function CourseRegDetailModal({ r, onClose, editable = false, onS
         {Row('費用', r.fee != null ? `NT$${r.fee}` : '—')}
         {r.feeCalcNote && Row('計算過程', <span style={{ color: '#2D7D46' }}>{r.feeCalcNote}</span>)}
         {Row('付款方式', r.paymentMethod)}
-        {editable && r.enrollmentId && r.paymentStatus === 'confirmed' && Row('更正收款', (
+        {editable && r.enrollmentId && r.paymentStatus !== 'direct_pay' && Row('更正收款', (
           <button onClick={() => setPayCorr(true)}
             style={{ height: 24, padding: '0 8px', borderRadius: 6, background: '#fff', color: '#8B1A1A', border: '1px solid #E8D5D5', fontSize: 11, cursor: 'pointer' }}>💳 更正付款方式／實收金額</button>
         ))}

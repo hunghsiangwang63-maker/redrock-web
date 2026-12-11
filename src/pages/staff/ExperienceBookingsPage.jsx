@@ -488,7 +488,7 @@ export default function ExperienceBookingsPage() {
                       {b.status==='confirmed' && b.kind!=='trial' && (
                         <button onClick={()=>openCoach(b)} style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #2D7D46', color:'#2D7D46', fontSize:12, cursor:'pointer' }}>{b.coachName?'👟 改教練':'👟 指定教練'}</button>
                       )}
-                      {isAdmin && b.status==='confirmed' && (b.paymentStatus==='confirmed' || b.status==='confirmed') && Number(b.totalFee) > 0 && (
+                      {isAdmin && b.status!=='cancelled' && Number(b.totalFee) > 0 && (
                         <button onClick={()=>setPayCorrId(b.id)} style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #E8D5D5', color:'#8B1A1A', fontSize:12, cursor:'pointer' }}>💳 更正收款</button>
                       )}
                       {b.status==='confirmed' && canInvoice && (() => {

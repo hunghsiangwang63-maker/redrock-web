@@ -1124,7 +1124,7 @@ export default function CompetitionsPage() {
                 {(r.paymentMethod==='transfer' || r.bankName) && Row('匯款銀行', r.bankName)}
                 {r.paymentDate && Row('繳款日期', r.paymentDate)}
                 {r.paymentStatus==='confirmed' && Row('確認收款', `NT$${r.paidAmount||r.registrationFee}｜${r.paidConfirmedByName||'—'}`)}
-                {isManagerOnly && r.paymentStatus==='confirmed' && r.registrationFee>0 && Row('更正收款', <button onClick={()=>setPayCorrId(r.id)} style={{ height:26, padding:'0 10px', borderRadius:6, background:'#fff', color:'#8B1A1A', border:'1px solid #E8D5D5', fontSize:11, cursor:'pointer' }}>💳 更正付款方式／實收金額</button>)}
+                {isManagerOnly && r.status!=='cancelled' && !r.paidByMakeup && !r.paidFree && r.registrationFee>0 && Row('更正收款', <button onClick={()=>setPayCorrId(r.id)} style={{ height:26, padding:'0 10px', borderRadius:6, background:'#fff', color:'#8B1A1A', border:'1px solid #E8D5D5', fontSize:11, cursor:'pointer' }}>💳 更正付款方式／實收金額</button>)}
                 {r.insuranceFee != null && competitions.find(x=>x.id===r.competitionId)?.hasInsurance !== false && Row('保險費', `NT$${r.insuranceFee}${r.isChild?'（兒童）':'（成人）'}`)}
                 {Row('實收金額', isManagerOnly
                   ? <RegReceivedAmountEditor reg={r} onSaved={(id, amt) => {
