@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { fromLegacy, rankRound, assignNextRoundOrder, categoryStandings, finalStandings, cfg, enabledRounds, nextRound } from './index.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../__fixtures__');
-const names = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
+const names = [...JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')), ...JSON.parse(fs.readFileSync(path.join(dir, 'index-syn.json'), 'utf8'))];
 
 for (const name of names) {
   const fx = JSON.parse(fs.readFileSync(path.join(dir, `legacy-${name}.json`), 'utf8'));
