@@ -5,3 +5,4 @@ export { rankRound } from './rank.js';
 export { assignNextRoundOrder } from './order.js';
 export { categoryStandings, finalStandings } from './standings.js';
 export * as ifscEdit from './ifscEdit.js';
+export { planFinish, planRecalc, applyPlan } from './advance.js';
