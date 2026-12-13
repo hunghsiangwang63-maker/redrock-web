@@ -41,7 +41,7 @@ for (const name of names) {
     assert.equal(parts, docs, '參加輪次數＝舊選手文件數');
     // 成績數量：舊 spider 嘗試、rumble 紀錄筆數（限本輪文件）不遺失
     let oldSp = 0; for (const r of Object.keys(fx.scores.spider || {})) for (const pi of Object.keys(fx.scores.spider[r])) for (const id of Object.keys(fx.scores.spider[r][pi])) if (fx.comp.athletes[id]?.round === r) oldSp++;
-    let newSp = 0; for (const r of Object.keys(nw.results)) for (const pi of Object.keys(nw.results[r].spider)) newSp += Object.keys(nw.results[r].spider[pi]).length;
+    let newSp = 0; for (const r of Object.keys(nw.results)) for (const pi of Object.keys(nw.results[r].routes)) for (const v of Object.values(nw.results[r].routes[pi])) if (Array.isArray(v)) newSp++;
     assert.equal(newSp, oldSp, 'spider 成績筆數');
     assert.ok(nw.competition.categories.every((c) => /^c\d+$/.test(c.id)));
   });

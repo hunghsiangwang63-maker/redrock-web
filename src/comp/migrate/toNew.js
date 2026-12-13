@@ -1,10 +1,11 @@
 /**
  * 舊格式（redrock-comp：賽事文件＋成績文件）→ 新統一格式（見 docs/comp-data-model.md）。純函式，不連資料庫。
- *   toNew(comp, scores) → { competition, athletes:[...], results:{ Q|S|F: {ifsc,spider,rumble} }, report }
+ *   toNew(comp, scores) → { competition, athletes:[...], results:{ Q|S|F: { routes:{ '路線序':{ 選手代號: 成績 } } } }, report }
  * report 記錄所有「資料被改寫／丟棄／需要人工處理」的地方，遷移時逐項人工確認：
  *   droppedPii       未搬的個資欄位數（phone／email／birthday）
  *   droppedRouteKeys 超出路線數的殘留設定鍵（probNames／probPoints／probTiers）
  *   droppedIfscSkeletons 非 IFSC 模式輪次的成績骨架數
+ *   droppedOtherModeResults 與該輪賽制不符的殘留成績（例：改過賽制後遺留的 rumble／spider 資料；統一存放後不能並存）
  *   categoryMoves    同一位報名者在不同組別各有資料（保留各自組別、各一份）
  *   unmatchedJudges／managers  需人工對應到會員／員工帳號的名單（只列姓名，不含密碼雜湊與 Email）
  */
@@ -46,7 +47,7 @@ function convertRound(ci, r, rc, finishedRounds, report) {
 }
 
 export function toNew(comp, scores = {}) {
-  const report = { droppedPii: 0, droppedRouteKeys: 0, droppedIfscSkeletons: 0, categoryMoves: [], unmatchedJudges: [], managers: [], noOrigId: 0 };
+  const report = { droppedPii: 0, droppedRouteKeys: 0, droppedIfscSkeletons: 0, droppedOtherModeResults: 0, categoryMoves: [], unmatchedJudges: [], managers: [], noOrigId: 0 };
   const fr = comp.finishedRounds || {};
   const categories = (comp.categories || []).map((c, ci) => {
     const rounds = {};
@@ -81,24 +82,29 @@ export function toNew(comp, scores = {}) {
   for (const [base, cats] of Object.entries(seenCats)) if (cats.size > 1) report.categoryMoves.push({ registrationId: base, categories: [...cats] });
   const athletes = [...byKey.values()].map((p) => { const { _p, ...rest } = p; return rest; });
 
-  // 成績：以新選手代號為鍵，三種模式各自存放；非 IFSC 模式輪次的 IFSC 骨架不搬
+  // 成績：統一存成「路線→選手」的 map（results[輪次].routes['路線序'][選手代號]＝該模式的成績），
+  // 欄位路徑可只更新單一選手單一路線（見 docs/comp-data-model.md §6）。非 IFSC 模式輪次的 IFSC 骨架不搬；全空白的 IFSC 路線不存。
   const modeOf = (ci, r) => (comp.categories[ci]?.rounds?.[r]?.mode) || 'ifsc';
-  const results = {}; for (const r of RK) results[r] = { ifsc: {}, spider: {}, rumble: {} };
-  const newCat = {}; byKey.forEach((p, k) => { newCat[p.id] = +k.split('@')[1]; });
+  const results = {}; for (const r of RK) results[r] = { routes: {} };
+  const put = (r, pi, id, v) => { ((results[r].routes[pi] ||= {})[id]) = v; };
+  const blankIfsc = (p) => !p || (!p.top && !p.zone && !p.tried && !(p.fails > 0) && (p.topAttempts || 1) <= 1 && (p.zoneAttempts || 1) <= 1);
   for (const [docId, a] of Object.entries(comp.athletes || {})) {
-    const s = scores.ifsc?.[docId] ?? scores[docId]; if (!s || !s[a.round]) continue;
+    const sc = scores.ifsc?.[docId] ?? scores[docId]; if (!sc || !sc[a.round]) continue;
     if (modeOf(a.catIdx, a.round) !== 'ifsc') { report.droppedIfscSkeletons++; continue; }
-    const v = s[a.round]; results[a.round].ifsc[docToNew[docId]] = Array.isArray(v) ? v : Object.keys(v).sort((x, y) => x - y).map((k) => v[k]);
+    const v = sc[a.round]; const arr = Array.isArray(v) ? v : Object.keys(v).sort((x, y) => x - y).map((k) => v[k]);
+    arr.forEach((p, i) => { if (!blankIfsc(p)) put(a.round, i, docToNew[docId], p); });
   }
   for (const r of RK) {
     const sp = scores.spider?.[r]; if (sp) for (const pi of Object.keys(sp)) for (const docId of Object.keys(sp[pi] || {})) {
       if (docRound[docId] !== r) continue; const v = sp[pi][docId];
-      (results[r].spider[pi] ||= {})[docToNew[docId]] = v == null ? [] : Array.isArray(v) ? v : (v > 0 ? [v] : []);
+      if (modeOf(comp.athletes[docId].catIdx, r) !== 'spider') { report.droppedOtherModeResults++; continue; }
+      put(r, pi, docToNew[docId], v == null ? [] : Array.isArray(v) ? v : (v > 0 ? [v] : []));
     }
     const ru = scores.rumble?.[r]; if (ru) for (const pi of Object.keys(ru)) {
-      const node = ru[pi]; const out = (results[r].rumble[pi] ||= {});
-      if (Array.isArray(node)) node.forEach((docId) => { if (docToNew[docId]) out[docToNew[docId]] = { fails: 0, completed: true }; });
-      else for (const docId of Object.keys(node || {})) { if (!docToNew[docId]) continue; const e = node[docId]; out[docToNew[docId]] = { fails: (e && e.fails) || 0, completed: !!(e && e.completed) }; }
+      const node = ru[pi];
+      const okRu = (docId) => docToNew[docId] && comp.athletes[docId].round === r && (modeOf(comp.athletes[docId].catIdx, r) === 'rumble' || (report.droppedOtherModeResults++, false));
+      if (Array.isArray(node)) node.forEach((docId) => { if (okRu(docId)) put(r, pi, docToNew[docId], { fails: 0, completed: true }); });
+      else for (const docId of Object.keys(node || {})) { if (!okRu(docId)) continue; const e = node[docId]; put(r, pi, docToNew[docId], { fails: (e && e.fails) || 0, completed: !!(e && e.completed) }); }
     }
   }
 

@@ -18,7 +18,18 @@ export function fromNew({ competition, athletes, results }) {
     map.set(a.id, { id: a.id, origId: a.registrationId || a.id.replace(/_c\d+$/, ''), bib: a.bib, name: a.name, gender: a.gender, team: a.team, catIdx: catIdxOf[a.categoryId], honorary: !!a.honorary, rounds: { ...a.participation } });
   }
   const finishedRounds = {}; competition.categories.forEach((c, ci) => RK.forEach((r) => { if (c.rounds[r]?.finished) finishedRounds[`${ci}_${r}`] = true; }));
+  // results[輪次].routes[路線序][選手代號] → 引擎格式（依選手所屬組別該輪的賽制分派）
   const res = { ifsc: {}, spider: {}, rumble: {} };
-  for (const r of RK) { res.ifsc[r] = results[r]?.ifsc || {}; res.spider[r] = results[r]?.spider || {}; res.rumble[r] = results[r]?.rumble || {}; }
+  for (const r of RK) { res.ifsc[r] = {}; res.spider[r] = {}; res.rumble[r] = {}; }
+  for (const r of RK) {
+    const routes = results[r]?.routes || {};
+    for (const pi of Object.keys(routes)) for (const [aid, v] of Object.entries(routes[pi])) {
+      const a = map.get(aid); if (!a) continue;
+      const mode = categories[a.catIdx]?.rounds?.[r]?.mode || 'ifsc';
+      if (mode === 'ifsc') { const arr = (res.ifsc[r][aid] ||= []); arr[+pi] = v; }
+      else (res[mode][r][pi] ||= {})[aid] = v;
+    }
+  }
+  for (const r of RK) for (const arr of Object.values(res.ifsc[r])) for (let i = 0; i < arr.length; i++) if (arr[i] === undefined) arr[i] = {};
   return { categories, finishedRounds, athletes: map, results: res };
 }
