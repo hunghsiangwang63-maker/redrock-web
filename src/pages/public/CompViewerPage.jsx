@@ -27,6 +27,30 @@ function Sponsors() {
       return <div key={r} style={{ display: 'flex', gap: 10, justifyContent: 'center', marginBottom: 10 }}>{part.map((s) => <div key={s.id} title={s.name} style={{ background: '#fff', borderRadius: 10, padding: '6px 12px', display: 'inline-flex', alignItems: 'center' }}><img src={s.logo} alt={s.name} style={{ maxHeight: 40, maxWidth: 110, objectFit: 'contain', display: 'block' }} /></div>)}</div>; })}</div>;
 }
 const exportUrl = (id, kind, extra = '') => `${publicClient.defaults.baseURL}/comp-public/${id}/export/${kind}${extra}`;
+// 新相簿提示（同舊版）：一天最多查一次（localStorage 時間戳）；以相簿網址當識別記「看過」；第一次只建立基準、不彈提示；按「查看」或 ✕ 都算看過
+function AlbumNotice() {
+  useCompLang();
+  const [found, setFound] = useState(null);
+  useEffect(() => {
+    let last = 0; try { last = parseInt(localStorage.getItem('compAlbumLastRun') || '0', 10) || 0; } catch {}
+    if (Date.now() - last < 24 * 3600e3) return;
+    try { localStorage.setItem('compAlbumLastRun', String(Date.now())); } catch {}
+    publicClient.get('/comp-public').then((r) => {
+      let seen = {}; let baseline = false; try { seen = JSON.parse(localStorage.getItem('compSeenAlbums') || 'null') || (baseline = true, {}); } catch { baseline = true; }
+      const next = { ...seen }; const fresh = [];
+      for (const c of r.data || []) { const urls = (c.photoAlbums || []).map((a) => a.url).filter(Boolean); if (!urls.length) continue; if (urls.some((u) => !(seen[c.id] || []).includes(u))) fresh.push({ id: c.id, name: c.name, urls }); next[c.id] = urls; }
+      if (baseline || !fresh.length) { try { localStorage.setItem('compSeenAlbums', JSON.stringify(next)); } catch {} return; }
+      setFound({ fresh, next });
+    }).catch(() => {});
+  }, []);
+  if (!found) return null;
+  const close = () => { try { localStorage.setItem('compSeenAlbums', JSON.stringify(found.next)); } catch {} setFound(null); };
+  const msg = found.fresh.length === 1 ? t('📷 「{name}」新增了比賽相簿', { name: found.fresh[0].name }) : t('📷 {n} 場比賽新增了比賽相簿', { n: found.fresh.length });
+  return <div style={{ position: 'fixed', left: 12, right: 12, bottom: 16, zIndex: 50, maxWidth: 420, margin: '0 auto', background: '#fff', color: '#1a1a1a', borderRadius: 12, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 16px rgba(0,0,0,.35)' }}>
+    <span style={{ flex: 1, fontSize: 14 }}>{msg}</span>
+    <a href={BASE || '/'} onClick={close} style={{ background: '#2D6CB0', color: '#fff', borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>{t('查看')}</a>
+    <button onClick={close} aria-label="close" style={{ background: 'none', border: 'none', color: '#999', fontSize: 16, cursor: 'pointer' }}>✕</button></div>;
+}
 const statusText = (x) => ({ upcoming: t('尚未開始'), live: t('進行中'), ended: t('已結束') }[x] || x);
 
 export function CompList() {
@@ -37,7 +61,7 @@ export function CompList() {
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}><h2 style={{ margin: '4px 0 14px' }}>🧗 {t('紅石賽事')}</h2><LangSwitch /></div>
     {err && <div style={{ color: C.red }}>{t(err)}</div>}{!list && !err && <div style={{ color: C.mute }}>{t('載入中…')}</div>}
     {list && !list.length && <div style={{ color: C.mute }}>{t('目前沒有賽事')}</div>}
-    <Sponsors />
+    <Sponsors /><AlbumNotice />
     {(list || []).map((c) => <div key={c.id} onClick={() => nav(`${BASE}/${c.id}`)} style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14, marginBottom: 10, cursor: 'pointer' }}>
       <div style={{ fontWeight: 800, fontSize: 16 }}>{c.name}</div>
       <div style={{ color: C.mute, fontSize: 13, marginTop: 4 }}>{c.date} ・ <span style={{ color: c.status === 'live' ? C.green : C.mute }}>{statusText(c.status)}</span> ・ {c.categories} {t('個組別')}</div>
@@ -130,6 +154,6 @@ export default function CompViewerPage() {
       {(comp.scheduleEvents || []).length > 0 && <div style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}`, padding: 12, marginBottom: 12 }}><b>{t('全場活動')}</b>{comp.scheduleEvents.map((e, i) => <div key={i} style={{ padding: '6px 0', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14 }}>{e.date} {e.start}{e.end ? `–${e.end}` : ''}　{e.title}{e.note ? <span style={{ color: C.mute }}>（{e.note}）</span> : null}</div>)}</div>}
       {cats.map((c) => ['Q', 'S', 'F'].filter((x) => c.rounds[x]?.enabled && c.rounds[x].schedule).map((x) => { const s = c.rounds[x].schedule; const rows2 = [[t('報到'), s.checkIn], [t('隔離'), s.isolation], [t('換線'), s.routeChange], [t('比賽'), s.competition]].filter(([, v]) => v && (v.start || v.end)); return <div key={c.id + x} style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}`, padding: 12, marginBottom: 10 }}><b>{c.name} {rn(x)}</b><span style={{ color: C.mute, marginLeft: 8, fontSize: 13 }}>{s.date}</span>{rows2.map(([l, v]) => <div key={l} style={{ fontSize: 14, padding: '3px 0' }}><span style={{ color: C.mute, display: 'inline-block', width: 50 }}>{l}</span>{v.start}–{v.end}</div>)}</div>; }))}
     </>}
-    <Sponsors />
+    <Sponsors /><AlbumNotice />
   </div></div>;
 }

@@ -56,6 +56,7 @@ export default function MemberHomePage() {
   const [myEnrollments, setMyEnrollments] = useState([]);
   const [myExperiences, setMyExperiences] = useState([]);
   const [myReminders, setMyReminders] = useState([]);
+  const [myAlbums, setMyAlbums] = useState([]); // 近期報名賽事的相簿連結（點開後或滑掉就不再提示，記在這台裝置）
   const [myRentalEvents, setMyRentalEvents] = useState([]); // 器材外借的借出日／歸還日提醒（近一週；逾期未歸還也列）
   const [reminderImgPreview, setReminderImgPreview] = useState(null); // 提醒卡縮圖點擊 → 全螢幕看完整圖 // 店員手動增減的首頁自訂提醒（比賽等活動），與課程/體驗提醒混在同一份清單依日期排序
   const [banners, setBanners] = useState([]);
@@ -176,6 +177,9 @@ export default function MemberHomePage() {
         });
         setMyRentalEvents(ev.sort((a, b) => a.date.localeCompare(b.date)));
       }).catch(() => { if (seq === loadSeqRef.current) setMyRentalEvents([]); });
+    memberClient.get('/competitions/my-albums')
+      .then(r => { if (seq === loadSeqRef.current) setMyAlbums((r.data.albums || []).flatMap(c => c.albums.map(a => ({ key: `al-${a.url}`, comp: c.name, name: a.name, url: a.url })))); })
+      .catch(() => { if (seq === loadSeqRef.current) setMyAlbums([]); });
     getMyReminders()
       .then(r => { if (seq === loadSeqRef.current) setMyReminders(r.data.reminders || []); })
       .catch(() => { if (seq === loadSeqRef.current) setMyReminders([]); });
@@ -632,7 +636,7 @@ export default function MemberHomePage() {
           <div style={{ fontSize:11, color: isHalloween() ? '#E9DDF7' : '#999', fontWeight:600, letterSpacing:.5, textTransform:'uppercase' }}>{t('課程活動提醒')}</div>
           <div onClick={() => navigate('/member/courses')} style={{ fontSize:11, color: isHalloween() ? '#FFB45C' : '#8B1A1A', cursor:'pointer' }}>{t('查看全部 →')}</div>
         </div>
-        {myEnrollments.length === 0 && myExperiences.length === 0 && myReminders.length === 0 && myRentalEvents.length === 0 ? (
+        {myEnrollments.length === 0 && myExperiences.length === 0 && myReminders.length === 0 && myRentalEvents.length === 0 && myAlbums.filter(a => !dismissed[a.key]).length === 0 ? (
           <div style={{ background:'#fff', borderRadius:12, border:'0.5px solid #E8D5D5', padding:'16px 14px', textAlign:'center', color:'#999', fontSize:13 }}>
             {t('一週內沒有課程或體驗活動')}
           </div>
@@ -693,6 +697,16 @@ export default function MemberHomePage() {
                   </div>
                 </div>
                 <div style={{ fontSize:20 }}>{ev.kind === 'pickup' ? '🎒' : '📦'}</div>
+              </div>
+            ) })),
+            ...myAlbums.map(al => ({ key: al.key, sortKey: '0000-00-00', node: (
+              <div key={al.key} onClick={() => { window.open(al.url, '_blank', 'noopener'); dismissItem(al.key); }}
+                style={{ background:'#F4F0FB', borderRadius:12, border:'0.5px solid #CFC2EE', padding:'12px 14px', marginBottom:8, display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer' }}>
+                <div>
+                  <div style={{ fontWeight:600, fontSize:14, color:'#533AB7' }}>{al.comp} {t('新增了比賽相簿')}</div>
+                  <div style={{ fontSize:12, color:'#999', marginTop:3 }}>{al.name || t('點此查看照片')}</div>
+                </div>
+                <div style={{ fontSize:20 }}>📷</div>
               </div>
             ) })),
             ...myReminders.map(r => ({ key: `r-${r.id}`, sortKey: r.showFrom || '0000-00-00', node: (
