@@ -2,6 +2,7 @@ import client from './client';
 
 // 新版計分系統（賽事管理）。後端 routes/compAdmin.js；COMP_DB_MODE=merged 才有效
 const B = (id) => `/comp/${id}`;
+export const listMyComps = () => client.get('/comp');
 export const getCompOverview = (id) => client.get(`${B(id)}/overview`);
 export const updateCompSettings = (id, patch) => client.put(`${B(id)}/settings`, patch);
 export const saveCompCategories = (id, categories) => client.put(`${B(id)}/categories`, { categories });

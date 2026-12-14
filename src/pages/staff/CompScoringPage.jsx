@@ -186,13 +186,26 @@ function ResultsTab({ id, comp, athletes, results, reload, say }) {
   </>;
 }
 
+// 沒指定賽事時：列出我可以管理的賽事
+function CompPicker() {
+  const [list, setList] = useState(null); const [err2, setErr2] = useState('');
+  useEffect(() => { A.listMyComps().then((r) => setList(r.data)).catch((e) => setErr2(err(e))); }, []);
+  return <div style={{ maxWidth: 720, margin: '0 auto', padding: 16 }}>
+    <h2 style={{ color: '#1a1a1a' }}>賽事計分管理</h2>
+    {err2 && <div style={{ color: '#A32D2D' }}>{err2}</div>}{!list && !err2 && <div>載入中…</div>}
+    {list && !list.length && <div style={{ color: '#888' }}>目前沒有您可以管理的賽事</div>}
+    {(list || []).map((c) => <a key={c.id} href={`/staff/comp-scoring?comp=${c.id}`} style={{ ...card, display: 'block', textDecoration: 'none', color: '#1a1a1a' }}>
+      <b>{c.name}</b><div style={{ fontSize: 12, color: '#888', marginTop: 4 }}>{c.date}　{({ upcoming: '尚未開始', live: '進行中', ended: '已結束' })[c.status]}　計分{c.scoringOpen ? '開放' : '關閉'}{c.listed ? '' : '　（不列在首頁）'}</div></a>)}
+  </div>;
+}
+
 export default function CompScoringPage() {
   const [sp] = useSearchParams(); const id = sp.get('comp');
   const [data, setData] = useState(null); const [msg, setMsg] = useState(null); const [tab, setTab] = useState('results');
   const say = useCallback((text, bad) => { setMsg({ text, bad }); setTimeout(() => setMsg(null), 6000); }, []);
   const reload = useCallback(async () => { try { setData((await A.getCompOverview(id)).data); } catch (e) { say(err(e), true); } }, [id, say]);
   useEffect(() => { if (id) reload(); }, [id, reload]);
-  if (!id) return <div style={{ padding: 20 }}>請在網址加上 ?comp=賽事代號</div>;
+  if (!id) return <CompPicker />;
   if (!data) return <div style={{ padding: 20 }}>載入中…{msg && <div style={{ color: '#A32D2D' }}>{msg.text}</div>}</div>;
   const { competition: comp, athletes, results } = data;
   return <div style={{ maxWidth: 980, margin: '0 auto', padding: 16 }}>

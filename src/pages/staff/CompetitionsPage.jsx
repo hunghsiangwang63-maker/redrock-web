@@ -454,7 +454,12 @@ export default function CompetitionsPage() {
   // window.open 本身仍在使用者手勢的當下觸發，不會被擋。
   const [scoringOpeningGeneral, setScoringOpeningGeneral] = useState(false);
   const [scoringLink, setScoringLink] = useState(null); // 備援：自動開啟失敗（新分頁空白／被擋）時顯示可手動點的連結
+  // 新版計分系統（後端 COMP_DB_MODE=merged）啟用後，改直接進員工端的「新版計分管理」頁；
+  // 模式在頁面載入時先讀好（點擊當下不能再 await，否則舊模式的 window.open 會被瀏覽器當成脫離使用者手勢）
+  const [compMode, setCompMode] = useState('legacy');
+  useEffect(() => { client.get('/comp-auth/mode').then((r) => setCompMode(r.data?.mode === 'merged' ? 'merged' : 'legacy')).catch(() => {}); }, []);
   const openScoringSystemGeneral = async () => {
+    if (compMode === 'merged') { window.location.href = '/staff/comp-scoring'; return; }
     // 2026-12-06：手機（尤其 iPhone Safari）對「先 window.open('') 空白分頁、await 後再改網址」常失敗，
     // 結果新分頁一直是空白（黎晉瑋案例）；手機一律改成「本頁直接跳轉」，電腦維持新分頁，
     // 兩種都另外顯示一條備援連結（token 約 1 小時內有效，使用者點連結即可）。
