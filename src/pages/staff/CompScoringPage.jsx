@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import * as A from '../../api/compAdmin';
+import { getStaffList } from '../../api/staff';
+import { initLocal, toggleZone, toggleTop, toggleTried, adjustFails, adjustAttempts, toStored, previewScore } from '../../comp/engine/ifscEdit';
 import { fromNew } from '../../comp/migrate/fromNew';
 import { rankRound, enabledRounds } from '../../comp/engine';
 
@@ -24,6 +26,7 @@ function SettingsTab({ id, comp, reload, say }) {
   useEffect(() => { setCats(JSON.parse(JSON.stringify(comp.categories))); }, [comp.categories]);
   const run = async (fn, ok) => { try { await fn(); say(ok); await reload(); } catch (e) { say(err(e), true); } };
   const setRound = (ci, r, patch) => setCats((cs) => cs.map((c, i) => (i !== ci ? c : { ...c, rounds: { ...c.rounds, [r]: { ...(c.rounds[r] || {}), ...patch } } })));
+  const setSched = (ci, r, patch) => setRound(ci, r, { schedule: { ...(cats[ci].rounds[r]?.schedule || {}), ...patch } });
   const setRoutes = (ci, r, n) => setRound(ci, r, { routes: Array.from({ length: n }, (_, i) => (cats[ci].rounds[r]?.routes || [])[i] || {}) });
   return <>
     <div style={card}>
@@ -54,6 +57,11 @@ function SettingsTab({ id, comp, reload, say }) {
               路線 <input style={{ ...input, width: 60 }} type="number" min="2" max="20" value={rc.routes?.length || 0} disabled={rc.finished} onChange={(e) => setRoutes(ci, r, Math.max(0, +e.target.value))} />
               晉級人數 <input style={{ ...input, width: 60 }} type="number" min="0" value={rc.quota || 0} onChange={(e) => setRound(ci, r, { quota: +e.target.value })} />
               {rc.finished && <span style={{ color: '#2D7D46' }}>✔ 已結束</span>}
+              <details style={{ flexBasis: '100%', marginLeft: 90 }}><summary style={{ cursor: 'pointer', color: '#888', fontSize: 12 }}>賽程時間（觀眾「賽程」頁顯示）</summary>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: '6px 0' }}>
+                  <input style={input} type="date" value={rc.schedule?.date || ''} onChange={(e) => setSched(ci, r, { date: e.target.value })} />
+                  {[['checkIn', '報到'], ['isolation', '隔離'], ['routeChange', '換線'], ['competition', '比賽']].map(([k, l]) => <span key={k}>{l} <input style={{ ...input, width: 96 }} type="time" value={rc.schedule?.[k]?.start || ''} onChange={(e) => setSched(ci, r, { [k]: { ...(rc.schedule?.[k] || {}), start: e.target.value } })} />～<input style={{ ...input, width: 96 }} type="time" value={rc.schedule?.[k]?.end || ''} onChange={(e) => setSched(ci, r, { [k]: { ...(rc.schedule?.[k] || {}), end: e.target.value } })} /></span>)}
+                </div></details>
             </>}
           </div>); })}
       </div>))}
@@ -199,6 +207,81 @@ function CompPicker() {
   </div>;
 }
 
+
+// ── 成績更正／代輸入（賽事日裁判手機沒電等備案；必填原因、寫稽核）──
+function CorrectTab({ id, comp, athletes, results, reload, say }) {
+  const [ci, setCi] = useState(0); const [round, setRound] = useState('Q'); const [aid, setAid] = useState(''); const [route, setRoute] = useState(0);
+  const [loc, setLoc] = useState(null); const [reason, setReason] = useState(''); const [raw, setRaw] = useState('');
+  const cat = comp.categories[ci]; const rc = cat?.rounds?.[round]; const mode = rc?.mode;
+  const rounds = ['Q', 'S', 'F'].filter((r) => cat?.rounds?.[r]?.enabled);
+  const list = athletes.filter((a) => a.categoryId === cat?.id && a.participation?.[round]).sort((a, b) => (a.participation[round].order || 0) - (b.participation[round].order || 0));
+  const cur = results[round]?.routes?.[route]?.[aid];
+  useEffect(() => {
+    if (!mode) return;
+    if (mode === 'ifsc') setLoc(initLocal(cur)); else if (mode === 'rumble') setLoc({ fails: cur?.fails || 0, completed: !!cur?.completed }); else setRaw(Array.isArray(cur) ? cur.join(',') : '');
+  }, [mode, aid, route, round, ci, cur]);
+  const run = async (payload) => {
+    if (!reason.trim()) { say('請填寫更正原因', true); return; }
+    try { await A.correctCompResult(id, round, { categoryId: cat.id, routeIndex: route, athleteId: aid, payload, reason }); say(payload === null ? '已清除這一格' : '已更正'); setReason(''); await reload(); } catch (e) { say(err(e), true); }
+  };
+  const b = (on, c = '#C0392B') => ({ ...btn(on ? c : '#F0E4E4', on ? '#fff' : '#555') });
+  return <div style={card}>
+    <b>成績更正／代輸入</b>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
+      <select style={input} value={ci} onChange={(e) => { setCi(+e.target.value); setRound('Q'); setAid(''); }}>{comp.categories.map((c, i) => <option key={c.id} value={i}>{c.name}</option>)}</select>
+      <select style={input} value={round} onChange={(e) => { setRound(e.target.value); setAid(''); }}>{rounds.map((r) => <option key={r} value={r}>{RN[r]}</option>)}</select>
+      <select style={input} value={aid} onChange={(e) => setAid(e.target.value)}><option value="">選擇選手</option>{list.map((a) => <option key={a.id} value={a.id}>{a.bib} {a.name}</option>)}</select>
+      <select style={input} value={route} onChange={(e) => setRoute(+e.target.value)}>{(rc?.routes || []).map((r, i) => <option key={i} value={i}>{r.name || `B${i + 1}`}</option>)}</select>
+    </div>
+    {aid && mode === 'ifsc' && loc && <>
+      <div style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }}>
+        <button style={b(loc.zone, '#2D7D46')} onClick={() => setLoc(toggleZone(loc))}>Zone</button><button style={b(loc.top)} onClick={() => setLoc(toggleTop(loc))}>Top</button>
+        <button style={b(loc.tried, '#854F0B')} disabled={loc.top || loc.zone} onClick={() => setLoc(toggleTried(loc))}>已嘗試</button></div>
+      <div style={{ fontSize: 13, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+        {!loc.top && <span>失敗 <button style={btn('#F0E4E4', '#555')} onClick={() => setLoc(adjustFails(loc, -1))}>−</button> <b>{loc.fails}</b> <button style={btn('#F0E4E4', '#555')} onClick={() => setLoc(adjustFails(loc, 1))}>＋</button></span>}
+        {loc.zone && <span>Zone 嘗試 <button style={btn('#F0E4E4', '#555')} onClick={() => setLoc(adjustAttempts(loc, 'zone', -1))}>−</button> <b>{loc.zoneAttempts}</b> <button style={btn('#F0E4E4', '#555')} onClick={() => setLoc(adjustAttempts(loc, 'zone', 1))}>＋</button></span>}
+        {loc.top && <span>Top 嘗試 <button style={btn('#F0E4E4', '#555')} onClick={() => setLoc(adjustAttempts(loc, 'top', -1))}>−</button> <b>{loc.topAttempts}</b> <button style={btn('#F0E4E4', '#555')} onClick={() => setLoc(adjustAttempts(loc, 'top', 1))}>＋</button></span>}
+        <span style={{ color: '#666' }}>得分 {previewScore(loc).toFixed(1)}</span></div></>}
+    {aid && mode === 'rumble' && loc && <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13 }}><button style={b(loc.completed, '#2D7D46')} onClick={() => setLoc({ ...loc, completed: !loc.completed })}>完攀</button>失敗 <button style={btn('#F0E4E4', '#555')} onClick={() => setLoc({ ...loc, fails: Math.max(0, loc.fails - 1) })}>−</button><b>{loc.fails}</b><button style={btn('#F0E4E4', '#555')} onClick={() => setLoc({ ...loc, fails: loc.fails + 1 })}>＋</button></div>}
+    {aid && mode === 'spider' && <div style={{ fontSize: 13 }}>每次嘗試得分（逗號分隔，例：0,20,10）<input style={{ ...input, width: 220, marginLeft: 8 }} value={raw} onChange={(e) => setRaw(e.target.value)} /></div>}
+    {aid && <>
+      <div style={{ fontSize: 12, color: '#888', margin: '8px 0' }}>目前登記：{cur === undefined ? '（無）' : JSON.stringify(cur)}</div>
+      <input style={{ ...input, width: '100%', boxSizing: 'border-box' }} placeholder="更正原因（必填，會寫入稽核紀錄）" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+        <button style={btn()} onClick={() => run(mode === 'ifsc' ? toStored(loc) : mode === 'rumble' ? { fails: loc.fails, completed: loc.completed } : raw.split(',').map((x) => x.trim()).filter((x) => x !== '').map(Number))}>儲存更正</button>
+        <button style={btn('#FCEBEB', '#A32D2D')} onClick={() => { if (window.confirm('確定清除這一格成績？')) run(null); }}>清除此格</button></div></>}
+  </div>;
+}
+
+// ── 賽事管理員、流程表、相簿 ──
+function MoreTab({ id, comp, reload, say }) {
+  const [staff, setStaff] = useState(null); const [sel, setSel] = useState(() => new Set((comp.managers || []).map((m) => m.staffId)));
+  const [events, setEvents] = useState(() => JSON.parse(JSON.stringify(comp.scheduleEvents || []))); const [albums, setAlbums] = useState(() => JSON.parse(JSON.stringify(comp.photoAlbums || [])));
+  useEffect(() => { getStaffList().then((r) => setStaff((r.data.staffList || []).filter((s) => s.isActive !== false))).catch(() => setStaff([])); }, []);
+  const run = async (fn, ok) => { try { await fn(); say(ok); await reload(); } catch (e) { say(err(e), true); } };
+  const setE = (i, p) => setEvents((es) => es.map((e, j) => (j === i ? { ...e, ...p } : e))); const setAl = (i, p) => setAlbums((as) => as.map((a, j) => (j === i ? { ...a, ...p } : a)));
+  return <>
+    <div style={card}><b>賽事管理員（可管理這場賽事的員工）</b>
+      <div style={{ fontSize: 12, color: '#888', margin: '4px 0 8px' }}>總管理者與館長不需指派就能管理所有賽事；只有總管理者／館長可以修改這份名單。</div>
+      {!staff ? '載入員工中…' : <div style={{ maxHeight: 220, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: 4 }}>{staff.map((s) => <label key={s.id} style={{ fontSize: 13 }}><input type="checkbox" checked={sel.has(s.id)} onChange={(e) => setSel((x) => { const n = new Set(x); e.target.checked ? n.add(s.id) : n.delete(s.id); return n; })} /> {s.name}</label>)}</div>}
+      <button style={{ ...btn(), marginTop: 10 }} onClick={() => run(() => A.setCompManagers(id, [...sel]), '管理員名單已儲存')}>儲存管理員</button></div>
+    <div style={card}><b>現場流程表（全場活動：技術會議、頒獎…）</b>
+      {events.map((e, i) => <div key={i} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0', alignItems: 'center' }}>
+        <input style={{ ...input, width: 160 }} placeholder="標題" value={e.title} onChange={(x) => setE(i, { title: x.target.value })} />
+        <input style={input} type="date" value={e.date || ''} onChange={(x) => setE(i, { date: x.target.value })} />
+        <input style={{ ...input, width: 100 }} type="time" value={e.start || ''} onChange={(x) => setE(i, { start: x.target.value })} />～<input style={{ ...input, width: 100 }} type="time" value={e.end || ''} onChange={(x) => setE(i, { end: x.target.value })} />
+        <input style={{ ...input, width: 180 }} placeholder="備註" value={e.note || ''} onChange={(x) => setE(i, { note: x.target.value })} />
+        <button style={btn('#FCEBEB', '#A32D2D')} onClick={() => setEvents((es) => es.filter((_, j) => j !== i))}>✕</button></div>)}
+      <div style={{ display: 'flex', gap: 8 }}><button style={btn('#F0E4E4', '#555')} onClick={() => setEvents((es) => [...es, { title: '', date: comp.meta?.date || '', start: '', end: '', note: '' }])}>＋ 新增活動</button><button style={btn()} onClick={() => run(() => A.saveCompScheduleEvents(id, events), '流程表已儲存')}>儲存流程表</button></div></div>
+    <div style={card}><b>賽事照片相簿（賽事結束後仍可編輯）</b>
+      {albums.map((a, i) => <div key={i} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '8px 0' }}>
+        <input style={{ ...input, width: 160 }} placeholder="名稱（例：決賽照片）" value={a.name} onChange={(x) => setAl(i, { name: x.target.value })} />
+        <input style={{ ...input, flex: 1, minWidth: 220 }} placeholder="https:// 相簿連結" value={a.url} onChange={(x) => setAl(i, { url: x.target.value })} />
+        <button style={btn('#FCEBEB', '#A32D2D')} onClick={() => setAlbums((as) => as.filter((_, j) => j !== i))}>✕</button></div>)}
+      <div style={{ display: 'flex', gap: 8 }}><button style={btn('#F0E4E4', '#555')} onClick={() => setAlbums((as) => [...as, { name: '', url: '' }])}>＋ 新增相簿</button><button style={btn()} onClick={() => run(() => A.saveCompPhotos(id, albums), '相簿已儲存')}>儲存相簿</button></div></div>
+  </>;
+}
+
 export default function CompScoringPage() {
   const [sp] = useSearchParams(); const id = sp.get('comp');
   const [data, setData] = useState(null); const [msg, setMsg] = useState(null); const [tab, setTab] = useState('results');
@@ -212,10 +295,12 @@ export default function CompScoringPage() {
     <h2 style={{ margin: '0 0 4px', color: '#1a1a1a' }}>{comp.meta?.name || '賽事'}（新版計分管理）</h2>
     <div style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>狀態：{comp.status}　計分：{comp.scoringOpen ? '開放' : '關閉'}　選手 {athletes.length} 位</div>
     {msg && <div style={{ padding: '8px 12px', borderRadius: 8, marginBottom: 10, background: msg.bad ? '#FCEBEB' : '#E6F4EB', color: msg.bad ? '#A32D2D' : '#2D7D46', fontSize: 13 }}>{msg.text}</div>}
-    <Tabs tab={tab} setTab={setTab} list={[['results', '成績與結賽'], ['athletes', '選手'], ['seats', '裁判席位'], ['settings', '設定與組別']]} />
+    <Tabs tab={tab} setTab={setTab} list={[['results', '成績與結賽'], ['correct', '成績更正'], ['athletes', '選手'], ['seats', '裁判席位'], ['settings', '設定與組別'], ['more', '管理員・流程表・相簿']]} />
     {tab === 'settings' && <SettingsTab id={id} comp={comp} reload={reload} say={say} />}
     {tab === 'athletes' && <AthletesTab id={id} comp={comp} athletes={athletes} reload={reload} say={say} />}
     {tab === 'seats' && <SeatsTab id={id} comp={comp} reload={reload} say={say} />}
+    {tab === 'correct' && <CorrectTab id={id} comp={comp} athletes={athletes} results={results} reload={reload} say={say} />}
+    {tab === 'more' && <MoreTab id={id} comp={comp} reload={reload} say={say} />}
     {tab === 'results' && <ResultsTab id={id} comp={comp} athletes={athletes} results={results} reload={reload} say={say} />}
   </div>;
 }
