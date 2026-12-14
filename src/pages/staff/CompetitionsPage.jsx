@@ -264,6 +264,7 @@ export default function CompetitionsPage() {
   const [noticeSubject, setNoticeSubject] = useState('');
   const [noticeBody, setNoticeBody] = useState('');
   const [noticeRecipients, setNoticeRecipients] = useState(null); // null=載入中 | {recipients,count} | {error:true}
+  const [onlyNewNotice, setOnlyNewNotice] = useState(false); // 只寄給「上次通知後才報名」的人，避免已收過通知的人重複收到
   const [noticeSending, setNoticeSending] = useState(false);
 
   // 首頁提醒推播：對該賽事目前有效（非取消）報名者，各自建一則會員 App 首頁自訂提醒卡片
@@ -526,12 +527,15 @@ export default function CompetitionsPage() {
     setNoticeModal(c);
     setNoticeSubject(`【紅石攀岩】${c.name} 賽前提醒`);
     setNoticeBody(`您好，\n\n「${c.name}」即將於 ${c.eventDate} 舉行，提醒您：\n\n・請提前 30 分鐘完成報到\n・攜帶身分證件供現場核對確認\n・如有任何問題請聯繫櫃檯\n\n紅石攀岩館 敬上`);
-    setNoticeRecipients(null);
-    try {
-      const r = await client.get(`/competitions/${c.id}/participant-emails`);
-      setNoticeRecipients(r.data);
-    } catch (e) { setNoticeRecipients({ recipients: [], count: 0, error: true }); }
+    setOnlyNewNotice(false);
   };
+  // 收件人清單：開啟視窗或切換「只寄新報名」時重新載入
+  useEffect(() => {
+    if (!noticeModal) return;
+    setNoticeRecipients(null);
+    client.get(`/competitions/${noticeModal.id}/participant-emails`, { params: onlyNewNotice ? { onlyNew: '1' } : {} })
+      .then(r => setNoticeRecipients(r.data)).catch(() => setNoticeRecipients({ recipients: [], count: 0, error: true }));
+  }, [noticeModal, onlyNewNotice]);
   const sendNotice = async () => {
     if (!noticeSubject.trim() || !noticeBody.trim()) { showMsg('請填寫主旨與內容', 'red'); return; }
     setNoticeSending(true);
@@ -539,7 +543,7 @@ export default function CompetitionsPage() {
       // 純文字草稿轉簡易 HTML（escape 防注入 + 換行轉段落）
       const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
       const html = noticeBody.split('\n').map(line => line.trim() ? `<p style="margin:0 0 8px">${esc(line)}</p>` : '<br/>').join('');
-      const r = await client.post(`/competitions/${noticeModal.id}/send-notice`, { subject: noticeSubject, body: html });
+      const r = await client.post(`/competitions/${noticeModal.id}/send-notice`, { subject: noticeSubject, body: html, onlyNew: onlyNewNotice });
       showMsg(r.data.message || '已發送');
       setNoticeModal(null);
       await loadCompetitions();
@@ -1180,11 +1184,15 @@ export default function CompetitionsPage() {
       {/* 賽前通知 Modal：編輯草稿 → 發送給該賽事目前有效（非取消）報名者（BCC，彼此不見信箱） */}
       {noticeModal && (
         <Modal title={`賽前通知 — ${noticeModal.name}`} onClose={()=>setNoticeModal(null)} width={640}>
+          <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'#666', marginBottom:10, cursor:'pointer' }}>
+            <input type="checkbox" checked={onlyNewNotice} onChange={e => setOnlyNewNotice(e.target.checked)} style={{ width:15, height:15, cursor:'pointer' }} />
+            只寄給「上次通知後才新報名」的參賽者（避免已收過的人重複收到；從未發送過賽前通知則視同全部）
+          </label>
           <div style={{ fontSize:12, color:'#666', marginBottom:12, background:'#FBF5F5', borderRadius:8, padding:'8px 12px' }}>
             {noticeRecipients === null ? '載入收件人中…' :
               noticeRecipients.error ? <span style={{ color:'#A32D2D' }}>載入收件人清單失敗，請關閉重試</span> :
-              noticeRecipients.count === 0 ? <span style={{ color:'#A32D2D' }}>目前沒有可寄送的參賽者信箱（報名可能都還未填 email 或皆已取消）</span> :
-              `將以密件副本(BCC)寄給 ${noticeRecipients.count} 位有效報名者，彼此不會看到對方信箱`}
+              noticeRecipients.count === 0 ? <span style={{ color:'#A32D2D' }}>{onlyNewNotice ? '目前沒有「上次通知後新報名」的參賽者可寄送' : '目前沒有可寄送的參賽者信箱（報名可能都還未填 email 或皆已取消）'}</span> :
+              `將以密件副本(BCC)寄給 ${noticeRecipients.count} 位${onlyNewNotice ? '新報名' : '有效報名'}者，彼此不會看到對方信箱`}
           </div>
           {noticeRecipients?.count > 0 && (
             <details style={{ marginBottom:14, fontSize:12, color:'#999' }}>
