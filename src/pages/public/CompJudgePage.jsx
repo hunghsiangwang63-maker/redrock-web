@@ -13,7 +13,7 @@ const IS_COMP_SITE = import.meta.env.VITE_BUILD_TARGET === 'comp';
 const APP_ORIGIN = 'https://app.redrocktaiwan.com';
 
 function Counter({ label, value, onMinus, onPlus, disabled }) {
-  return <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0' }}><span style={{ width: 90 }}>{label}</span>
+  return <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0' }}><span style={{ width: 90, color: '#444' }}>{label}</span>
     <button disabled={disabled} style={big(false, '#555')} onClick={onMinus}>−</button><b style={{ minWidth: 28, textAlign: 'center', fontSize: 20 }}>{value}</b><button disabled={disabled} style={big(false, '#555')} onClick={onPlus}>＋</button></div>;
 }
 
@@ -76,7 +76,7 @@ export default function CompJudgePage() {
   const locked = !data.comp.scoringOpen || block?.finished || data.comp.status === 'ended';
   const mark = (a, r) => { const v = block.results[r.index]?.[a.id]; if (!v) return ''; if (block.mode === 'ifsc') return v.top ? 'T' : v.zone ? 'Z' : v.tried || v.fails ? '×' : ''; if (block.mode === 'rumble') return v.completed ? '✔' : v.fails ? '×' : ''; return Array.isArray(v) ? Math.max(0, ...v) : ''; };
 
-  return <div style={{ maxWidth: 560, margin: '0 auto', padding: 12, fontFamily: 'sans-serif' }}>
+  return <div style={{ maxWidth: 560, margin: '0 auto', padding: 12, fontFamily: 'sans-serif', color: '#1a1a1a' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><div><b>{data.comp.name}</b><div style={{ fontSize: 12, color: '#666' }}>{data.seat.label}</div></div><button style={big(false, '#999')} onClick={logout}>登出</button></div>
     {locked && <div style={{ background: '#FAEEDA', padding: 10, borderRadius: 10, margin: '10px 0', color: '#854F0B' }}>目前無法計分（{data.comp.scoringOpen ? '此輪次已結束' : '計分尚未開放'}）</div>}
     {err && <div style={{ background: '#FCEBEB', padding: 10, borderRadius: 10, margin: '10px 0', color: '#A32D2D' }}>{err}</div>}
@@ -90,7 +90,7 @@ export default function CompJudgePage() {
           <button disabled={locked} onClick={() => openModal(a, r)} style={{ ...big(!!mark(a, r)), minWidth: 52 }}>{mark(a, r) || '·'}</button></td>)}</tr>)}</tbody></table></div>}
 
     {ath && loc && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 50 }} onClick={() => setAth(null)}>
-      <div style={{ background: '#fff', width: '100%', maxWidth: 560, borderRadius: '18px 18px 0 0', padding: 18, boxSizing: 'border-box' }} onClick={(e) => e.stopPropagation()}>
+      <div style={{ background: '#fff', color: '#1a1a1a', width: '100%', maxWidth: 560, borderRadius: '18px 18px 0 0', padding: 18, boxSizing: 'border-box' }} onClick={(e) => e.stopPropagation()}>
         <b style={{ fontSize: 18 }}>{ath.bib} {ath.name}</b><span style={{ marginLeft: 8, color: '#666' }}>{route.name}</span>
         {block.mode === 'ifsc' && <>
           <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
