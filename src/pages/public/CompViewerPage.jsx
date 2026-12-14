@@ -10,6 +10,17 @@ const MODE = { ifsc: 'IFSC', spider: 'Spider', rumble: 'Rumble' };
 const C = { bg: '#0f1115', card: '#181b22', line: '#262a33', text: '#eef0f4', mute: '#8b93a3', red: '#e2493a', green: '#3ecf8e', amber: '#f5a623' };
 const pill = (on) => ({ padding: '8px 14px', borderRadius: 20, border: `1px solid ${on ? C.red : C.line}`, background: on ? C.red : 'transparent', color: on ? '#fff' : C.mute, fontSize: 14, fontWeight: 700, cursor: 'pointer' });
 const shell = { minHeight: '100vh', background: C.bg, color: C.text, fontFamily: '-apple-system, "Noto Sans TC", sans-serif', padding: '14px 12px 40px', boxSizing: 'border-box' };
+// 贊助商 Logo（員工端管理、有顯示期間；期間外後端回空陣列）：白底小卡、逐排均分
+function Sponsors() {
+  const [list, setList] = useState([]);
+  useEffect(() => { publicClient.get('/comp-public/sponsors').then((r) => setList(r.data || [])).catch(() => {}); }, []);
+  if (!list.length) return null;
+  const per = Math.min(list.length, 4); const rows = Math.ceil(list.length / per); const base = Math.floor(list.length / rows), extra = list.length % rows; let idx = 0;
+  return <div style={{ textAlign: 'center', margin: '22px 0 6px' }}><div style={{ fontSize: 11, color: C.mute, letterSpacing: 3, marginBottom: 10 }}>— 賽事贊助 —</div>
+    {Array.from({ length: rows }, (_, r) => { const n = base + (r < extra ? 1 : 0); const part = list.slice(idx, idx + n); idx += n;
+      return <div key={r} style={{ display: 'flex', gap: 10, justifyContent: 'center', marginBottom: 10 }}>{part.map((s) => <div key={s.id} title={s.name} style={{ background: '#fff', borderRadius: 10, padding: '6px 12px', display: 'inline-flex', alignItems: 'center' }}><img src={s.logo} alt={s.name} style={{ maxHeight: 40, maxWidth: 110, objectFit: 'contain', display: 'block' }} /></div>)}</div>; })}</div>;
+}
+const exportUrl = (id, kind, extra = '') => `${publicClient.defaults.baseURL}/comp-public/${id}/export/${kind}${extra}`;
 const STATUS = { upcoming: '尚未開始', live: '進行中', ended: '已結束' };
 
 export function CompList() {
@@ -19,6 +30,7 @@ export function CompList() {
     <h2 style={{ margin: '4px 0 14px' }}>🧗 紅石賽事</h2>
     {err && <div style={{ color: C.red }}>{err}</div>}{!list && !err && <div style={{ color: C.mute }}>載入中…</div>}
     {list && !list.length && <div style={{ color: C.mute }}>目前沒有賽事</div>}
+    <Sponsors />
     {(list || []).map((c) => <div key={c.id} onClick={() => nav(`/comp/${c.id}`)} style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14, marginBottom: 10, cursor: 'pointer' }}>
       <div style={{ fontWeight: 800, fontSize: 16 }}>{c.name}</div>
       <div style={{ color: C.mute, fontSize: 13, marginTop: 4 }}>{c.date} ・ <span style={{ color: c.status === 'live' ? C.green : C.mute }}>{STATUS[c.status] || c.status}</span> ・ {c.categories} 個組別</div>
@@ -52,6 +64,11 @@ export default function CompViewerPage() {
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '12px 0 4px' }}><h2 style={{ margin: 0, flex: 1 }}>{comp.meta.name}</h2>{comp.status === 'live' && <span style={{ background: C.red, color: '#fff', borderRadius: 6, padding: '2px 8px', fontSize: 12, fontWeight: 800 }}>LIVE</span>}</div>
     {err && <div style={{ color: C.amber, fontSize: 13 }}>{err}</div>}
     <div style={{ display: 'flex', gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>{[['board', '成績表'], ['rank', '排名'], ['schedule', '賽程']].map(([k, l]) => <button key={k} style={pill(tab === k)} onClick={() => setTab(k)}>{l}</button>)}</div>
+    <div style={{ display: 'flex', gap: 8, margin: '0 0 10px', flexWrap: 'wrap' }}>
+      <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'results')}>📥 匯出成績</a>
+      <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'order')}>📋 匯出出場序</a>
+      {tab === 'board' && cats[ci] && r && <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'order-one', `?cat=${cats[ci].id}&round=${r}`)}>📋 本輪出場序（含上輪名次）</a>}
+    </div>
     {tab !== 'schedule' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>{cats.map((c, i) => <button key={c.id} style={pill(i === ci)} onClick={() => { setCi(i); setRound(null); }}>{c.name}</button>)}</div>}
 
     {tab === 'board' && cats[ci] && <>
@@ -74,5 +91,6 @@ export default function CompViewerPage() {
       {(comp.scheduleEvents || []).length > 0 && <div style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}`, padding: 12, marginBottom: 12 }}><b>全場活動</b>{comp.scheduleEvents.map((e, i) => <div key={i} style={{ padding: '6px 0', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14 }}>{e.date} {e.start}{e.end ? `–${e.end}` : ''}　{e.title}{e.note ? <span style={{ color: C.mute }}>（{e.note}）</span> : null}</div>)}</div>}
       {cats.map((c) => ['Q', 'S', 'F'].filter((x) => c.rounds[x]?.enabled && c.rounds[x].schedule).map((x) => { const s = c.rounds[x].schedule; const rows2 = [['報到', s.checkIn], ['隔離', s.isolation], ['換線', s.routeChange], ['比賽', s.competition]].filter(([, v]) => v && (v.start || v.end)); return <div key={c.id + x} style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}`, padding: 12, marginBottom: 10 }}><b>{c.name} {RN[x]}</b><span style={{ color: C.mute, marginLeft: 8, fontSize: 13 }}>{s.date}</span>{rows2.map(([l, v]) => <div key={l} style={{ fontSize: 14, padding: '3px 0' }}><span style={{ color: C.mute, display: 'inline-block', width: 50 }}>{l}</span>{v.start}–{v.end}</div>)}</div>; }))}
     </>}
+    <Sponsors />
   </div></div>;
 }
