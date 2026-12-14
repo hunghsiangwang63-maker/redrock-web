@@ -14,6 +14,7 @@ import PublicCompetitionRegisterPage from './pages/public/PublicCompetitionRegis
 import PublicCoursesPage from './pages/public/PublicCoursesPage';
 import PublicRoutePage from './pages/public/PublicRoutePage';
 import CompJudgePage from './pages/public/CompJudgePage';
+import CompViewerPage, { CompList } from './pages/public/CompViewerPage';
 import CheckinPage from './pages/staff/CheckinPage';
 import MembersPage from './pages/staff/MembersPage';
 import PassesPage from './pages/staff/PassesPage';
@@ -142,6 +143,8 @@ function MemberRoutes() {
       <Route path="/book/courses" element={<PublicCoursesPage />} />
       <Route path="/route" element={<PublicRoutePage />} />
       <Route path="/comp/judge/:compId" element={<CompJudgePage />} />
+      <Route path="/comp" element={<CompList />} />
+      <Route path="/comp/:compId" element={<CompViewerPage />} />
       <Route path="/member/verify"   element={<MemberVerifyResultPage />} />
       <Route path="/member/home"    element={<MemberRoute><MemberHomePage /></MemberRoute>} />
       <Route path="/member/qr"      element={<MemberRoute><MemberQRPage /></MemberRoute>} />

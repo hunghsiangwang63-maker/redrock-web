@@ -1,0 +1,78 @@
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { publicClient } from '../../api/client';
+import { fromNew } from '../../comp/migrate/fromNew';
+import { rankRound, categoryStandings, enabledRounds, cfg } from '../../comp/engine';
+
+// 新版計分：觀眾端（免登入、唯讀）。/comp 賽事清單；/comp/<賽事代號> 成績表／排名／賽程，每 5 秒更新。
+const RN = { Q: '資格賽', S: '準決賽', F: '決賽' };
+const MODE = { ifsc: 'IFSC', spider: 'Spider', rumble: 'Rumble' };
+const C = { bg: '#0f1115', card: '#181b22', line: '#262a33', text: '#eef0f4', mute: '#8b93a3', red: '#e2493a', green: '#3ecf8e', amber: '#f5a623' };
+const pill = (on) => ({ padding: '8px 14px', borderRadius: 20, border: `1px solid ${on ? C.red : C.line}`, background: on ? C.red : 'transparent', color: on ? '#fff' : C.mute, fontSize: 14, fontWeight: 700, cursor: 'pointer' });
+const shell = { minHeight: '100vh', background: C.bg, color: C.text, fontFamily: '-apple-system, "Noto Sans TC", sans-serif', padding: '14px 12px 40px', boxSizing: 'border-box' };
+const STATUS = { upcoming: '尚未開始', live: '進行中', ended: '已結束' };
+
+export function CompList() {
+  const nav = useNavigate(); const [list, setList] = useState(null); const [err, setErr] = useState('');
+  useEffect(() => { publicClient.get('/comp-public').then((r) => setList(r.data)).catch(() => setErr('載入失敗，請稍後再試')); }, []);
+  return <div style={shell}><div style={{ maxWidth: 620, margin: '0 auto' }}>
+    <h2 style={{ margin: '4px 0 14px' }}>🧗 紅石賽事</h2>
+    {err && <div style={{ color: C.red }}>{err}</div>}{!list && !err && <div style={{ color: C.mute }}>載入中…</div>}
+    {list && !list.length && <div style={{ color: C.mute }}>目前沒有賽事</div>}
+    {(list || []).map((c) => <div key={c.id} onClick={() => nav(`/comp/${c.id}`)} style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14, marginBottom: 10, cursor: 'pointer' }}>
+      <div style={{ fontWeight: 800, fontSize: 16 }}>{c.name}</div>
+      <div style={{ color: C.mute, fontSize: 13, marginTop: 4 }}>{c.date} ・ <span style={{ color: c.status === 'live' ? C.green : C.mute }}>{STATUS[c.status] || c.status}</span> ・ {c.categories} 個組別</div>
+      {(c.photoAlbums || []).map((a, i) => <a key={i} href={a.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: '#4e8ef7', fontSize: 13, marginRight: 12 }}>📷 {a.name}</a>)}
+    </div>)}
+  </div></div>;
+}
+
+function scoreText(model, ci, round, d) {
+  const mode = cfg(model, ci, round).mode;
+  if (mode === 'ifsc') { const s = d.ifscSt; if (!s || !d.score) return '—'; const p = []; if (s.tops) p.push(`${s.tops}T${s.topAtt}`); if (s.zones) p.push(`${s.zones}Z${s.zoneAtt}`); return `${p.join('/') || '0'}（${d.score.toFixed(1)}）`; }
+  return d.score ? `${d.score}${d.attempts ? `（${d.attempts}次）` : ''}` : '—';
+}
+
+export default function CompViewerPage() {
+  const { compId } = useParams(); const nav = useNavigate();
+  const [data, setData] = useState(null); const [err, setErr] = useState('');
+  const [tab, setTab] = useState('board'); const [ci, setCi] = useState(0); const [round, setRound] = useState(null); const [sort, setSort] = useState('rank');
+  const load = useCallback(async () => { try { setData((await publicClient.get(`/comp-public/${compId}`)).data); setErr(''); } catch (e) { setErr(e?.response?.status === 404 ? '找不到這場賽事' : '連線不穩，稍後自動重試'); } }, [compId]);
+  useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 5000); return () => clearInterval(t); }, [load]);
+  const model = useMemo(() => (data ? fromNew({ competition: data.competition, athletes: data.athletes, results: data.results }) : null), [data]);
+  if (!data) return <div style={shell}><div style={{ maxWidth: 620, margin: '0 auto' }}><button style={pill(false)} onClick={() => nav('/comp')}>← 賽事清單</button><div style={{ marginTop: 20, color: err ? C.red : C.mute }}>{err || '載入中…'}</div></div></div>;
+  const comp = data.competition; const cats = comp.categories;
+  const rounds = cats[ci] ? enabledRounds(model, ci) : []; const r = round && rounds.includes(round) ? round : (rounds.find((x) => !cats[ci].rounds[x].finished) || rounds[rounds.length - 1]);
+  const rows = cats[ci] && r ? rankRound(model, ci, r) : [];
+  const shown = sort === 'bib' ? rows.slice().sort((a, b) => String(a.bib).localeCompare(String(b.bib), undefined, { numeric: true })) : rows;
+  const std = tab === 'rank' && cats[ci] ? categoryStandings(model, ci) : null;
+
+  return <div style={shell}><div style={{ maxWidth: 720, margin: '0 auto' }}>
+    <button style={pill(false)} onClick={() => nav('/comp')}>← 賽事清單</button>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '12px 0 4px' }}><h2 style={{ margin: 0, flex: 1 }}>{comp.meta.name}</h2>{comp.status === 'live' && <span style={{ background: C.red, color: '#fff', borderRadius: 6, padding: '2px 8px', fontSize: 12, fontWeight: 800 }}>LIVE</span>}</div>
+    {err && <div style={{ color: C.amber, fontSize: 13 }}>{err}</div>}
+    <div style={{ display: 'flex', gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>{[['board', '成績表'], ['rank', '排名'], ['schedule', '賽程']].map(([k, l]) => <button key={k} style={pill(tab === k)} onClick={() => setTab(k)}>{l}</button>)}</div>
+    {tab !== 'schedule' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>{cats.map((c, i) => <button key={c.id} style={pill(i === ci)} onClick={() => { setCi(i); setRound(null); }}>{c.name}</button>)}</div>}
+
+    {tab === 'board' && cats[ci] && <>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>{rounds.map((x) => <button key={x} style={pill(x === r)} onClick={() => setRound(x)}>{RN[x]}{cats[ci].rounds[x].finished ? ' ✔' : ''}</button>)}
+        <span style={{ flex: 1 }} /><button style={pill(sort === 'rank')} onClick={() => setSort('rank')}>依排名</button><button style={pill(sort === 'bib')} onClick={() => setSort('bib')}>依背號</button></div>
+      {r && <div style={{ color: C.mute, fontSize: 12, marginBottom: 8 }}>{MODE[cfg(model, ci, r).mode]}{cats[ci].rounds[r].quota ? ` ・ 晉級前 ${cats[ci].rounds[r].quota} 名` : ''}</div>}
+      <div style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}` }}>{shown.map((d) => <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderTop: `1px solid ${C.line}`, background: d.adv ? 'rgba(62,207,142,.07)' : 'transparent' }}>
+        <div style={{ width: 34, textAlign: 'center', fontWeight: 800, color: d.rank === 1 ? C.amber : C.text }}>{d.honorary ? '榮' : d.score > 0 ? d.rank : '—'}</div>
+        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 700 }}>{d.bib && <span style={{ color: C.mute, marginRight: 6 }}>#{d.bib}</span>}{d.name}</div><div style={{ color: C.mute, fontSize: 12 }}>{[d.team, d.gender].filter(Boolean).join(' ・ ')}</div></div>
+        <div style={{ textAlign: 'right', fontSize: 14 }}>{scoreText(model, ci, r, d)}{d.adv ? <div style={{ color: C.green, fontSize: 11 }}>晉級</div> : null}</div></div>)}
+        {!shown.length && <div style={{ padding: 16, color: C.mute }}>尚無選手</div>}</div></>}
+
+    {tab === 'rank' && std && <div style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}` }}>
+      {std.athletes.map((a, i) => <div key={a.id} style={{ display: 'flex', gap: 10, padding: '10px 12px', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+        <div style={{ width: 34, textAlign: 'center', fontWeight: 800, color: a._rank === 1 ? C.amber : C.text }}>{a.honorary ? '榮' : a._rank || '—'}</div>
+        <div style={{ flex: 1 }}><b>{a.bib && <span style={{ color: C.mute }}>#{a.bib} </span>}{a.name}</b><div style={{ color: C.mute, fontSize: 12 }}>{a.team}</div></div><div style={{ color: C.mute, fontSize: 13 }}>{RN[a.round]}</div></div>)}
+      {!std.athletes.length && <div style={{ padding: 16, color: C.mute }}>尚無選手</div>}</div>}
+
+    {tab === 'schedule' && <>
+      {(comp.scheduleEvents || []).length > 0 && <div style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}`, padding: 12, marginBottom: 12 }}><b>全場活動</b>{comp.scheduleEvents.map((e, i) => <div key={i} style={{ padding: '6px 0', borderTop: i ? `1px solid ${C.line}` : 'none', fontSize: 14 }}>{e.date} {e.start}{e.end ? `–${e.end}` : ''}　{e.title}{e.note ? <span style={{ color: C.mute }}>（{e.note}）</span> : null}</div>)}</div>}
+      {cats.map((c) => ['Q', 'S', 'F'].filter((x) => c.rounds[x]?.enabled && c.rounds[x].schedule).map((x) => { const s = c.rounds[x].schedule; const rows2 = [['報到', s.checkIn], ['隔離', s.isolation], ['換線', s.routeChange], ['比賽', s.competition]].filter(([, v]) => v && (v.start || v.end)); return <div key={c.id + x} style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}`, padding: 12, marginBottom: 10 }}><b>{c.name} {RN[x]}</b><span style={{ color: C.mute, marginLeft: 8, fontSize: 13 }}>{s.date}</span>{rows2.map(([l, v]) => <div key={l} style={{ fontSize: 14, padding: '3px 0' }}><span style={{ color: C.mute, display: 'inline-block', width: 50 }}>{l}</span>{v.start}–{v.end}</div>)}</div>; }))}
+    </>}
+  </div></div>;
+}
