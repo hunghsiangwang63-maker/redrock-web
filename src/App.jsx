@@ -29,6 +29,7 @@ import InstallmentsPage from './pages/staff/InstallmentsPage';
 import FinancePage from './pages/staff/FinancePage';
 import SchedulePage from './pages/staff/SchedulePage';
 import CompetitionsPage from './pages/staff/CompetitionsPage';
+import CompScoringPage from './pages/staff/CompScoringPage';
 import CourseActivitiesPage from './pages/staff/CourseActivitiesPage';
 import RentalsPage from './pages/staff/RentalsPage';
 import RoutesPage from './pages/staff/RoutesPage';
@@ -107,6 +108,7 @@ function StaffRoutes() {
         <Route path="finance"      element={<FinancePage />} />
         <Route path="schedule" element={<SchedulePage />} />
         <Route path="competitions" element={<CompetitionsPage />} />
+        <Route path="comp-scoring" element={<CompScoringPage />} />
         <Route path="rentals"        element={<RentalsPage />} />
         <Route path="routes"         element={<RoutesPage />} />
         <Route path="shop"           element={<ShopPage />} />
