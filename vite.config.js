@@ -61,7 +61,7 @@ const buildId = `${target}-${hashSourceTree()}`
 const buildVersionPlugin = {
   name: 'build-version',
   writeBundle() {
-    const outDir = target === 'member' ? 'dist-member' : 'dist-staff'
+    const outDir = target === 'member' ? 'dist-member' : target === 'comp' ? 'dist-comp' : 'dist-staff'
     writeFileSync(resolve(outDir, 'version.json'), JSON.stringify({ buildId }))
   },
 }
@@ -73,6 +73,6 @@ export default defineConfig({
     'import.meta.env.VITE_BUILD_ID': JSON.stringify(buildId),
   },
   build: {
-    outDir: target === 'member' ? 'dist-member' : 'dist-staff',
+    outDir: target === 'member' ? 'dist-member' : target === 'comp' ? 'dist-comp' : 'dist-staff',
   }
 })

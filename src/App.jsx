@@ -70,6 +70,18 @@ import CourseContractResignPage from './pages/member/CourseContractResignPage';
 
 const BUILD_TARGET = import.meta.env.VITE_BUILD_TARGET || 'staff';
 
+// comp.redrocktaiwan.com 獨立站台：只有觀眾與裁判頁（網址沒有 /comp 前綴）
+function CompRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<CompList />} />
+      <Route path="/judge/:compId" element={<CompJudgePage />} />
+      <Route path="/:compId" element={<CompViewerPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 const StaffRoute = ({ children }) => {
   const { staff, station } = useAuth();
   return (staff || station) ? children : <Navigate to="/login" replace />;
@@ -179,7 +191,7 @@ export default function App() {
     <AuthProvider>
       <MemberProvider>
         <BrowserRouter>
-          {BUILD_TARGET === 'member' ? <MemberRoutes /> : <StaffRoutes />}
+          {BUILD_TARGET === 'comp' ? <CompRoutes /> : BUILD_TARGET === 'member' ? <MemberRoutes /> : <StaffRoutes />}
         </BrowserRouter>
         <UpdateChecker />
       </MemberProvider>

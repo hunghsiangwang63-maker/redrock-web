@@ -30,7 +30,7 @@ export default function MemberLoginPage() {
 
   // 等 isLoggedIn 真的變成 true 才跳頁，避免手機上 setState 還沒完成就 navigate 的 race condition
   useEffect(() => {
-    if (isLoggedIn) navigate((_redirect && _redirect.startsWith('/member/')) ? _redirect : '/member/home', { replace: true });
+    if (isLoggedIn) navigate((_redirect && (_redirect.startsWith('/member/') || _redirect.startsWith('/comp/'))) ? _redirect : '/member/home', { replace: true });
   }, [isLoggedIn]);
 
   const normId = () => identifier.includes('@') ? identifier.trim() : identifier.replace(/[\s-]/g, '');

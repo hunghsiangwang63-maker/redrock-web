@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { publicClient } from '../../api/client';
 import { fromNew } from '../../comp/migrate/fromNew';
 import { rankRound, categoryStandings, enabledRounds, cfg } from '../../comp/engine';
 
+const BASE = import.meta.env.VITE_BUILD_TARGET === 'comp' ? '' : '/comp'; // comp.redrocktaiwan.com（獨立站台）網址沒有 /comp 前綴
 // 新版計分：觀眾端（免登入、唯讀）。/comp 賽事清單；/comp/<賽事代號> 成績表／排名／賽程，每 5 秒更新。
 const RN = { Q: '資格賽', S: '準決賽', F: '決賽' };
 const MODE = { ifsc: 'IFSC', spider: 'Spider', rumble: 'Rumble' };
@@ -31,7 +32,7 @@ export function CompList() {
     {err && <div style={{ color: C.red }}>{err}</div>}{!list && !err && <div style={{ color: C.mute }}>載入中…</div>}
     {list && !list.length && <div style={{ color: C.mute }}>目前沒有賽事</div>}
     <Sponsors />
-    {(list || []).map((c) => <div key={c.id} onClick={() => nav(`/comp/${c.id}`)} style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14, marginBottom: 10, cursor: 'pointer' }}>
+    {(list || []).map((c) => <div key={c.id} onClick={() => nav(`${BASE}/${c.id}`)} style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14, marginBottom: 10, cursor: 'pointer' }}>
       <div style={{ fontWeight: 800, fontSize: 16 }}>{c.name}</div>
       <div style={{ color: C.mute, fontSize: 13, marginTop: 4 }}>{c.date} ・ <span style={{ color: c.status === 'live' ? C.green : C.mute }}>{STATUS[c.status] || c.status}</span> ・ {c.categories} 個組別</div>
       {(c.photoAlbums || []).map((a, i) => <a key={i} href={a.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: '#4e8ef7', fontSize: 13, marginRight: 12 }}>📷 {a.name}</a>)}
@@ -49,10 +50,40 @@ export default function CompViewerPage() {
   const { compId } = useParams(); const nav = useNavigate();
   const [data, setData] = useState(null); const [err, setErr] = useState('');
   const [tab, setTab] = useState('board'); const [ci, setCi] = useState(0); const [round, setRound] = useState(null); const [sort, setSort] = useState('rank');
-  const load = useCallback(async () => { try { setData((await publicClient.get(`/comp-public/${compId}`)).data); setErr(''); } catch (e) { setErr(e?.response?.status === 404 ? '找不到這場賽事' : '連線不穩，稍後自動重試'); } }, [compId]);
-  useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 5000); return () => clearInterval(t); }, [load]);
+  // 即時更新：SSE 推播（資料一變就通知，通常不到 1 秒）→ 收到再用版本號讀資料（沒變動只回幾十 bytes）；SSE 失敗時退回每 3 秒輪詢
+  const vRef = useRef(null);
+  const load = useCallback(async () => {
+    try { const r = (await publicClient.get(`/comp-public/${compId}`, { params: vRef.current != null ? { v: vRef.current } : {} })).data; if (!r.unchanged) { vRef.current = r.v; setData(r); } setErr(''); }
+    catch (e) { setErr(e?.response?.status === 404 ? '找不到這場賽事' : '連線不穩，稍後自動重試'); }
+  }, [compId]);
+  useEffect(() => {
+    vRef.current = null; load();
+    let es = null, poll = null, alive = true;
+    const startPoll = () => { if (!poll) poll = setInterval(() => { if (!document.hidden) load(); }, 3000); };
+    try {
+      es = new EventSource(`${publicClient.defaults.baseURL}/comp-public/${compId}/stream`);
+      es.onmessage = () => { if (alive) load(); };
+      es.onerror = () => { startPoll(); }; // 斷線時 EventSource 會自動重連；期間用輪詢補
+      es.onopen = () => { if (poll) { clearInterval(poll); poll = null; } load(); };
+    } catch { startPoll(); }
+    const vis = () => { if (!document.hidden) load(); }; document.addEventListener('visibilitychange', vis);
+    const safety = setInterval(() => { if (!document.hidden) load(); }, 30000); // 保險：即使推播悄悄失效，最多 30 秒內也會自行更新
+    return () => { alive = false; if (es) es.close(); if (poll) clearInterval(poll); clearInterval(safety); document.removeEventListener('visibilitychange', vis); };
+  }, [compId, load]);
+  // 直播螢幕用：自動捲動（每 50ms 捲 1.5px，到頂／底停 3 秒），同舊版成績表
+  const [auto, setAuto] = useState(false);
+  useEffect(() => {
+    if (!auto) return undefined; let pause = 0, dir = 1;
+    const t = setInterval(() => {
+      if (pause > 0) { pause -= 50; return; }
+      const max = document.documentElement.scrollHeight - window.innerHeight; if (max <= 0) return;
+      const y = window.scrollY + dir * 1.5; window.scrollTo(0, y);
+      if ((dir > 0 && y >= max - 1) || (dir < 0 && y <= 0)) { dir = -dir; pause = 3000; }
+    }, 50);
+    return () => clearInterval(t);
+  }, [auto]);
   const model = useMemo(() => (data ? fromNew({ competition: data.competition, athletes: data.athletes, results: data.results }) : null), [data]);
-  if (!data) return <div style={shell}><div style={{ maxWidth: 620, margin: '0 auto' }}><button style={pill(false)} onClick={() => nav('/comp')}>← 賽事清單</button><div style={{ marginTop: 20, color: err ? C.red : C.mute }}>{err || '載入中…'}</div></div></div>;
+  if (!data) return <div style={shell}><div style={{ maxWidth: 620, margin: '0 auto' }}><button style={pill(false)} onClick={() => nav(BASE || '/')}>← 賽事清單</button><div style={{ marginTop: 20, color: err ? C.red : C.mute }}>{err || '載入中…'}</div></div></div>;
   const comp = data.competition; const cats = comp.categories;
   const rounds = cats[ci] ? enabledRounds(model, ci) : []; const r = round && rounds.includes(round) ? round : (rounds.find((x) => !cats[ci].rounds[x].finished) || rounds[rounds.length - 1]);
   const rows = cats[ci] && r ? rankRound(model, ci, r) : [];
@@ -60,13 +91,14 @@ export default function CompViewerPage() {
   const std = tab === 'rank' && cats[ci] ? categoryStandings(model, ci) : null;
 
   return <div style={shell}><div style={{ maxWidth: 720, margin: '0 auto' }}>
-    <button style={pill(false)} onClick={() => nav('/comp')}>← 賽事清單</button>
+    <button style={pill(false)} onClick={() => nav(BASE || '/')}>← 賽事清單</button>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '12px 0 4px' }}><h2 style={{ margin: 0, flex: 1 }}>{comp.meta.name}</h2>{comp.status === 'live' && <span style={{ background: C.red, color: '#fff', borderRadius: 6, padding: '2px 8px', fontSize: 12, fontWeight: 800 }}>LIVE</span>}</div>
     {err && <div style={{ color: C.amber, fontSize: 13 }}>{err}</div>}
     <div style={{ display: 'flex', gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>{[['board', '成績表'], ['rank', '排名'], ['schedule', '賽程']].map(([k, l]) => <button key={k} style={pill(tab === k)} onClick={() => setTab(k)}>{l}</button>)}</div>
     <div style={{ display: 'flex', gap: 8, margin: '0 0 10px', flexWrap: 'wrap' }}>
       <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'results')}>📥 匯出成績</a>
       <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'order')}>📋 匯出出場序</a>
+      <button style={pill(auto)} onClick={() => setAuto(!auto)}>{auto ? '⏸ 停止自動捲動' : '▶ 自動捲動'}</button>
       {tab === 'board' && cats[ci] && r && <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'order-one', `?cat=${cats[ci].id}&round=${r}`)}>📋 本輪出場序（含上輪名次）</a>}
     </div>
     {tab !== 'schedule' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>{cats.map((c, i) => <button key={c.id} style={pill(i === ci)} onClick={() => { setCi(i); setRound(null); }}>{c.name}</button>)}</div>}

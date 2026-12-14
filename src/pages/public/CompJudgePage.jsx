@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
-import { publicClient } from '../../api/client';
+import { publicClient, memberClient } from '../../api/client';
 import { initLocal, toggleZone, toggleTop, toggleTried, adjustFails, adjustAttempts, toStored, previewScore } from '../../comp/engine/ifscEdit';
 
 // 新版計分：裁判頁（免登入，用臨時代碼；會員席位登入之後再接）。網址：/comp/judge/<賽事代號>
@@ -9,6 +9,8 @@ const input = { height: 44, borderRadius: 10, border: '1px solid #ddd', padding:
 const big = (on, c = '#C0392B') => ({ minHeight: 48, borderRadius: 12, border: `2px solid ${c}`, background: on ? c : '#fff', color: on ? '#fff' : c, fontSize: 16, fontWeight: 700, padding: '0 14px', cursor: 'pointer' });
 const msgOf = (e) => e?.response?.data?.message || e?.message || '失敗';
 const KEY = (id) => `compJudge_${id}`;
+const IS_COMP_SITE = import.meta.env.VITE_BUILD_TARGET === 'comp';
+const APP_ORIGIN = 'https://app.redrocktaiwan.com';
 
 function Counter({ label, value, onMinus, onPlus, disabled }) {
   return <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0' }}><span style={{ width: 90 }}>{label}</span>
@@ -20,6 +22,19 @@ export default function CompJudgePage() {
   const [token, setToken] = useState(() => { try { return localStorage.getItem(KEY(compId)) || ''; } catch { return ''; } });
   const [code, setCode] = useState(''); const [data, setData] = useState(null); const [err, setErr] = useState('');
   const [bi, setBi] = useState(0); const [route, setRoute] = useState(null); const [ath, setAth] = useState(null); const [loc, setLoc] = useState(null); const [busy, setBusy] = useState(false);
+  // 會員席位：已登入會員帳號時列出自己持有的席位（comp 獨立網域沒有會員登入狀態，導去會員端登入後會回到這一頁）
+  const [mine, setMine] = useState(null);
+  useEffect(() => {
+    if (token || IS_COMP_SITE) return;
+    let has = false; try { has = !!localStorage.getItem('member_token'); } catch {}
+    if (!has) return;
+    memberClient.get(`/comp-judge/${compId}/my-seats`).then((r) => setMine(r.data.seats || [])).catch(() => setMine([]));
+  }, [compId, token]);
+  const loginSeat = async (seatId) => {
+    try { const r = await memberClient.post(`/comp-judge/${compId}/login-member`, { seatId }); try { localStorage.setItem(KEY(compId), r.data.token); } catch {} setToken(r.data.token); setErr(''); }
+    catch (e) { setErr(msgOf(e)); }
+  };
+  const memberLoginUrl = `${IS_COMP_SITE ? APP_ORIGIN : ''}/member/login?redirect=${encodeURIComponent(`/comp/judge/${compId}`)}`;
   const auth = { headers: { Authorization: `Bearer ${token}` } };
   const load = useCallback(async () => {
     if (!token) return;
@@ -38,7 +53,12 @@ export default function CompJudgePage() {
     <h2>裁判登入</h2><p style={{ color: '#666', fontSize: 14 }}>請輸入工作人員給您的 8 碼代碼</p>
     <input style={input} value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && login()} placeholder="XXXXXXXX" autoComplete="off" />
     {err && <div style={{ color: '#A32D2D', marginTop: 8 }}>{err}</div>}
-    <button style={{ ...big(true), width: '100%', marginTop: 14 }} onClick={login}>登入</button></div>;
+    <button style={{ ...big(true), width: '100%', marginTop: 14 }} onClick={login}>登入</button>
+    <div style={{ margin: '22px 0 8px', color: '#999', textAlign: 'center', fontSize: 13 }}>— 或 —</div>
+    {mine && mine.length > 0 && <div><div style={{ fontSize: 14, color: '#666', marginBottom: 8 }}>您在這場賽事的席位：</div>{mine.map((m) => <button key={m.id} style={{ ...big(true, '#2D7D46'), width: '100%', marginBottom: 8 }} onClick={() => loginSeat(m.id)}>以會員身分進入：{m.label}</button>)}</div>}
+    {mine && mine.length === 0 && <div style={{ fontSize: 13, color: '#888', textAlign: 'center' }}>此會員帳號在這場賽事沒有被指派席位，請洽工作人員。</div>}
+    {!mine && <a href={memberLoginUrl} style={{ ...big(false, '#2D7D46'), display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>用紅石會員帳號登入</a>}
+  </div>;
   if (!data) return <div style={{ padding: 20 }}>載入中…{err && <div style={{ color: '#A32D2D' }}>{err}</div>}</div>;
 
   const block = data.blocks[bi];
