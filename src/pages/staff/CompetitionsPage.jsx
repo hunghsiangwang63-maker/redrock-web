@@ -1034,7 +1034,7 @@ export default function CompetitionsPage() {
                       </div>
                     </div>
                     {canInvoice && r.status !== 'cancelled' && !r.refundRequested
-                      && (r.invoiceNo || (r.receivedAmount ?? Math.max(0, (r.paidAmount ?? r.memberPaidAmount ?? r.registrationFee ?? 0) - (r.insuranceFee || 0))) > 0) && (
+                      && (r.invoiceNo || (r.receivedAmount ?? Math.max(0, (r.paidAmount ?? r.registrationFee ?? 0) - (r.insuranceFee || 0))) > 0) && (
                       <InvoiceButtonView invoiceNo={r.invoiceNo}
                         onClick={(e) => { e.stopPropagation(); setInvoiceTarget(r); }} />
                     )}
@@ -1264,7 +1264,7 @@ export default function CompetitionsPage() {
               + (r.memberPaidAmount != null ? `　會員自報 NT$${r.memberPaidAmount}` : '')
               + (r.paidAmount != null ? `　店員核對 NT$${r.paidAmount}` : '')}
             defaultItemName={`${r.competitionName || '比賽'}報名費`}
-            defaultAmount={r.receivedAmount ?? Math.max(0, (r.paidAmount ?? r.memberPaidAmount ?? r.registrationFee ?? 0) - (r.insuranceFee || 0))}
+            defaultAmount={r.receivedAmount ?? Math.max(0, (r.paidAmount ?? r.registrationFee ?? 0) - (r.insuranceFee || 0))}
             hideTrackNumber
             hidePaymentMethodFix
             hideWarning

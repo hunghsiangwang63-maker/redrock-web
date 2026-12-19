@@ -56,7 +56,8 @@ export default function CompetitionActionModal({ action, reg, onClose, onDone })
     setSaving(true); setError('');
     try {
       if (action === 'pay') {
-        await confirmCompetitionPayment(reg.id, { amount: Number(amount), staffNote });
+        const res = await confirmCompetitionPayment(reg.id, { amount: Number(amount), staffNote });
+        if (res?.data?.warning) alert(res.data.warning);
         onDone('已確認收款');
       } else {
         await refundCompetitionRegistration(reg.id, { refundAmount: Number(amount), reason, refundSentDate, refundSentLastFive: refundSentLastFive.trim() });
@@ -94,6 +95,11 @@ export default function CompetitionActionModal({ action, reg, onClose, onDone })
             <div><span style={{ color:'#999' }}>匯款日期：</span>{reg.paymentDate || '—'}</div>
             <div><span style={{ color:'#999' }}>報名費：</span>NT${reg.registrationFee || '—'}</div>
           </div>
+        </div>
+      )}
+      {action === 'pay' && reg.memberPaidAmount != null && reg.paidAmount == null && Number(reg.memberPaidAmount) !== Number(reg.registrationFee) && (
+        <div style={{ background:'#FFF4D6', border:'0.5px solid #E6C766', borderRadius:8, padding:'8px 10px', fontSize:12, color:'#7A5B00', marginBottom:10 }}>
+          ⚠️ 會員自填的匯款金額是 NT${reg.memberPaidAmount}，與報名費 NT${reg.registrationFee} 不同。請核對實際入帳金額；下方收款金額就是記帳與開發票的金額。
         </div>
       )}
       <div style={{ marginBottom:14 }}>
