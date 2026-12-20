@@ -24,6 +24,13 @@ function IfscCell({ v, disabled, onClick }) {
     {!hasTop && !hasZone && !hasFail && abs({ top: '50%', left: '50%', transform: 'translate(-50%,-50%)' }, 18, hasTried ? '#fff' : '#bbb', hasTried ? '×' : '·')}
   </button>;
 }
+/** 大亂鬥路線格子：完攀＝綠色＋第幾次拿到；只有失敗＝橘色＋失敗次數；未登記＝白色。 */
+function RumbleCell({ v, disabled, onClick }) {
+  const p = v || {}; const done = !!p.completed; const fail = !done && p.fails > 0;
+  const bg = done ? '#2D7D46' : fail ? '#FFE8CC' : '#fff'; const border = done ? '#2D7D46' : fail ? '#F5B971' : '#bbb';
+  const txt = done ? (p.fails || 0) + 1 : fail ? p.fails : '·';
+  return <button disabled={disabled} onClick={onClick} style={{ width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: done ? '#fff' : fail ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>{txt}</button>;
+}
 const msgOf = (e) => e?.response?.data?.message || e?.message || '失敗';
 const KEY = (id) => `compJudge_${id}`;
 const IS_COMP_SITE = import.meta.env.VITE_BUILD_TARGET === 'comp';
@@ -168,7 +175,9 @@ export default function CompJudgePage() {
     }
   };
   const qq = q.trim().toLowerCase();
-  const shownAthletes = block && block.mode !== 'teamfinal'
+  const searchable = !!block && (block.mode === 'rumble' || block.mode === 'spider');
+  const shownAthletes = block && block.mode === 'ifsc' ? block.athletes
+    : block && block.mode !== 'teamfinal'
     ? [...block.athletes].sort((x, y) => String(x.bib || 'zzz').localeCompare(String(y.bib || 'zzz'), undefined, { numeric: true }))
         .filter((x) => !qq || String(x.bib || '').toLowerCase().includes(qq) || String(x.name || '').toLowerCase().includes(qq))
     : [];
@@ -183,7 +192,7 @@ export default function CompJudgePage() {
     {!data.blocks.length && <p>此席位尚未被指派路線，請洽工作人員。</p>}
     <div style={{ display: 'flex', gap: 6, margin: '10px 0', flexWrap: 'wrap' }}>{data.blocks.map((b, i) => <button key={i} style={big(i === bi)} onClick={() => setBi(i)}>{b.categoryName} {RN[b.round]}</button>)}</div>
     {block && block.mode === 'teamfinal' && <TeamFinalBlock block={block} compId={compId} token={token} load={load} locked={locked} offset={offset} setErr={setErr} />}
-    {block && block.mode !== 'teamfinal' && <div style={{ display: 'flex', gap: 6, margin: '6px 0 8px' }}>
+    {searchable && <div style={{ display: 'flex', gap: 6, margin: '6px 0 8px' }}>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="輸入背號或姓名找選手" inputMode="search" enterKeyHint="search" style={{ flex: 1, minHeight: 44, borderRadius: 10, border: '2px solid #bbb', padding: '0 12px', fontSize: 17, boxSizing: 'border-box' }} />
       {q && <button style={big(false, '#999')} onClick={() => setQ('')}>清除</button>}</div>}
     {block && block.mode !== 'teamfinal' && <div style={{ overflowX: 'auto' }}><table style={{ borderCollapse: 'collapse', width: '100%' }}>
@@ -193,6 +202,8 @@ export default function CompJudgePage() {
         {block.routes.filter((r) => r.index + 1 >= block.fromRoute && r.index + 1 <= block.toRoute).map((r) => <td key={r.index} style={{ textAlign: 'center', padding: 4 }}>
           {block.mode === 'ifsc'
             ? <IfscCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
+            : block.mode === 'rumble'
+            ? <RumbleCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
             : <button disabled={locked} onClick={() => openModal(a, r)} style={{ ...big(!!mark(a, r)), minWidth: 52 }}>{mark(a, r) || '·'}</button>}</td>)}</tr>)}</tbody></table>{!shownAthletes.length && <p style={{ color: '#A32D2D' }}>找不到符合「{q}」的選手</p>}</div>}
 
     {ath && loc && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 50 }} onClick={() => { if (!busy) { setAth(null); setSendState(null); } }}>
@@ -226,7 +237,6 @@ export default function CompJudgePage() {
               <button disabled={busy || loc.completed} style={{ ...big(true, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed ? .4 : 1 }} onClick={() => setLoc({ ...loc, fails: loc.fails + 1 })}>{label}</button>
               <button disabled={busy || loc.completed} style={{ ...big(true, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed ? .4 : 1 }} onClick={() => setLoc({ ...loc, completed: true })}>TOP</button></div>
             <div style={{ margin: '10px 0', fontSize: 16 }}>這次登記：{loc.completed ? <b>TOP，第 {loc.fails + 1} 次拿到</b> : <b>失敗 {loc.fails} 次（沒拿到 TOP）</b>}</div>
-            {changed && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginBottom: 8 }} onClick={() => setLoc(loc.completed ? { ...loc, completed: false } : { ...loc, fails: Math.max(0, loc.fails - 1) })}>復原上一步</button>}
             <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ fails: loc.fails, completed: loc.completed })}>送出</button></>;
         })()}
         {block.mode === 'spider' && (() => {
