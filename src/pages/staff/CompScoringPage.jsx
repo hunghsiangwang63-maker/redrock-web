@@ -22,6 +22,7 @@ function Tabs({ tab, setTab, list }) {
 
 // ── 設定與組別 ──
 function SettingsTab({ id, comp, reload, say }) {
+  const isSuper = (() => { try { return JSON.parse(localStorage.getItem('staff') || '{}').role === 'super_admin'; } catch { return false; } })();
   const [name, setName] = useState(comp.meta?.name || ''); const [date, setDate] = useState(comp.meta?.date || '');
   const [cats, setCats] = useState(() => JSON.parse(JSON.stringify(comp.categories)));
   useEffect(() => { setCats(JSON.parse(JSON.stringify(comp.categories))); }, [comp.categories]);
@@ -89,6 +90,14 @@ function SettingsTab({ id, comp, reload, say }) {
     <div style={{ display: 'flex', gap: 8 }}>
       <button style={btn('#F0E4E4', '#555')} onClick={() => setCats((cs) => [...cs, { name: `新組別${cs.length + 1}`, rounds: { Q: { enabled: true, mode: 'ifsc', routes: Array.from({ length: 4 }, () => ({})) } } }])}>＋ 新增組別</button>
       <button style={btn()} onClick={() => run(() => A.saveCompCategories(id, cats), '組別設定已儲存')}>儲存組別與輪次設定</button>
+    </div>
+    <div style={{ ...card, marginTop: 14 }}>
+      <b>賽事管理</b>
+      <div style={{ fontSize: 12, color: '#888', margin: '4px 0 8px' }}>複製：只帶組別、輪次設定、賽程時間、現場流程表與雙人隊賽制參數；不帶選手、裁判席位、成績與相簿，新賽事為「尚未開始」且不列在首頁。</div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button style={btn('#555')} onClick={async () => { const nm = window.prompt('新賽事名稱（空白＝原名稱加「（複本）」）', `${name}（複本）`); if (nm === null) return; const dt = window.prompt('新賽事日期（YYYY-MM-DD，可留空）', ''); if (dt === null) return; try { const r = await A.duplicateComp(id, nm, dt); say('已複製，前往新賽事'); window.location.href = `/staff/comp-scoring?comp=${r.data.id}`; } catch (e) { say(err(e), true); } }}>複製此賽事</button>
+        {isSuper && <button style={btn('#A32D2D')} onClick={async () => { const nm = window.prompt(`⚠️ 刪除後無法復原（選手、成績、裁判席位、稽核紀錄全部刪除）。\n請輸入完整賽事名稱「${comp.meta?.name || ''}」確認刪除：`); if (nm === null) return; try { await A.deleteComp(id, nm); say('賽事已刪除'); window.location.href = '/staff/comp-scoring'; } catch (e) { say(err(e), true); } }}>刪除此賽事</button>}
+      </div>
     </div>
   </>;
 }
@@ -196,7 +205,7 @@ function ResultsTab({ id, comp, athletes, results, reload, say }) {
       {rounds.map((r) => <button key={r} style={btn(sel.round === r ? '#C0392B' : '#F0E4E4', sel.round === r ? '#fff' : '#555')} onClick={() => { setSel({ ...sel, round: r }); setPv(null); }}>{RN[r]}{cat.rounds[r].finished ? ' ✔' : ''}</button>)}
     </div>
     <div style={card}>
-      <b>排名</b>{rc?.finished && <span style={{ marginLeft: 8, color: '#2D7D46' }}>已結束</span>}
+      <b>排名</b>{rc?.finished && <span style={{ marginLeft: 8, color: '#2D7D46' }}>已結束</span>}{rc?.finished && comp.status !== 'ended' && <button style={{ ...btn('#854F0B'), height: 28, marginLeft: 10, fontSize: 12 }} onClick={() => { if (window.confirm('重新開啟這一輪？\n已晉級到下一輪的名單不會自動改動；重新開啟後可修改成績，再重新結束，或用「重新計算排名」更新下一輪名單。')) run(() => A.reopenRound(id, cat.id, sel.round), '已重新開啟此輪次'); }}>重新開啟此輪次</button>}
       <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', minWidth: 300, fontSize: 13, marginTop: 8, borderCollapse: 'collapse' }}>
         <thead><tr style={{ textAlign: 'left', color: '#888', whiteSpace: 'nowrap' }}><th style={{ paddingRight: 8 }}>名次</th><th style={{ paddingRight: 8 }}>背號</th><th style={{ paddingRight: 8 }}>姓名</th><th style={{ paddingRight: 8 }}>分數</th><th style={{ paddingRight: 8 }}>嘗試</th><th>晉級</th></tr></thead>
         <tbody>{rows.map((d) => <tr key={d.id} style={{ borderTop: '0.5px solid #F0E4E4', height: 30 }}><td>{d.honorary ? '榮' : d.score > 0 ? d.rank : '—'}</td><td>{d.bib}</td><td>{d.name}</td><td>{d.score}</td><td>{d.attempts}</td><td>{d.adv ? '✔' : ''}</td></tr>)}</tbody>

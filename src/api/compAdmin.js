@@ -31,3 +31,6 @@ export const addTeamEvent = (id, body) => client.post(`${B(id)}/team-events`, bo
 export const voidTeamEvent = (id, eid, reason) => client.post(`${B(id)}/team-events/${eid}/void`, { reason });
 export const previewRecalc = (id) => client.post(`${B(id)}/recalc-preview`);
 export const recalcRanks = (id) => client.post(`${B(id)}/recalc`);
+export const deleteComp = (id, confirmName) => client.delete(B(id), { data: { confirmName } });
+export const duplicateComp = (id, name, date) => client.post(`${B(id)}/duplicate`, { name, date });
+export const reopenRound = (id, cat, round) => client.post(`${B(id)}/categories/${cat}/rounds/${round}/reopen`);
