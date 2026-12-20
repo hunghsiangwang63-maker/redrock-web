@@ -124,7 +124,7 @@ function AthletesTab({ id, comp, athletes, reload, say }) {
               <b style={{ fontSize: 15, wordBreak: 'break-all', color: '#1a1a1a' }}>{a.name}</b>
               {a.honorary && <span style={{ color: '#854F0B', fontSize: 12 }}>（榮譽）</span>}
             </div>
-            <div style={{ fontSize: 12, color: '#666', marginTop: 3, wordBreak: 'break-all' }}>{catName(a.categoryId)}{a.team ? ` · ${a.team}` : ''}</div>
+            <div style={{ fontSize: 12, color: '#666', marginTop: 3, wordBreak: 'break-all' }}>{a.teamName ? <b style={{ color: '#185FA5' }}>{a.teamName}　</b> : null}{catName(a.categoryId)}{a.team ? ` · ${a.team}` : ''}</div>
             <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{Object.entries(a.participation || {}).map(([r, v]) => `${RN[r]} 第 ${v.order} 位`).join('、') || '尚未排入任何輪次'}</div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
