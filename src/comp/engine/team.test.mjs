@@ -22,6 +22,13 @@ test('初賽：20 人完攀每人 50、5 人完攀每人 200、完攀才算嘗�
   assert.equal(m.get('a19').attempts, 2);     // 完攀那條：失敗 1 + 1；沒完攀的 7 次不計
 });
 
+test('初賽：路線總分可各自設定（陣列）', () => {
+  const ath = ['x', 'y'].map((id) => ({ id, gender: '男' }));
+  const done = { x: { fails: 0, completed: true }, y: { fails: 0, completed: true } };
+  const m = prelimIndividuals({ athletes: ath, routes: [done, done], routePoints: [1000, 500] });
+  assert.equal(m.get('x').score, 750);
+});
+
 test('初賽：路線先四捨五入再加總（1000/3 → 333）', () => {
   const ath = ['x', 'y', 'z'].map((id) => ({ id, gender: '男' }));
   const r = { x: { fails: 0, completed: true }, y: { fails: 0, completed: true }, z: { fails: 0, completed: true } };

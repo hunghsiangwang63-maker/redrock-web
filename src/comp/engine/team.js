@@ -39,15 +39,16 @@ function rankRows(rows, tieKey) {
 }
 
 /**
- * 初賽個人分。athletes: [{id, gender}]；routes: [{ [athleteId]: { fails, completed } }]（每條路線一份）。
+ * 初賽個人分。routePoints 可為數字（每條相同）或陣列（每條路線各自的總分）。athletes: [{id, gender}]；routes: [{ [athleteId]: { fails, completed } }]（每條路線一份）。
  * 回傳 Map id → { raw(未加成), score(加成後), attempts, noGender }
  */
 export function prelimIndividuals({ athletes, routes, routePoints = TEAM_DEFAULTS.prelim.routePoints, femaleBonus = TEAM_DEFAULTS.prelim.femaleBonus }) {
   const out = new Map(athletes.map((a) => [a.id, { raw: 0, score: 0, attempts: 0, noGender: !a.gender }]));
-  routes.forEach((route) => {
+  routes.forEach((route, ri) => {
     const done = Object.keys(route || {}).filter((id) => route[id] && route[id].completed && out.has(id));
     if (!done.length) return;
-    const pts = Math.round(routePoints / done.length);
+    const total = Array.isArray(routePoints) ? (routePoints[ri] != null ? routePoints[ri] : TEAM_DEFAULTS.prelim.routePoints) : routePoints;
+    const pts = Math.round(total / done.length);
     done.forEach((id) => { const o = out.get(id); o.raw += pts; o.attempts += (route[id].fails || 0) + 1; });
   });
   athletes.forEach((a) => { const o = out.get(a.id); o.score = isFemale(a.gender) ? r1(o.raw * femaleBonus) : o.raw; });
