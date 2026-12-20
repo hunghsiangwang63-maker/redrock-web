@@ -101,6 +101,7 @@ export default function CompJudgePage() {
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); window.addEventListener('online', on); window.addEventListener('offline', off); return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); }; }, []);
   const [offset, setOffset] = useState(0); // 裝置時鐘與伺服器的差（毫秒），決賽事件排序用
   useEffect(() => { if (!token) return; const t0 = Date.now(); publicClient.get(`/comp-judge/${compId}/time`).then((r) => { const t1 = Date.now(); setOffset(r.data.now - Math.round((t0 + t1) / 2)); }).catch(() => {}); }, [compId, token]);
+  const [q, setQ] = useState('');
   const [bi, setBi] = useState(0); const [route, setRoute] = useState(null); const [ath, setAth] = useState(null); const [loc, setLoc] = useState(null); const [busy, setBusy] = useState(false);
   // 會員席位：已登入會員帳號時列出自己持有的席位（comp 獨立網域沒有會員登入狀態，導去會員端登入後會回到這一頁）
   const [mine, setMine] = useState(null);
@@ -145,7 +146,7 @@ export default function CompJudgePage() {
   const openModal = (a, r) => {
     const cur = block.results[r.index]?.[a.id];
     setAth(a); setRoute(r);
-    setLoc(block.mode === 'ifsc' ? initLocal(cur) : block.mode === 'rumble' ? { fails: cur?.fails || 0, completed: !!cur?.completed } : { attempts: Array.isArray(cur) ? cur : [] });
+    setLoc(block.mode === 'ifsc' ? initLocal(cur) : block.mode === 'rumble' ? { fails: cur?.fails || 0, completed: !!cur?.completed } : { attempts: Array.isArray(cur) ? cur : [], staged: [], pop: 0 });
   };
   // 送出：網路不穩（沒有回應、逾時或伺服器 5xx）時自動重試；視窗不關閉、明確標示「尚未送出」，直到成功或裁判取消。
   // IFSC／Rumble 是整格覆寫（重送不會重複計），可自動重試；Spider 的「附加一次嘗試」不是冪等（回應遺失但伺服器已收到時重送會多記一次），
@@ -166,6 +167,11 @@ export default function CompJudgePage() {
       }
     }
   };
+  const qq = q.trim().toLowerCase();
+  const shownAthletes = block && block.mode !== 'teamfinal'
+    ? [...block.athletes].sort((x, y) => String(x.bib || 'zzz').localeCompare(String(y.bib || 'zzz'), undefined, { numeric: true }))
+        .filter((x) => !qq || String(x.bib || '').toLowerCase().includes(qq) || String(x.name || '').toLowerCase().includes(qq))
+    : [];
   const locked = !data.comp.scoringOpen || block?.finished || data.comp.status === 'ended';
   const mark = (a, r) => { const v = block.results[r.index]?.[a.id]; if (!v) return ''; if (block.mode === 'ifsc') return v.top ? 'T' : v.zone ? 'Z' : v.tried || v.fails ? '×' : ''; if (block.mode === 'rumble') return v.completed ? '✔' : v.fails ? '×' : ''; return Array.isArray(v) ? Math.max(0, ...v) : ''; };
 
@@ -177,14 +183,17 @@ export default function CompJudgePage() {
     {!data.blocks.length && <p>此席位尚未被指派路線，請洽工作人員。</p>}
     <div style={{ display: 'flex', gap: 6, margin: '10px 0', flexWrap: 'wrap' }}>{data.blocks.map((b, i) => <button key={i} style={big(i === bi)} onClick={() => setBi(i)}>{b.categoryName} {RN[b.round]}</button>)}</div>
     {block && block.mode === 'teamfinal' && <TeamFinalBlock block={block} compId={compId} token={token} load={load} locked={locked} offset={offset} setErr={setErr} />}
+    {block && block.mode !== 'teamfinal' && <div style={{ display: 'flex', gap: 6, margin: '6px 0 8px' }}>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="輸入背號或姓名找選手" inputMode="search" enterKeyHint="search" style={{ flex: 1, minHeight: 44, borderRadius: 10, border: '2px solid #bbb', padding: '0 12px', fontSize: 17, boxSizing: 'border-box' }} />
+      {q && <button style={big(false, '#999')} onClick={() => setQ('')}>清除</button>}</div>}
     {block && block.mode !== 'teamfinal' && <div style={{ overflowX: 'auto' }}><table style={{ borderCollapse: 'collapse', width: '100%' }}>
       <thead><tr><th style={{ textAlign: 'left', padding: 6 }}>選手</th>{block.routes.filter((r) => r.index + 1 >= block.fromRoute && r.index + 1 <= block.toRoute).map((r) => <th key={r.index} style={{ padding: 6 }}>{r.name}</th>)}</tr></thead>
-      <tbody>{block.athletes.map((a) => <tr key={a.id} style={{ borderTop: '1px solid #eee' }}>
+      <tbody>{shownAthletes.map((a) => <tr key={a.id} style={{ borderTop: '1px solid #eee' }}>
         <td style={{ padding: 6 }}><b>{a.bib}</b> {a.name}</td>
         {block.routes.filter((r) => r.index + 1 >= block.fromRoute && r.index + 1 <= block.toRoute).map((r) => <td key={r.index} style={{ textAlign: 'center', padding: 4 }}>
           {block.mode === 'ifsc'
             ? <IfscCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
-            : <button disabled={locked} onClick={() => openModal(a, r)} style={{ ...big(!!mark(a, r)), minWidth: 52 }}>{mark(a, r) || '·'}</button>}</td>)}</tr>)}</tbody></table></div>}
+            : <button disabled={locked} onClick={() => openModal(a, r)} style={{ ...big(!!mark(a, r)), minWidth: 52 }}>{mark(a, r) || '·'}</button>}</td>)}</tr>)}</tbody></table>{!shownAthletes.length && <p style={{ color: '#A32D2D' }}>找不到符合「{q}」的選手</p>}</div>}
 
     {ath && loc && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 50 }} onClick={() => { if (!busy) { setAth(null); setSendState(null); } }}>
       <div style={{ background: '#fff', color: '#1a1a1a', width: '100%', maxWidth: 560, borderRadius: '18px 18px 0 0', padding: 18, boxSizing: 'border-box' }} onClick={(e) => e.stopPropagation()}>
@@ -208,14 +217,32 @@ export default function CompJudgePage() {
             <button disabled={busy || loc.completed} style={{ ...big(true, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20 }} onClick={() => send({ fails: loc.fails + 1, completed: false })}>嘗試 +1</button>
             <button disabled={busy || loc.completed} style={{ ...big(true, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20 }} onClick={() => send({ fails: loc.fails, completed: true })}>完攀</button></div>
           {(loc.fails > 0 || loc.completed) && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginTop: 10 }} onClick={() => send({ fails: loc.completed ? loc.fails : Math.max(0, loc.fails - 1), completed: false })}>{loc.completed ? '撤銷完攀' : '撤銷一次嘗試'}</button>}</>}
-        {block.mode === 'rumble' && !data.comp.teamMode && <>
-          <div style={{ margin: '12px 0' }}><button style={big(loc.completed, '#2D7D46')} onClick={() => setLoc({ ...loc, completed: !loc.completed })}>完攀 Top</button></div>
-          <Counter label="失敗次數" value={loc.fails} onMinus={() => setLoc({ ...loc, fails: Math.max(0, loc.fails - 1) })} onPlus={() => setLoc({ ...loc, fails: loc.fails + 1 })} />
-          <button disabled={busy} style={{ ...big(true), width: '100%', marginTop: 10 }} onClick={() => send({ fails: loc.fails, completed: loc.completed })}>送出</button></>}
-        {block.mode === 'spider' && <>
-          <div style={{ margin: '8px 0', color: '#666' }}>已登記：{loc.attempts.length ? loc.attempts.join('、') : '尚無'}</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>{[0, ...(route.tiers || (route.points != null ? [route.points] : []))].map((v, i) => <button key={i} disabled={busy} style={big(false, '#2D7D46')} onClick={() => send({ append: v })}>{v}</button>)}</div>
-          <button disabled={busy || !loc.attempts.length} style={big(false, '#A32D2D')} onClick={() => send({ undoLast: true })}>復原上一次</button></>}
+        {block.mode === 'rumble' && !data.comp.teamMode && (() => {
+          const saved = block.results[route.index]?.[ath.id]; const sFails = saved?.fails || 0, sDone = !!saved?.completed;
+          const changed = loc.fails !== sFails || loc.completed !== sDone; const label = data.comp.attemptLabel || '本次嘗試';
+          return <>
+            <div style={{ margin: '8px 0', color: '#666' }}>已登記：失敗 {sFails} 次{sDone ? `，TOP（第 ${sFails + 1} 次）` : ''}</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button disabled={busy || loc.completed} style={{ ...big(true, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed ? .4 : 1 }} onClick={() => setLoc({ ...loc, fails: loc.fails + 1 })}>{label}</button>
+              <button disabled={busy || loc.completed} style={{ ...big(true, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed ? .4 : 1 }} onClick={() => setLoc({ ...loc, completed: true })}>TOP</button></div>
+            <div style={{ margin: '10px 0', fontSize: 16 }}>這次登記：{loc.completed ? <b>TOP，第 {loc.fails + 1} 次拿到</b> : <b>失敗 {loc.fails} 次（沒拿到 TOP）</b>}</div>
+            {changed && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginBottom: 8 }} onClick={() => setLoc(loc.completed ? { ...loc, completed: false } : { ...loc, fails: Math.max(0, loc.fails - 1) })}>復原上一步</button>}
+            <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ fails: loc.fails, completed: loc.completed })}>送出</button></>;
+        })()}
+        {block.mode === 'spider' && (() => {
+          const tiers = route.tiers || (route.points != null ? [route.points] : []); const label = data.comp.attemptLabel || '本次嘗試';
+          const kept = loc.attempts.length - loc.pop; const all = [...loc.attempts.slice(0, kept), ...loc.staged]; const changed = loc.pop > 0 || loc.staged.length > 0;
+          const add = (v) => setLoc({ ...loc, staged: [...loc.staged, v] });
+          const undo = () => (loc.staged.length ? setLoc({ ...loc, staged: loc.staged.slice(0, -1) }) : setLoc({ ...loc, pop: Math.min(loc.attempts.length, loc.pop + 1) }));
+          return <>
+            <div style={{ margin: '8px 0', color: '#666' }}>已登記：{loc.attempts.length ? loc.attempts.join('、') : '尚無'}</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
+              <button disabled={busy} style={{ ...big(true, '#854F0B'), flex: '1 1 100%', minHeight: 64, fontSize: 18 }} onClick={() => add(0)}>{label}（沒得分，第 {all.length + 1} 次）</button>
+              {tiers.map((v, i) => <button key={i} disabled={busy} style={{ ...big(true, '#2D7D46'), flex: '1 1 40%', minHeight: 64, fontSize: 20 }} onClick={() => add(v)}>{v} 分</button>)}</div>
+            <div style={{ margin: '8px 0', fontSize: 16 }}>送出後：{all.length ? all.join('、') : '尚無'}{all.length ? `（共 ${all.length} 次）` : ''}</div>
+            {changed && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginBottom: 8 }} onClick={undo}>復原上一步</button>}
+            <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ pop: loc.pop, appendMany: loc.staged })}>送出</button></>;
+        })()}
         <button style={{ ...big(false, '#999'), width: '100%', marginTop: 10 }} onClick={() => { setAth(null); setSendState(null); setBusy(false); }}>取消</button>
       </div></div>}
   </div>;
