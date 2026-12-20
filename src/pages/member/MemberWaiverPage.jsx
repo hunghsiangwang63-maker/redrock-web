@@ -4,6 +4,7 @@ import { useMember } from '../../store/memberStore.jsx';
 import { memberClient } from '../../api/client';
 import { getMyWaiver, signEntryDocs } from '../../api/memberAuth';
 import { getFallTestSettings, getFallTestSignature, getFallTestVideoWaived } from '../../api/fallTests';
+import InsuranceSigNote from '../../components/InsuranceSigNote';
 import SignaturePad from '../../components/SignaturePad';
 import CheckTick from '../../components/CheckTick';
 import { detectInAppBrowser } from '../../utils/inAppBrowser';
@@ -478,6 +479,7 @@ export default function MemberWaiverPage() {
             {forChildId ? t('✍️ 法定代理人簽名') : t('✍️ 本人簽名')}
           </div>
           <SignaturePad ref={sigRef} height={160} />
+          <InsuranceSigNote kind="member" />
           <button onClick={() => sigRef.current?.clear()} style={{ marginTop: 8, fontSize: 12, color: '#8B1A1A', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{t('清除重簽')}</button>
         </div>
       </div>
