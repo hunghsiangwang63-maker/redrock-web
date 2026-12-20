@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { publicClient } from '../../api/client';
 import { fromNew } from '../../comp/migrate/fromNew';
 import { computeBoard, cfg } from '../../comp/engine';
-import { SCOPED_CSS, RN, renderLive, renderRanking, renderAthletes, renderSchedule, renderTeams, detailHtml, schedHasData, modeBadgeHtml, enabledR, escHtml } from './legacyViewer';
+import { SCOPED_CSS, RN, renderLive, renderRanking, renderAthletes, renderAthleteTeams, renderSchedule, renderTeams, detailHtml, schedHasData, modeBadgeHtml, enabledR, escHtml } from './legacyViewer';
 
 const BASE = import.meta.env.VITE_BUILD_TARGET === 'comp' ? '' : '/comp'; // comp.redrocktaiwan.com（獨立站台）網址沒有 /comp 前綴
 // 新版計分：觀眾端（免登入、唯讀），外觀與操作完全照舊計分系統：比賽清單／選手／成績表／排名／賽程五個分頁，即時更新。
@@ -137,7 +137,16 @@ export default function CompViewerPage() {
     <Banner name={comp.meta.name} judgeHref={`${BASE}/judge/${compId}`} ended={ended} ok={!err} />
     {err && <div style={{ textAlign: 'center', color: 'var(--amber)', fontSize: 12, padding: '6px 0' }}>{err}</div>}
 
-    {page === 'athletes' && <div className="page"><div className="page-header"><div className="page-title">選手管理</div></div>
+    {page === 'athletes' && isTeam && board && <div className="page"><div className="page-header"><div className="page-title">選手管理</div></div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+        <button className="btn btn-sm" style={{ flex: 1, ...onBtn(ath.sort === 'order') }} onClick={() => setAth({ ...ath, sort: 'order' })}>依出場序</button>
+        <button className="btn btn-sm" style={{ flex: 1, ...onBtn(ath.sort === 'bib') }} onClick={() => setAth({ ...ath, sort: 'bib' })}>依背號</button></div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+        <button className="btn btn-sm" style={onBtn(ath.round === '')} onClick={() => setAth({ ...ath, round: '' })}>全部輪次</button>
+        <button className="btn btn-sm" style={onBtn(ath.round === 'Q')} onClick={() => setAth({ ...ath, round: 'Q' })}>資格賽</button>
+        {board.lineup.length > 0 && <button className="btn btn-sm" style={onBtn(ath.round === 'F')} onClick={() => setAth({ ...ath, round: 'F' })}>決賽</button>}</div>
+      <div dangerouslySetInnerHTML={{ __html: renderAthleteTeams(board, data.athletes, ath) }} /></div>}
+    {page === 'athletes' && !(isTeam && board) && <div className="page"><div className="page-header"><div className="page-title">選手管理</div></div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <button className="btn btn-sm" style={{ flex: 1, ...onBtn(ath.sort === 'order') }} onClick={() => setAth({ ...ath, sort: 'order' })}>依出場序</button>
         <button className="btn btn-sm" style={{ flex: 1, ...onBtn(ath.sort === 'bib') }} onClick={() => setAth({ ...ath, sort: 'bib' })}>依背號</button></div>

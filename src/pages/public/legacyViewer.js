@@ -349,3 +349,29 @@ export function renderTeams(board, events, routeNames, col, which = '', prelimCe
     (board.prelim.map((r) => teamCard(r.rank, r.name, r.members, f1(r.score), '嘗試' + r.attempts + '次', prelimCells ? r.members.map((m) => '<div style="margin-top:8px;"><div style="font-size:10px;color:var(--muted);margin-bottom:3px;">' + (m.bib ? '#' + escHtml(m.bib) + ' ' : '') + escHtml(m.name) + '</div>' + prelimCells(m.id) + '</div>').join('') : '', false)).join('') || '<div class="empty"><div class="ei">📊</div>尚無隊伍</div>') + '</div>';
   return html;
 }
+
+/** 選手頁（雙人隊賽事）：以隊伍為單位，隊伍名稱在前、隊員在下；標示資格賽／決賽（決賽顯示出場序） */
+export function renderAthleteTeams(board, athletes, { sort, round }) {
+  const byId = new Map(athletes.map((a) => [a.id, a]));
+  const lineup = new Map((board.lineup || []).map((l) => [l.teamId, l]));
+  const col = '#4e8ef7';
+  let teams = board.prelim.map((r) => ({ id: r.teamId, name: r.name, members: r.members, final: lineup.get(r.teamId) || null, prelimRank: r.rank }));
+  if (round === 'F') teams = teams.filter((t) => t.final);
+  const minBib = (t) => t.members.map((m) => String(m.bib || 'zzz')).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))[0];
+  const minQ = (t) => Math.min(...t.members.map((m) => ((byId.get(m.id) || {}).participation || {}).Q?.order || 9999));
+  teams.sort((a, b) => {
+    if (sort === 'bib') return minBib(a).localeCompare(minBib(b), undefined, { numeric: true });
+    if (round !== 'Q' && (a.final || b.final)) { if (a.final && b.final) return a.final.order - b.final.order; return a.final ? -1 : 1; }
+    return minQ(a) - minQ(b);
+  });
+  let html = '<div style="font-size:11px;font-weight:700;color:var(--muted);margin:10px 0 6px;letter-spacing:.05em;">' + (round === 'F' ? '決賽' : round === 'Q' ? '資格賽' : '全部') + '（' + teams.length + ' 隊）</div>';
+  teams.forEach((t) => {
+    html += '<div class="ath-card" style="flex-direction:column;align-items:stretch;gap:8px;"><div style="display:flex;align-items:center;gap:8px;">' +
+      '<div style="font-size:15px;font-weight:800;flex:1;min-width:0;color:' + col + ';">' + escHtml(t.name) + '</div>' +
+      (t.final ? '<span class="adv-tag">決賽 出' + t.final.order + '</span>' : '') + '<span class="mode-badge mode-rumble">初賽第' + t.prelimRank + '名</span></div>' +
+      t.members.map((m) => '<div style="display:flex;align-items:center;gap:10px;"><div class="ath-avatar" style="background:' + col + '22;color:' + col + ';font-size:12px;"><span style="font-family:monospace;font-weight:800;">' + escHtml(m.bib || (m.name || '?')[0]) + '</span></div><div class="ath-info"><div class="ath-nm" style="font-size:14px;">' + escHtml(m.name) + '</div><div class="ath-meta">' + (m.gender ? escHtml(m.gender) : '') + '</div></div></div>').join('') + '</div>';
+  });
+  const un = board.unassigned || [];
+  if (un.length && round !== 'F') html += '<div style="font-size:11px;font-weight:700;color:var(--muted);margin:14px 0 6px;">尚未編隊（' + un.length + ' 人）</div>' + un.map((a) => '<div class="ath-card"><div class="ath-info"><div class="ath-nm" style="font-size:14px;">' + (a.bib ? '#' + escHtml(a.bib) + ' ' : '') + escHtml(a.name) + '</div></div></div>').join('');
+  return html || '<div class="empty"><div class="ei">🧗</div>尚無隊伍</div>';
+}
