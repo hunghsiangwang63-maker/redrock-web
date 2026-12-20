@@ -228,12 +228,12 @@ export default function StaffLayout() {
           {canLogoutOthers && (
             <button onClick={() => { setLogoutOthersPw(''); setLogoutOthersMsg({ text: '', ok: false }); setShowLogoutOthers(true); }}
               title="讓這個帳號在其他電腦與手機登出（這台維持登入）"
-              style={{ height:isMobile?36:30, padding:'0 10px', borderRadius:8, border:'0.5px solid #E8D5D5', background:'none', color:'#999', fontSize:isMobile?13:12, cursor:'pointer' }}>
-              登出其他裝置
+              style={{ height:isMobile?36:30, padding:'0 10px', borderRadius:8, border:'0.5px solid #E8D5D5', background:'none', color:'#999', fontSize:isMobile?13:12, cursor:'pointer', whiteSpace:'nowrap', flexShrink:0 }}>
+              {isMobile ? '登出其他' : '登出其他裝置'}
             </button>
           )}
           <button onClick={handleLogout}
-            style={{ height:isMobile?36:30, padding:'0 10px', borderRadius:8, border:'0.5px solid #E8D5D5', background:'none', color:'#999', fontSize:isMobile?13:12, cursor:'pointer' }}>
+            style={{ height:isMobile?36:30, padding:'0 10px', borderRadius:8, border:'0.5px solid #E8D5D5', background:'none', color:'#999', fontSize:isMobile?13:12, cursor:'pointer', whiteSpace:'nowrap', flexShrink:0 }}>
             登出
           </button>
         </div>

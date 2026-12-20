@@ -9,7 +9,7 @@ import { rankRound, enabledRounds } from '../../comp/engine';
 // 新版計分系統管理頁（員工端）。網址：/staff/comp-scoring?comp=<賽事id>。需要後端 COMP_DB_MODE=merged。
 const input = { height: 34, borderRadius: 8, border: '0.5px solid #E8D5D5', padding: '0 10px', fontSize: 13, background: '#FBF5F5', color: '#1a1a1a', outline: 'none' };
 const btn = (bg = '#C0392B', fg = '#fff') => ({ height: 34, borderRadius: 8, border: 'none', padding: '0 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', background: bg, color: fg });
-const card = { background: '#fff', border: '0.5px solid #E8D5D5', borderRadius: 12, padding: 14, marginBottom: 12 };
+const card = { background: '#fff', border: '0.5px solid #E8D5D5', borderRadius: 12, padding: 14, marginBottom: 12, color: '#1a1a1a' };
 const err = (e) => { const d = e?.response?.data; return d?.problems?.length ? d.problems.map((p) => p.message).join('；') : d?.message || e?.message || '操作失敗'; };
 const RN = { Q: '資格賽', S: '準決賽', F: '決賽' };
 const MODES = { ifsc: 'IFSC', spider: 'Spider', rumble: 'Rumble' };
@@ -90,7 +90,7 @@ function AthletesTab({ id, comp, athletes, reload, say }) {
         <button style={btn()} onClick={() => run(() => A.addCompAthlete(id, f), '已新增')}>新增</button>
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label style={{ ...btn('#F0E4E4', '#555'), display: 'inline-flex', alignItems: 'center' }}>📥 Excel 匯入（背號｜姓名｜組別｜輪次｜隊伍｜性別）
+        <label style={{ ...btn('#F0E4E4', '#555'), display: 'inline-flex', alignItems: 'center', height: 'auto', minHeight: 34, padding: '6px 14px', textAlign: 'left', lineHeight: 1.4, whiteSpace: 'normal', flex: '1 1 100%' }}>📥 Excel 匯入<span style={{ fontWeight: 400, fontSize: 12, marginLeft: 6 }}>（欄位：背號｜姓名｜組別｜輪次｜隊伍｜性別）</span>
           <input type="file" accept=".xlsx,.csv" style={{ display: 'none' }} onChange={(e) => { const file = e.target.files[0]; e.target.value = ''; if (file) run(() => A.importCompAthletes(id, file).then((r) => r.data), (d) => `匯入完成：更新 ${d.updated}、新增 ${d.added}、跳過 ${d.skipped}${d.errors?.length ? '（' + d.errors.slice(0, 3).join('；') + '）' : ''}`); }} />
         </label>
         <button style={btn('#F0E4E4', '#555')} onClick={() => run(() => A.reorderCompAthletes(id, 'bib'), '已依背號排出場序')}>依背號排出場序</button>
@@ -99,17 +99,22 @@ function AthletesTab({ id, comp, athletes, reload, say }) {
     </div>
     <div style={card}>
       <b>選手（{athletes.length}）</b>
-      <table style={{ width: '100%', fontSize: 13, marginTop: 8, borderCollapse: 'collapse' }}>
-        <thead><tr style={{ textAlign: 'left', color: '#888' }}><th>背號</th><th>姓名</th><th>組別</th><th>隊伍</th><th>參加輪次（出場序）</th><th /></tr></thead>
-        <tbody>{athletes.map((a) => (
-          <tr key={a.id} style={{ borderTop: '0.5px solid #F0E4E4' }}>
-            <td>{a.bib}</td><td>{a.name}{a.honorary && <span style={{ color: '#854F0B' }}>（榮譽）</span>}</td><td>{catName(a.categoryId)}</td><td>{a.team}</td>
-            <td>{Object.entries(a.participation || {}).map(([r, v]) => `${RN[r]} #${v.order}`).join('、')}</td>
-            <td style={{ whiteSpace: 'nowrap' }}>
-              <button style={btn('#F0E4E4', '#555')} onClick={() => { const bib = window.prompt('背號', a.bib || ''); if (bib !== null) run(() => A.updateCompAthlete(id, a.id, { bib }), '已更新'); }}>改背號</button>{' '}
-              <button style={btn('#FCEBEB', '#A32D2D')} onClick={() => { if (window.confirm(`確定移除「${a.name}」？成績也會一併刪除，無法復原。`)) run(() => A.removeCompAthlete(id, a.id), '已移除'); }}>移除</button>
-            </td></tr>))}</tbody>
-      </table>
+      <div style={{ marginTop: 8 }}>{athletes.map((a) => (
+        <div key={a.id} style={{ borderTop: '0.5px solid #F0E4E4', padding: '10px 0', display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12, color: '#888', minWidth: 34 }}>{a.bib ? `#${a.bib}` : '無背號'}</span>
+              <b style={{ fontSize: 15, wordBreak: 'break-all', color: '#1a1a1a' }}>{a.name}</b>
+              {a.honorary && <span style={{ color: '#854F0B', fontSize: 12 }}>（榮譽）</span>}
+            </div>
+            <div style={{ fontSize: 12, color: '#666', marginTop: 3, wordBreak: 'break-all' }}>{catName(a.categoryId)}{a.team ? ` · ${a.team}` : ''}</div>
+            <div style={{ fontSize: 12, color: '#888', marginTop: 2 }}>{Object.entries(a.participation || {}).map(([r, v]) => `${RN[r]} 第 ${v.order} 位`).join('、') || '尚未排入任何輪次'}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+            <button style={btn('#F0E4E4', '#555')} onClick={() => { const bib = window.prompt('背號', a.bib || ''); if (bib !== null) run(() => A.updateCompAthlete(id, a.id, { bib }), '已更新'); }}>改背號</button>
+            <button style={btn('#FCEBEB', '#A32D2D')} onClick={() => { if (window.confirm(`確定移除「${a.name}」？成績也會一併刪除，無法復原。`)) run(() => A.removeCompAthlete(id, a.id), '已移除'); }}>移除</button>
+          </div>
+        </div>))}</div>
     </div>
   </>;
 }
@@ -169,10 +174,10 @@ function ResultsTab({ id, comp, athletes, results, reload, say }) {
     </div>
     <div style={card}>
       <b>排名</b>{rc?.finished && <span style={{ marginLeft: 8, color: '#2D7D46' }}>已結束</span>}
-      <table style={{ width: '100%', fontSize: 13, marginTop: 8, borderCollapse: 'collapse' }}>
-        <thead><tr style={{ textAlign: 'left', color: '#888' }}><th>名次</th><th>背號</th><th>姓名</th><th>分數</th><th>嘗試</th><th>晉級</th></tr></thead>
-        <tbody>{rows.map((d) => <tr key={d.id} style={{ borderTop: '0.5px solid #F0E4E4' }}><td>{d.honorary ? '榮' : d.score > 0 ? d.rank : '—'}</td><td>{d.bib}</td><td>{d.name}</td><td>{d.score}</td><td>{d.attempts}</td><td>{d.adv ? '✔' : ''}</td></tr>)}</tbody>
-      </table>
+      <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', minWidth: 300, fontSize: 13, marginTop: 8, borderCollapse: 'collapse' }}>
+        <thead><tr style={{ textAlign: 'left', color: '#888', whiteSpace: 'nowrap' }}><th style={{ paddingRight: 8 }}>名次</th><th style={{ paddingRight: 8 }}>背號</th><th style={{ paddingRight: 8 }}>姓名</th><th style={{ paddingRight: 8 }}>分數</th><th style={{ paddingRight: 8 }}>嘗試</th><th>晉級</th></tr></thead>
+        <tbody>{rows.map((d) => <tr key={d.id} style={{ borderTop: '0.5px solid #F0E4E4', height: 30 }}><td>{d.honorary ? '榮' : d.score > 0 ? d.rank : '—'}</td><td>{d.bib}</td><td>{d.name}</td><td>{d.score}</td><td>{d.attempts}</td><td>{d.adv ? '✔' : ''}</td></tr>)}</tbody>
+      </table></div>
       {!rows.length && <div style={{ color: '#999', padding: 10 }}>此組別未啟用或沒有選手</div>}
     </div>
     {rc?.enabled && !rc.finished && <div style={card}>
