@@ -314,11 +314,11 @@ function TeamsTab({ id, comp, athletes, teams, teamEvents, reload, say }) {
   useEffect(() => { setMode({ ...tm }); }, [comp.teamMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (fn, ok) => { try { await fn(); say(ok); await reload(); } catch (e) { say(err(e), true); } };
   const byId = useMemo(() => new Map(athletes.map((a) => [a.id, a])), [athletes]);
-  const nm = (aid) => { const a = byId.get(aid); return a ? `${a.bib ? '#' + a.bib + ' ' : ''}${a.name}` : aid; };
+  const nm = (aid) => { const a = byId.get(aid); return a ? `${a.bib ? '#' + a.bib + ' ' : ''}${a.name}${a.regTeamName ? `（報名隊名：${a.regTeamName}）` : ''}` : aid; };
   const used = new Set(rows.flatMap((t) => t.members));
   const free = athletes.filter((a) => !used.has(a.id) && a.participation?.Q);
   const [pa, setPa] = useState(''); const [pb, setPb] = useState('');
-  const addTeam = () => { if (!pa || !pb || pa === pb) return say('請選兩位不同的選手', true); setRows((rs) => [...rs, { id: undefined, name: `${byId.get(pa)?.name}＋${byId.get(pb)?.name}`, members: [pa, pb] }]); setPa(''); setPb(''); };
+  const addTeam = () => { if (!pa || !pb || pa === pb) return say('請選兩位不同的選手', true); const ra = byId.get(pa)?.regTeamName, rb = byId.get(pb)?.regTeamName; setRows((rs) => [...rs, { id: undefined, name: (ra && ra === rb) ? ra : `${byId.get(pa)?.name}＋${byId.get(pb)?.name}`, members: [pa, pb] }]); setPa(''); setPb(''); };
   const finalRc = (() => { for (const c of comp.categories) for (const r of ['Q', 'S', 'F']) if (c.rounds?.[r]?.enabled && c.rounds[r].mode === 'teamfinal') return { c, r, rc: c.rounds[r] }; return null; })();
   const makeFinal = () => run(async () => {
     const cats = JSON.parse(JSON.stringify(comp.categories)); const c = cats[0];

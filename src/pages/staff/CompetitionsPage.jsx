@@ -992,6 +992,7 @@ export default function CompetitionsPage() {
                   <button type="button" onClick={()=>setForm(f=>({...f,customFields:f.customFields.filter((_,j)=>j!==i)}))} style={{ height:30, padding:'0 10px', borderRadius:6, border:'0.5px solid #E8B4B4', background:'#fff', color:'#A32D2D', fontSize:12, cursor:'pointer' }}>刪除</button>
                 </div>
               ))}
+              {!(form.customFields||[]).some(x=>x.key==='teamName') && <button type="button" onClick={()=>setForm(f=>({...f,customFields:[...(f.customFields||[]),{ key:'teamName', label:'隊名', placeholder:'例：快樂攀岩隊（雙人賽請兩人填同一個隊名）', required:true, type:'text' }]}))} style={{ height:30, padding:'0 12px', borderRadius:6, border:'0.5px solid #B5D4F4', background:'#E6F1FB', color:'#185FA5', fontSize:12, cursor:'pointer', marginRight:8 }}>＋ 加入「隊名」欄位（雙人賽用）</button>}
               <button type="button" onClick={()=>setForm(f=>({...f,customFields:[...(f.customFields||[]),{ key:`cf_${Date.now().toString(36)}`, label:'', placeholder:'', required:true, type:'text' }]}))} style={{ height:30, padding:'0 12px', borderRadius:6, border:'0.5px solid #E8D5D5', background:'#FBF5F5', color:'#8B1A1A', fontSize:12, cursor:'pointer' }}>＋ 新增欄位</button>
             </div>
           </div>
