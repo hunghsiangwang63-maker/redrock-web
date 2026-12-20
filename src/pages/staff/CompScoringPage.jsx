@@ -197,7 +197,7 @@ function ResultsTab({ id, comp, athletes, results, reload, say }) {
       </table></div>
       {!rows.length && <div style={{ color: '#999', padding: 10 }}>此組別未啟用或沒有選手</div>}
     </div>
-    {rc?.enabled && !rc.finished && <div style={card}>
+    {rc?.enabled && !rc.finished && !comp.teamMode?.enabled && <div style={card}>
       <b>結束此輪次{sel.round !== 'F' ? '並晉級' : ''}</b>
       <div style={{ margin: '8px 0' }}><button style={btn('#2D7D46')} onClick={preview}>預覽晉級名單</button></div>
       {pv && <>
