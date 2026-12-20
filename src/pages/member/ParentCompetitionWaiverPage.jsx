@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { memberClient } from '../../api/client';
+import InsuranceSigNote from '../../components/InsuranceSigNote';
 import SignaturePad from '../../components/SignaturePad';
 import { t } from '../../utils/memberI18n';
 
@@ -133,6 +134,7 @@ export default function ParentCompetitionWaiverPage() {
           </label>
           <div style={{ fontSize: 12, color: '#888', marginBottom: 8 }}>{t('法定代理人簽名：')}</div>
           <SignaturePad ref={sigRef} height={160} />
+          {info?.hasInsurance !== false && <InsuranceSigNote />}
           <button onClick={() => sigRef.current?.clear()} style={{ marginTop: 8, fontSize: 12, color: '#8B1A1A', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{t('清除重簽')}</button>
         </div>
       </div>

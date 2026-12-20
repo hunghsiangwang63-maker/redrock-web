@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { publicClient } from '../../api/client';
+import InsuranceSigNote from '../../components/InsuranceSigNote';
 import SignaturePad from '../../components/SignaturePad';
 import { t, tt, getMemberLang, toggleMemberLang, nextLangLabel } from '../../utils/memberI18n';
 import { DEFAULT_COMP_WAIVER } from '../../utils/competitionWaiverDefaults';
@@ -279,6 +280,7 @@ export default function PublicCompetitionRegisterPage() {
         <div style={card}>
           <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 10 }}>{t('本人簽名（風險聲明書）*')}</div>
           <SignaturePad ref={sigRef} height={180} />
+          {comp?.hasInsurance !== false && <InsuranceSigNote />}
         </div>
 
         {isMinor && (
@@ -292,6 +294,7 @@ export default function PublicCompetitionRegisterPage() {
             <label style={label}>{t('與選手的關係')} *</label>
             <input value={parentRelation} onChange={e => setParentRelation(e.target.value)} style={{ ...dinput, marginBottom: 12 }} placeholder={t('例：父、母')} />
             <SignaturePad ref={guardianSigRef} height={180} />
+            {comp?.hasInsurance !== false && <InsuranceSigNote />}
           </div>
         )}
 

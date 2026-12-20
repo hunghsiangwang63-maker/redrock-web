@@ -10,6 +10,7 @@ import { memberClient } from '../../api/client';
 import { getMemberCompetitions, getMemberRegistrations, registerForCompetition, getCompetition, getCompetitionQuote, cancelRegistration, updateCompetitionForm, reregisterCompetition } from '../../api/competitions';
 import PaymentFlow from '../../components/PaymentFlow';
 import { useOnlineFlowEnabled } from '../../utils/paymentMethods';
+import InsuranceSigNote from '../../components/InsuranceSigNote';
 import SignaturePad from '../../components/SignaturePad.jsx';
 import dayjs from 'dayjs';
 import { generateQrDataUrl } from '../../utils/generateQrDataUrl';
@@ -971,6 +972,7 @@ export default function MemberCompetitionsPage() {
                   <div style={{ border:'0.5px solid #E8D5D5', borderRadius:8, background:'#FBF5F5', overflow:'hidden' }}>
                     <SignaturePad ref={memberSigRef} height={200}/>
                   </div>
+                  {selectedComp?.hasInsurance !== false && <InsuranceSigNote />}
                   <div style={{ display:'flex', gap:8, marginTop:6 }}>
                     <button type="button" onClick={()=>{ memberSigRef.current?.clear(); setMemberSig(null); }}
                       style={{ height:28, padding:'0 12px', borderRadius:6, background:'#FBF5F5', color:'#666', border:'0.5px solid #E8D5D5', fontSize:12, cursor:'pointer' }}>{t('清除重簽')}</button>
@@ -990,6 +992,7 @@ export default function MemberCompetitionsPage() {
                     <div style={{ border:'0.5px solid #E8D5D5', borderRadius:8, background:'#FBF5F5', overflow:'hidden' }}>
                       <SignaturePad ref={guardianSigRef} height={200}/>
                     </div>
+                    {selectedComp?.hasInsurance !== false && <InsuranceSigNote />}
                     <div style={{ display:'flex', gap:8, marginTop:6 }}>
                       <button type="button" onClick={()=>{ guardianSigRef.current?.clear(); setGuardianSig(null); }}
                         style={{ height:28, padding:'0 12px', borderRadius:6, background:'#FBF5F5', color:'#666', border:'0.5px solid #E8D5D5', fontSize:12, cursor:'pointer' }}>{t('清除重簽')}</button>
@@ -1141,6 +1144,7 @@ export default function MemberCompetitionsPage() {
             </div>
             <div style={{ fontSize:12, color:'#666', marginBottom:6, textAlign:'left' }}>{t('本人作為法定代理人，已閱讀並同意上述內容，同意子女參加此項賽事。法定代理人簽名：')}</div>
             <SignaturePad ref={guardianSigRef} height={180}/>
+            {competitions.find(c=>c.id===guardianSignTarget.competitionId)?.hasInsurance !== false && <InsuranceSigNote />}
             <div style={{ display:'flex', gap:8, marginTop:12 }}>
               <button onClick={()=>setGuardianSignTarget(null)}
                 style={{ flex:1, height:40, borderRadius:10, background:'#f5f5f5', border:'none', color:'#444', fontSize:14, cursor:'pointer' }}>{t('取消')}</button>
