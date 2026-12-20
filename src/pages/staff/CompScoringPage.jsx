@@ -27,6 +27,8 @@ function SettingsTab({ id, comp, reload, say }) {
   const run = async (fn, ok) => { try { await fn(); say(ok); await reload(); } catch (e) { say(err(e), true); } };
   const setRound = (ci, r, patch) => setCats((cs) => cs.map((c, i) => (i !== ci ? c : { ...c, rounds: { ...c.rounds, [r]: { ...(c.rounds[r] || {}), ...patch } } })));
   const setSched = (ci, r, patch) => setRound(ci, r, { schedule: { ...(cats[ci].rounds[r]?.schedule || {}), ...patch } });
+  const setRoute = (ci, r, i, patch) => setRound(ci, r, { routes: (cats[ci].rounds[r]?.routes || []).map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+  const setFinalRounds = (ci, r, fn) => setRound(ci, r, { finalRounds: fn(cats[ci].rounds[r]?.finalRounds || []) });
   const setRoutes = (ci, r, n) => setRound(ci, r, { routes: Array.from({ length: n }, (_, i) => (cats[ci].rounds[r]?.routes || [])[i] || {}) });
   return <>
     <div style={card}>
@@ -57,6 +59,21 @@ function SettingsTab({ id, comp, reload, say }) {
               路線 <input style={{ ...input, width: 60 }} type="number" min="2" max="20" value={rc.routes?.length || 0} disabled={rc.finished} onChange={(e) => setRoutes(ci, r, Math.max(0, +e.target.value))} />
               晉級人數 <input style={{ ...input, width: 60 }} type="number" min="0" value={rc.quota || 0} onChange={(e) => setRound(ci, r, { quota: +e.target.value })} />
               {rc.finished && <span style={{ color: '#2D7D46' }}>✔ 已結束</span>}
+              <details style={{ flexBasis: '100%', marginLeft: 90 }}><summary style={{ cursor: 'pointer', color: '#888', fontSize: 12 }}>路線名稱{rc.mode === 'rumble' || rc.mode === 'spider' ? '與各自總分' : ''}（空白＝預設 B1、B2…）</summary>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 0' }}>
+                  {(rc.routes || []).map((rt, i) => <span key={i} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                    <span style={{ color: '#999', width: 18, textAlign: 'right' }}>{i + 1}</span>
+                    <input style={{ ...input, width: 84 }} value={rt?.name || ''} placeholder={`B${i + 1}`} maxLength={12} onChange={(e) => setRoute(ci, r, i, { name: e.target.value })} />
+                    {(rc.mode === 'rumble' || rc.mode === 'spider') && <input style={{ ...input, width: 66 }} type="number" min="0" value={rt?.points ?? ''} placeholder={String(rc.defaultPoints ?? 1000)} title="這條路線的總分（空白＝輪次預設）" onChange={(e) => setRoute(ci, r, i, { points: e.target.value === '' ? undefined : +e.target.value })} />}
+                  </span>)}
+                </div></details>
+              {rc.mode === 'teamfinal' && <div style={{ flexBasis: '100%', marginLeft: 90, background: '#FBF5F5', borderRadius: 8, padding: 8 }}>
+                <div style={{ fontSize: 12, color: '#888', marginBottom: 6 }}>決賽回合：每個回合勾選該回合開放的路線（路線不可重複出現在兩個回合）</div>
+                {(rc.finalRounds || []).map((fr, fi) => <div key={fi} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '3px 0' }}>
+                  <input style={{ ...input, width: 110 }} value={fr.name || ''} placeholder={`回合${fi + 1}`} onChange={(e) => setFinalRounds(ci, r, (l) => l.map((x, j) => (j === fi ? { ...x, name: e.target.value } : x)))} />
+                  {(rc.routes || []).map((rt, i) => <label key={i} style={{ fontSize: 12 }}><input type="checkbox" checked={(fr.routes || []).includes(i)} onChange={(e) => setFinalRounds(ci, r, (l) => l.map((x, j) => (j === fi ? { ...x, routes: e.target.checked ? [...(x.routes || []), i].sort((p, q) => p - q) : (x.routes || []).filter((v) => v !== i) } : x)))} /> {rt?.name || `B${i + 1}`}</label>)}
+                  <button style={btn('#F0E4E4', '#A32D2D')} onClick={() => setFinalRounds(ci, r, (l) => l.filter((_, j) => j !== fi))}>刪除</button></div>)}
+                <button style={btn('#F0E4E4', '#555')} onClick={() => setFinalRounds(ci, r, (l) => [...l, { id: `R${l.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, ''), 10) || 0), 0) + 1}`, name: `第${l.length + 1}回合`, routes: [] }])}>＋ 新增回合</button></div>}
               <details style={{ flexBasis: '100%', marginLeft: 90 }}><summary style={{ cursor: 'pointer', color: '#888', fontSize: 12 }}>賽程時間（觀眾「賽程」頁顯示）</summary>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: '6px 0' }}>
                   <input style={input} type="date" value={rc.schedule?.date || ''} onChange={(e) => setSched(ci, r, { date: e.target.value })} />
