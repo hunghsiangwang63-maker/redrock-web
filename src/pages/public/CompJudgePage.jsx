@@ -259,9 +259,9 @@ export default function CompJudgePage() {
           const entriesOf = (acts) => { const out = []; let open = false; for (const a of acts) { if (a.t) { out.push(0); open = true; } else if (open) { out[out.length - 1] = Math.max(out[out.length - 1], a.s); } else { out.push(a.s); } } return out; };
           const kept = loc.attempts.length - loc.pop; const staged = entriesOf(loc.staged); const all = [...loc.attempts.slice(0, kept), ...staged]; const changed = loc.pop > 0 || loc.staged.length > 0;
           const taps = loc.staged.filter((a) => a.t).length; const cnt = (v) => loc.staged.filter((a) => a.s === v).length;
-          // 同一次嘗試（最近一次「本次嘗試」之後）內，同一個分數只能按一次，再按無效
+          // 最近一次「本次嘗試」之後（沒按過「本次嘗試」則從頭算），同一個分數只能按一次，再按無效
           const add = (a) => {
-            if (a.s != null) { const lt = loc.staged.map((x) => !!x.t).lastIndexOf(true); if (lt >= 0 && loc.staged.slice(lt + 1).some((x) => x.s === a.s)) return; }
+            if (a.s != null) { const lt = loc.staged.map((x) => !!x.t).lastIndexOf(true); if (loc.staged.slice(lt + 1).some((x) => x.s === a.s)) return; }
             setLoc({ ...loc, staged: [...loc.staged, a] });
           };
           const undo = () => (loc.staged.length ? setLoc({ ...loc, staged: loc.staged.slice(0, -1) }) : setLoc({ ...loc, pop: Math.min(loc.attempts.length, loc.pop + 1) }));
