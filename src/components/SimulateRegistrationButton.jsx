@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import client from '../api/client';
 
 /*
@@ -12,8 +12,9 @@ const overlay = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIn
 const card = { background: '#fff', borderRadius: 14, padding: 22, width: '100%', maxWidth: 420, color: '#1a1a1a' };
 const inp = { width: '100%', height: 40, borderRadius: 8, border: '0.5px solid #E8D5D5', padding: '0 12px', fontSize: 14, background: '#FBF5F5', outline: 'none', boxSizing: 'border-box', color: '#1a1a1a' };
 
-export default function SimulateRegistrationButton({ type, targetId, label = '🧪 模擬報名', btnStyle }) {
+export default function SimulateRegistrationButton({ type, targetId, label = '🧪 模擬報名', btnStyle, hideButton = false, openSignal = 0 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (openSignal) setOpen(true); }, [openSignal]); // 由選單等外部觸發開啟（hideButton 時不顯示自己的按鈕）
   const [email, setEmail] = useState('');
   const [phase, setPhase] = useState('input'); // input | loading | done | error
   const [err, setErr] = useState('');
@@ -38,10 +39,10 @@ export default function SimulateRegistrationButton({ type, targetId, label = '�
 
   return (
     <>
-      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }}
+      {!hideButton && <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }}
         style={btnStyle || { height: 28, padding: '0 10px', borderRadius: 6, background: '#fff', border: '0.5px solid #C99', color: '#8B4513', fontSize: 11, cursor: 'pointer' }}>
         {label}
-      </button>
+      </button>}
 
       {open && (
         <div style={overlay} onClick={(e) => { e.stopPropagation(); if (phase !== 'loading') reset(); }}>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { getCompetitions, createCompetition, updateCompetition, getCompetitionRegistrations, returnCompetitionForm, rejectCompetitionForm, rejectCompetitionPayment } from '../../api/competitions';
 import client from '../../api/client';
 import { downloadFile } from '../../utils/downloadFile';
@@ -143,7 +143,42 @@ const emptyForm = () => ({
   paymentDeadlineDays: 3,  // 繳款期限：報名日 + N 天內須完成繳費（含臨櫃繳款），逾期自動剔除
 });
 
+// 卡片上的下拉選單鈕：點外面自動收起；items 每項 {label, onClick, danger, disabled} 或 {node, keepOpen}（自帶元件，例如模擬報名）
+function MenuButton({ label, items, align = 'left', btnStyle }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const panelRef = useRef(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => { // 選單超出螢幕左右邊緣時往內推，手機上不被切掉
+    if (!open || !panelRef.current) { setShift(0); return; }
+    setShift(0);
+    const r = panelRef.current.getBoundingClientRect(); const vw = window.innerWidth; let d = 0;
+    if (r.right > vw - 8) d = vw - 8 - r.right; else if (r.left < 8) d = 8 - r.left;
+    setShift(d);
+  }, [open]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', h); document.addEventListener('touchstart', h);
+    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('touchstart', h); };
+  }, [open]);
+  const row = { display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', fontSize: 13, background: 'none', border: 'none', borderRadius: 6, cursor: 'pointer', color: '#333', whiteSpace: 'nowrap' };
+  return (
+    <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
+      <button type="button" onClick={() => setOpen((o) => !o)} style={{ height: 30, padding: '0 12px', borderRadius: 6, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', ...btnStyle }}>{label} ▾</button>
+      {open && (
+        <div ref={panelRef} style={{ position: 'absolute', [align]: 0, top: 34, zIndex: 40, transform: `translateX(${shift}px)`, minWidth: 210, maxWidth: 'calc(100vw - 32px)', background: '#fff', border: '0.5px solid #E8D5D5', borderRadius: 10, boxShadow: '0 6px 20px rgba(0,0,0,.15)', padding: 4 }}>
+          {items.filter(Boolean).map((it, i) => it.node
+            ? <div key={i} onClick={it.keepOpen ? undefined : () => setOpen(false)} style={{ padding: '2px 4px' }}>{it.node}</div>
+            : <button key={i} type="button" disabled={it.disabled} onClick={() => { setOpen(false); it.onClick(); }} style={{ ...row, color: it.danger ? '#A32D2D' : '#333', opacity: it.disabled ? 0.5 : 1 }}>{it.label}</button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function CompetitionsPage() {
+  const [simTarget, setSimTarget] = useState(null); const [simSignal, setSimSignal] = useState(0); // 模擬報名由「更多」選單觸發
   const { staff, operator } = useAuth();
   // 2026-08-08：後端 competitions.manage 早已開放 full_time 編輯，前端這裡漏更新（一直卡在只認管理員）
   // ⚠ 2026-08-27 更正：competitions.manage 其實「不在」COUNTER_PERMS（先前註解看錯清單）——
@@ -610,12 +645,13 @@ export default function CompetitionsPage() {
   };
 
   return (
-    <div style={{ padding:24, maxWidth:900, margin:'0 auto' }}>
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
-        <div style={{ fontSize:20, fontWeight:700, color:'#1a1a1a' }}>🏆 賽事管理</div>
-        {canManage && <div style={{ display:'flex', gap:8 }}>
+    <div style={{ padding:'20px 14px', maxWidth:900, margin:'0 auto' }}>
+      {simTarget && <SimulateRegistrationButton type="competition" targetId={simTarget} hideButton openSignal={simSignal} />}
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20, gap:10, flexWrap:'wrap' }}>
+        <div style={{ fontSize:20, fontWeight:700, color:'#1a1a1a', whiteSpace:'nowrap' }}>🏆 賽事管理</div>
+        {canManage && <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
           <button onClick={openScoringSystemGeneral} disabled={scoringOpeningGeneral}
-            style={{ height:36, padding:'0 16px', borderRadius:8, background:'#fff', color:'#185FA5', border:'0.5px solid #185FA5', fontSize:13, fontWeight:500, cursor:'pointer' }}>
+            style={{ height:36, padding:'0 16px', borderRadius:8, background:'#fff', color:'#185FA5', border:'0.5px solid #185FA5', fontSize:13, fontWeight:500, cursor:'pointer', whiteSpace:'nowrap' }}>
             {scoringOpeningGeneral ? '進入中…' : '🎯 進入賽事計分系統'}
           </button>
           {scoringLink && <a href={scoringLink} target="_blank" rel="noopener noreferrer"
@@ -623,10 +659,10 @@ export default function CompetitionsPage() {
             新分頁空白？點此開啟
           </a>}
           {canSponsor && <button onClick={openSponsors}
-            style={{ height:36, padding:'0 16px', borderRadius:8, background:'#fff', color:'#8B6914', border:'0.5px solid #C9A227', fontSize:13, fontWeight:500, cursor:'pointer' }}>
+            style={{ height:36, padding:'0 16px', borderRadius:8, background:'#fff', color:'#8B6914', border:'0.5px solid #C9A227', fontSize:13, fontWeight:500, cursor:'pointer', whiteSpace:'nowrap' }}>
             🤝 贊助商 Logo
           </button>}
-          <button onClick={openCreate} style={{ height:36, padding:'0 16px', borderRadius:8, background:'#8B1A1A', color:'#fff', border:'none', fontSize:13, fontWeight:500, cursor:'pointer' }}>+ 新增賽事</button>
+          <button onClick={openCreate} style={{ height:36, padding:'0 16px', borderRadius:8, background:'#8B1A1A', color:'#fff', border:'none', fontSize:13, fontWeight:500, cursor:'pointer', whiteSpace:'nowrap' }}>+ 新增賽事</button>
         </div>}
       </div>
 
@@ -727,7 +763,7 @@ export default function CompetitionsPage() {
               <div key={c.id} style={{ background:'#fff', borderRadius:12, border:'0.5px solid #E8D5D5', padding:16 }}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:8 }}>
                   <div>
-                    <div style={{ fontWeight:600, fontSize:15 }}>{c.name}{c.competitionType==='kids' && <span style={{ marginLeft:8, fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:10, background:'#E6F1FB', color:'#185FA5' }}>兒童賽</span>}{c.competitionType==='tiered' && <span style={{ marginLeft:8, fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:10, background:'#F3E8FB', color:'#6B2FA0' }}>身份收費賽</span>}</div>
+                    <div style={{ fontWeight:600, fontSize:15, color:'#1a1a1a' }}>{c.name}{c.competitionType==='kids' && <span style={{ marginLeft:8, fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:10, background:'#E6F1FB', color:'#185FA5' }}>兒童賽</span>}{c.competitionType==='tiered' && <span style={{ marginLeft:8, fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:10, background:'#F3E8FB', color:'#6B2FA0' }}>身份收費賽</span>}</div>
                     <div style={{ fontSize:12, color:'#999', marginTop:3, lineHeight:1.8 }}>
                       <div>🗓 比賽日：{c.eventDate}</div>
                       <div style={regEnded ? { color:'#A32D2D', fontWeight:700 } : undefined}>⏰ 報名截止：{c.registrationEnd}{regEnded ? '（已過期，會員端已自動擋新報名，仍開放中如需下架請手動改狀態）' : ''}</div>
@@ -740,7 +776,7 @@ export default function CompetitionsPage() {
                       ))}
                     </div>
                   </div>
-                  <Tag type={sl.type}>{sl.label}</Tag>
+                  <span style={{ whiteSpace:'nowrap', flexShrink:0, marginLeft:8 }}><Tag type={sl.type}>{sl.label}</Tag></span>
                 </div>
                 <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                   {canManage && <>
@@ -749,9 +785,10 @@ export default function CompetitionsPage() {
                     {c.status==='open'   && <button onClick={()=>handleStatusChange(c,'closed')} style={{ height:30, padding:'0 12px', borderRadius:6, background:'#FCEBEB', color:'#A32D2D', border:'0.5px solid #F5C4C4', fontSize:12, cursor:'pointer' }}>關閉報名</button>}
                     {c.status==='closed' && <button onClick={()=>handleStatusChange(c,'open')} style={{ height:30, padding:'0 12px', borderRadius:6, background:'#E6F4EB', color:'#2D7D46', border:'0.5px solid #B3DEC0', fontSize:12, cursor:'pointer' }}>重新開放</button>}
                     <button onClick={()=>openRegistrations(c)} style={{ height:30, padding:'0 12px', borderRadius:6, background:'#E6F1FB', color:'#185FA5', border:'0.5px solid #B5D4F4', fontSize:12, cursor:'pointer' }}>查看名單</button>
-                    {c.status==='open' && <button onClick={()=>copyCompLink(c)} style={{ height:30, padding:'0 12px', borderRadius:6, background:'#fff', color:'#2D7D46', border:'0.5px solid #2D7D46', fontSize:12, cursor:'pointer' }}>🔗 連結</button>}
-                    {c.status==='open' && <button onClick={()=>copyPublicCompLink(c)} title="免登入，非會員也能用此連結報名" style={{ height:30, padding:'0 12px', borderRadius:6, background:'#fff', color:'#185FA5', border:'0.5px solid #185FA5', fontSize:12, cursor:'pointer' }}>🔗 公開報名連結</button>}
-                    {c.status==='open' && <SimulateRegistrationButton type="competition" targetId={c.id} btnStyle={{ height:30, padding:'0 12px', borderRadius:6, background:'#fff', color:'#8B4513', border:'0.5px solid #C99', fontSize:12, cursor:'pointer' }} />}
+                    {c.status==='open' && <MenuButton label="🔗 複製連結" btnStyle={{ background:'#fff', color:'#2D7D46', border:'0.5px solid #2D7D46' }} items={[
+                      { label:'會員報名連結（需登入）', onClick:()=>copyCompLink(c) },
+                      { label:'公開報名連結（免登入，非會員也能用）', onClick:()=>copyPublicCompLink(c) },
+                    ]} />}
                     {c.scoringSystem==='competition_management_v2' && (
                       <button onClick={()=>startScoring(c)} disabled={syncingId===c.id}
                         title={c.scoringSyncEnabled ? '已對接，可重新推送目前名單' : '在計分系統建立此賽事並推送目前正取名單'}
@@ -762,22 +799,16 @@ export default function CompetitionsPage() {
                         {syncingId===c.id ? '對接中…' : c.scoringSyncEnabled ? '✅ 已對接·重新推送' : '🔗 開始與計分系統對接'}
                       </button>
                     )}
-                    {c.scoringSystem==='competition_management_v2' && c.scoringSyncEnabled && (
-                      <button onClick={()=>pullResults(c)} disabled={pullingId===c.id}
-                        title="賽事已結束、計分系統已回寫成績後，拉取最終名次寫進會員自己的「我的紀錄」"
-                        style={{ height:30, padding:'0 12px', borderRadius:6, background:'#fff', color:'#4e8ef7', border:'0.5px solid #4e8ef7', fontSize:12, cursor:'pointer' }}>
-                        {pullingId===c.id ? '拉取中…' : c.lastFinalResultsSyncedAt ? '✅ 已完成成績回寫' : '📥 拉取成績寫回會員紀錄'}
-                      </button>
-                    )}
-                    <button onClick={()=>openNotice(c)} title={c.lastNoticeSentAt ? '可再發送一次' : undefined}
-                      style={{ height:30, padding:'0 12px', borderRadius:6, background:'#FBF5F5', color:'#8B4513', border:'0.5px solid #D4B896', fontSize:12, cursor:'pointer' }}>
-                      {c.lastNoticeSentAt ? `📧 ${fmtDeadline(c.lastNoticeSentAt).split(' ')[0]} 已完成發送賽前通知` : '📧 賽前通知'}
-                    </button>
-                    <button onClick={()=>openReminderBroadcast(c)} title="在會員 App 首頁「課程活動提醒」加一則自訂卡片給全部正取報名者" style={{ height:30, padding:'0 12px', borderRadius:6, background:'#FBF5F5', color:'#8B1A1A', border:'0.5px solid #E8B4B4', fontSize:12, cursor:'pointer' }}>🔔 首頁提醒</button>
-                    <button onClick={()=>handleDownloadCSV(c)} style={{ height:30, padding:'0 12px', borderRadius:6, background:'#FBF5F5', color:'#185FA5', border:'0.5px solid #B5D4F4', fontSize:12, cursor:'pointer' }}>⬇ 下載名單</button>
-                    <button onClick={()=>handleDownloadInsuranceRoster(c,'xlsx')} title="簽到表暨保險名冊（含簽名截圖）" style={{ height:30, padding:'0 12px', borderRadius:6, background:'#FBF5F5', color:'#2D7D46', border:'0.5px solid #B5E4C4', fontSize:12, cursor:'pointer' }}>⬇ 保險名冊(xlsx)</button>
-                    <button onClick={()=>handleDownloadInsuranceRoster(c,'pdf')} title="簽到表暨保險名冊（含簽名截圖）" style={{ height:30, padding:'0 12px', borderRadius:6, background:'#FBF5F5', color:'#A32D2D', border:'0.5px solid #F0C4C4', fontSize:12, cursor:'pointer' }}>⬇ 保險名冊(PDF)</button>
-                    <button onClick={()=>setConfirmDeleteComp(c)} style={{ height:30, padding:'0 12px', borderRadius:6, background:'#FCEBEB', color:'#A32D2D', border:'0.5px solid #F5C4C4', fontSize:12, cursor:'pointer' }}>🗑 刪除</button>
+                    <MenuButton label="更多" align="right" btnStyle={{ background:'#FBF5F5', color:'#666', border:'0.5px solid #E8D5D5' }} items={[
+                      { label: c.lastNoticeSentAt ? `📧 賽前通知（${fmtDeadline(c.lastNoticeSentAt).split(' ')[0]} 已發送，可再發）` : '📧 賽前通知', onClick:()=>openNotice(c) },
+                      { label:'🔔 首頁提醒', onClick:()=>openReminderBroadcast(c) },
+                      { label:'⬇ 下載名單', onClick:()=>handleDownloadCSV(c) },
+                      { label:'⬇ 保險名冊（Excel）', onClick:()=>handleDownloadInsuranceRoster(c,'xlsx') },
+                      { label:'⬇ 保險名冊（PDF）', onClick:()=>handleDownloadInsuranceRoster(c,'pdf') },
+                      (c.scoringSystem==='competition_management_v2' && c.scoringSyncEnabled) ? { label: pullingId===c.id ? '回寫中…' : (c.lastFinalResultsSyncedAt ? '📥 重新回寫成績到會員紀錄（已回寫過）' : '📥 手動回寫成績到會員紀錄（算完最終名次會自動回寫）'), onClick:()=>pullResults(c), disabled: pullingId===c.id } : null,
+                      c.status==='open' ? { label:'🧪 模擬報名（測試用）', onClick:()=>{ setSimTarget(c.id); setSimSignal((n)=>n+1); } } : null,
+                      { label:'🗑 刪除', onClick:()=>setConfirmDeleteComp(c), danger:true },
+                    ]} />
                   </>}
                 </div>
               </div>
