@@ -93,12 +93,10 @@ function ifscCellHtml(name, p, col) {
     '<span style="font-size:9px;color:var(--muted);font-weight:700;min-width:14px;text-align:center;">' + escHtml(name) + '</span>' +
     '<div style="width:34px;height:34px;border-radius:6px;border:1.5px solid ' + border + ';background:' + bg + ';position:relative;overflow:hidden;">' +
     (hasTop
-      ? '<span style="position:absolute;top:2px;left:4px;font-size:14px;font-weight:800;color:#fff;line-height:1;">' + String(p.topAttempts) + '</span>' +
-        (p.zone ? '<span style="position:absolute;bottom:2px;right:4px;font-size:9px;font-weight:700;color:rgba(255,255,255,.85);line-height:1;">' + String(p.zoneAttempts) + '</span>' : '')
+      ? '<span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:15px;font-weight:800;color:#fff;line-height:1;">' + String(p.topAttempts) + '</span>'
       : hasZone
         ? '<div style="position:absolute;bottom:0;right:0;width:0;height:0;border-style:solid;border-width:0 0 20px 36px;border-color:transparent transparent ' + col + ' transparent;"></div>' +
-          '<span style="position:absolute;bottom:1px;right:3px;font-size:10px;font-weight:800;color:#fff;line-height:1;">' + att + '</span>' +
-          (p.fails > 0 ? '<span style="position:absolute;top:2px;left:3px;font-size:11px;font-weight:800;color:#B45309;line-height:1;background:#FFE8CC;border-radius:3px;padding:0 3px;">' + ((p.zoneAttempts || 1) + p.fails) + '</span>' : '')
+          '<span style="position:absolute;bottom:1px;right:3px;font-size:10px;font-weight:800;color:#fff;line-height:1;">' + att + '</span>'
         : (hasFail ? '<span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:14px;font-weight:800;color:#B45309;line-height:1;">' + p.fails + '</span>' : '')) +
     '</div></div>';
 }

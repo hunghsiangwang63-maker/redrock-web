@@ -200,7 +200,8 @@ export default function CompJudgePage() {
           {loc.zone && <Counter label="Zone 嘗試" value={loc.zoneAttempts} onMinus={() => setLoc(adjustAttempts(loc, 'zone', -1))} onPlus={() => setLoc(adjustAttempts(loc, 'zone', 1))} />}
           {loc.top && <Counter label="Top 嘗試" value={loc.topAttempts} onMinus={() => setLoc(adjustAttempts(loc, 'top', -1))} onPlus={() => setLoc(adjustAttempts(loc, 'top', 1))} />}
           <div style={{ margin: '8px 0', color: '#666' }}>本次得分：<b>{previewScore(loc).toFixed(1)}</b></div>
-          <button disabled={busy} style={{ ...big(true), width: '100%' }} onClick={() => send(toStored(loc))}>送出</button></>}
+          {!loc.top && !loc.zone && !loc.tried && <div style={{ background: '#FAEEDA', color: '#854F0B', padding: 8, borderRadius: 10, marginBottom: 8, fontSize: 14 }}>請先選擇 Zone、Top 或「已嘗試」才能送出</div>}
+          <button disabled={busy || (!loc.top && !loc.zone && !loc.tried)} style={{ ...big(true), width: '100%', opacity: (!loc.top && !loc.zone && !loc.tried) ? .4 : 1 }} onClick={() => send(toStored(loc))}>送出</button></>}
         {block.mode === 'rumble' && data.comp.teamMode && <>
           <div style={{ margin: '8px 0', color: '#666' }}>目前：失敗 {loc.fails} 次{loc.completed ? '，已完攀' : ''}</div>
           <div style={{ display: 'flex', gap: 8 }}>
