@@ -104,7 +104,7 @@ function ifscCellHtml(name, p, col) {
 }
 const rumbleAtt = (model, id, round, pi) => { const e = (model.results.rumble && model.results.rumble[round] && model.results.rumble[round][pi] && model.results.rumble[round][pi][id]) || {}; return (e.fails || 0) + (e.completed ? 1 : 0); };
 
-function detailHtml(model, ci, round, d, col) {
+export function detailHtml(model, ci, round, d, col) {
   const cf = cfg(model, ci, round); const n = cf.problems || 0;
   if (cf.mode === 'rumble') {
     return '<div class="rumble-lb-probs">' + Array.from({ length: n }, (_, pi) => {
@@ -131,7 +131,7 @@ function detailHtml(model, ci, round, d, col) {
   return '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px;">' + Array.from({ length: n }, (_, pi) => ifscCellHtml(routeName(model, ci, round, pi), ps[pi] || {}, col)).join('') + '</div>';
 }
 
-export function buildAthleteLiveCards(model, ci, round, q, col, sortMode) {
+export function buildAthleteLiveCards(model, ci, round, q, col, sortMode, teamFirst) {
   const cf = cfg(model, ci, round);
   let data = rankRound(model, ci, round); if (!data.length) return '';
   let cli = q ? (data._meta ? data._meta.cli : -1) : -1;
@@ -155,10 +155,10 @@ export function buildAthleteLiveCards(model, ci, round, q, col, sortMode) {
     const rc = hasScore ? (rankNum === 1 ? 'gold' : rankNum === 2 ? 'silver' : rankNum === 3 ? 'bronze' : '') : '';
     const medal = d.honorary ? '榮' : hasScore ? (rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : String(rankNum)) : '—';
     html += '<div class="lb-card' + (d.adv ? ' adv' : '') + '"><div class="lb-hdr"><div class="lb-rank ' + rc + '">' + medal + '</div>' +
-      '<div class="lb-nm" style="flex-direction:column;align-items:flex-start;gap:2px;"><div style="display:flex;align-items:center;gap:4px;">' +
+      '<div class="lb-nm" style="flex-direction:column;align-items:flex-start;gap:2px;">' + (teamFirst && d.team ? '<div style="font-size:12px;font-weight:800;color:' + col + ';">' + escHtml(d.team) + '</div>' : '') + '<div style="display:flex;align-items:center;gap:4px;">' +
       (d.order > 0 && cf.mode === 'ifsc' ? '<span style="font-family:monospace;font-size:10px;color:var(--muted);background:var(--bg3);border:1px solid var(--border);padding:1px 4px;border-radius:4px;">出' + d.order + '</span>' : '') +
       (d.bib ? '<span style="font-family:monospace;font-size:11px;color:var(--muted);">#' + escHtml(d.bib) + '</span>' : '') + '<span>' + escHtml(d.name) + '</span></div>' +
-      (d.team || d.gender ? '<div style="font-size:10px;color:var(--muted);">' + [d.team ? escHtml(d.team) : '', d.gender ? escHtml(d.gender) : ''].filter(Boolean).join(' · ') + '</div>' : '') + '</div>' +
+      (d.team || d.gender ? '<div style="font-size:10px;color:var(--muted);">' + [d.team && !teamFirst ? escHtml(d.team) : '', d.gender ? escHtml(d.gender) : ''].filter(Boolean).join(' · ') + '</div>' : '') + '</div>' +
       (d.adv && q ? '<span class="adv-tag">↑' + (nextRoundName(model, ci, round) || '') + '</span>' : '') +
       (d.advExtra && q ? '<span class="adv-tag" style="background:rgba(245,166,35,.15);color:var(--amber);border-color:rgba(245,166,35,.3);margin-left:4px;">🛡️ 性別保障</span>' : '') +
       '<div style="text-align:right;"><div class="lb-sc" style="color:' + col + ';">' + (cf.mode === 'ifsc' ? Number(d.score).toFixed(1) : d.score) + '</div>' +
@@ -173,18 +173,18 @@ export { enabledR };
 const catHeader = (c, label, fin) => '<div style="font-size:13px;font-weight:800;color:' + c.color + ';padding:6px 12px;background:' + c.color + '22;border-radius:10px;margin-bottom:6px;display:flex;align-items:center;gap:6px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + c.color + ';"></span>' + label + (fin ? '<span style="font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(62,207,142,.15);color:var(--green);font-weight:700;margin-left:6px;">已結束</span>' : '') + '</div>';
 
 /** 成績表（依 liveCat／liveRound／sort 分五種情況，與舊版 renderLive 相同）。回傳 { note, board } */
-export function renderLive(model, cats, { cat, round, sort }) {
+export function renderLive(model, cats, { cat, round, sort, teamFirst }) {
   const fin = (ci, r) => !!(cats[ci].rounds[r] && cats[ci].rounds[r].finished);
   let board = '', note = '';
   if (cat === -1 && round === '') {
-    cats.forEach((c, ci) => { const rounds = enabledR(model, ci); if (!rounds.length) return; let r = null, cards = ''; for (let ri = rounds.length - 1; ri >= 0; ri--) { const h = buildAthleteLiveCards(model, ci, rounds[ri], null, colorOf(model, ci), sort); if (h) { r = rounds[ri]; cards = h; break; } } if (!r) return; board += '<div style="margin-bottom:20px;">' + catHeader(c, escHtml(c.name) + ' · ' + RN[r], fin(ci, r)) + cards + '</div>'; });
+    cats.forEach((c, ci) => { const rounds = enabledR(model, ci); if (!rounds.length) return; let r = null, cards = ''; for (let ri = rounds.length - 1; ri >= 0; ri--) { const h = buildAthleteLiveCards(model, ci, rounds[ri], null, colorOf(model, ci), sort, teamFirst); if (h) { r = rounds[ri]; cards = h; break; } } if (!r) return; board += '<div style="margin-bottom:20px;">' + catHeader(c, escHtml(c.name) + ' · ' + RN[r], fin(ci, r)) + cards + '</div>'; });
     board = board || '<div style="text-align:center;padding:24px;color:var(--muted);">此比賽尚無選手</div>';
   } else if (cat === -1) {
-    cats.forEach((c, ci) => { if (!enabledR(model, ci).includes(round)) return; const cards = buildAthleteLiveCards(model, ci, round, null, colorOf(model, ci), sort); if (!cards) return; board += '<div style="margin-bottom:20px;">' + catHeader(c, escHtml(c.name), fin(ci, round)) + cards + '</div>'; });
+    cats.forEach((c, ci) => { if (!enabledR(model, ci).includes(round)) return; const cards = buildAthleteLiveCards(model, ci, round, null, colorOf(model, ci), sort, teamFirst); if (!cards) return; board += '<div style="margin-bottom:20px;">' + catHeader(c, escHtml(c.name), fin(ci, round)) + cards + '</div>'; });
     board = board || '<div style="text-align:center;padding:24px;color:var(--muted);">' + RN[round] + '暫無成績</div>';
   } else if (round === '') {
     const col = colorOf(model, cat);
-    enabledR(model, cat).forEach((r) => { const cards = buildAthleteLiveCards(model, cat, r, null, col, sort); if (!cards) return; board += '<div style="margin-bottom:20px;">' + catHeader({ color: col }, escHtml(RN[r]), fin(cat, r)) + cards + '</div>'; });
+    enabledR(model, cat).forEach((r) => { const cards = buildAthleteLiveCards(model, cat, r, null, col, sort, teamFirst); if (!cards) return; board += '<div style="margin-bottom:20px;">' + catHeader({ color: col }, escHtml(RN[r]), fin(cat, r)) + cards + '</div>'; });
     board = board || '<div class="empty"><div class="ei">📊</div>此組別暫無選手</div>';
   } else {
     const cf = cfg(model, cat, round); const col = colorOf(model, cat); const q = round !== 'F' ? (cf.quota || null) : null;
@@ -194,7 +194,7 @@ export function renderLive(model, cats, { cat, round, sort }) {
     const f = fin(cat, round);
     note = q ? '<div style="font-size:12px;color:var(--muted);padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;display:inline-flex;align-items:center;gap:6px;">' + quotaTxt + (nextRoundName(model, cat, round) || '下一輪') + '<span style="margin-left:6px;">' + modeBadge(cf.mode) + '</span>' + (f ? ' <span style="font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(62,207,142,.15);color:var(--green);font-weight:700;">已結束</span>' : '') + '</div>'
       : (f ? '<span style="font-size:11px;padding:4px 10px;border-radius:999px;background:rgba(62,207,142,.15);color:var(--green);font-weight:700;">已結束</span>' : '<span style="margin-left:6px;">' + modeBadge(cf.mode) + '</span>');
-    board = data.length ? buildAthleteLiveCards(model, cat, round, q, col, sort) : '<div class="empty"><div class="ei">📊</div>此組別暫無選手</div>';
+    board = data.length ? buildAthleteLiveCards(model, cat, round, q, col, sort, teamFirst) : '<div class="empty"><div class="ei">📊</div>此組別暫無選手</div>';
   }
   return { note, board };
 }
@@ -331,7 +331,7 @@ const teamCard = (rank, name, members, scoreText, sub, extra, adv) => {
     '<div style="text-align:right;flex-shrink:0;"><div class="lb-sc" style="color:#4e8ef7;">' + scoreText + '</div></div></div>' + (extra || '') + '</div>';
 };
 const f1 = (x) => String(Math.round(x * 10) / 10);
-export function renderTeams(board, events, routeNames, col, which = '') {
+export function renderTeams(board, events, routeNames, col, which = '', prelimCells = null) {
   let html = '';
   const prelimRank = new Map(board.prelim.map((r) => [r.teamId, r.rank]));
   if (board.final.length && which !== 'Q') {
@@ -346,6 +346,6 @@ export function renderTeams(board, events, routeNames, col, which = '') {
       }).join('') + '</div>';
   }
   if (which !== 'F') html += '<div style="margin-bottom:20px;">' + catHeader({ color: col }, '初賽 · 隊伍', false) + '<div style="font-size:11px;color:var(--muted);margin:-2px 0 6px;">分數隨完攀人數即時變動</div>' +
-    (board.prelim.map((r) => teamCard(r.rank, r.name, r.members, f1(r.score), '嘗試' + r.attempts + '次', '', false)).join('') || '<div class="empty"><div class="ei">📊</div>尚無隊伍</div>') + '</div>';
+    (board.prelim.map((r) => teamCard(r.rank, r.name, r.members, f1(r.score), '嘗試' + r.attempts + '次', prelimCells ? r.members.map((m) => '<div style="margin-top:8px;"><div style="font-size:10px;color:var(--muted);margin-bottom:3px;">' + (m.bib ? '#' + escHtml(m.bib) + ' ' : '') + escHtml(m.name) + '</div>' + prelimCells(m.id) + '</div>').join('') : '', false)).join('') || '<div class="empty"><div class="ei">📊</div>尚無隊伍</div>') + '</div>';
   return html;
 }

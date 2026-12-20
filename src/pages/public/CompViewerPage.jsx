@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { publicClient } from '../../api/client';
 import { fromNew } from '../../comp/migrate/fromNew';
 import { computeBoard, cfg } from '../../comp/engine';
-import { SCOPED_CSS, RN, renderLive, renderRanking, renderAthletes, renderSchedule, renderTeams, schedHasData, modeBadgeHtml, enabledR, escHtml } from './legacyViewer';
+import { SCOPED_CSS, RN, renderLive, renderRanking, renderAthletes, renderSchedule, renderTeams, detailHtml, schedHasData, modeBadgeHtml, enabledR, escHtml } from './legacyViewer';
 
 const BASE = import.meta.env.VITE_BUILD_TARGET === 'comp' ? '' : '/comp'; // comp.redrocktaiwan.com（獨立站台）網址沒有 /comp 前綴
 // 新版計分：觀眾端（免登入、唯讀），外觀與操作完全照舊計分系統：比賽清單／選手／成績表／排名／賽程五個分頁，即時更新。
@@ -102,7 +102,13 @@ export default function CompViewerPage() {
     const t = setInterval(() => { if (pause > 0) { pause -= 50; return; } const max = document.documentElement.scrollHeight - window.innerHeight; if (max <= 0) return; const y = window.scrollY + dir * 1.5; window.scrollTo(0, y); if ((dir > 0 && y >= max - 1) || (dir < 0 && y <= 0)) { dir = -dir; pause = 3000; } }, 50);
     return () => clearInterval(t);
   }, [auto]);
-  const model = useMemo(() => (data ? fromNew({ competition: data.competition, athletes: data.athletes, results: data.results }) : null), [data]);
+  const model = useMemo(() => {
+    if (!data) return null;
+    // 雙人隊賽事：選手的「隊伍」欄改顯示隊伍名稱（隊名在前），沒編隊的維持原本（練習岩館）
+    const tn = new Map(); (data.teams || []).forEach((t) => (t.members || []).forEach((m) => tn.set(m, t.name)));
+    const athletes = data.teamMode && data.teamMode.enabled ? data.athletes.map((a) => (tn.has(a.id) ? { ...a, team: tn.get(a.id) } : a)) : data.athletes;
+    return fromNew({ competition: data.competition, athletes, results: data.results });
+  }, [data]);
   const isTeam = !!(data && data.teamMode && data.teamMode.enabled);
   const board = useMemo(() => (isTeam ? computeBoard({ competition: { ...data.competition, teamMode: data.teamMode }, athletes: data.athletes, results: data.results, teams: data.teams || [], teamEvents: data.teamEvents || [] }) : null), [data, isTeam]);
   if (!data) return <div className="rcl"><style>{SCOPED_CSS}</style><Banner name="" ok={!err} /><div className="page"><button className="btn btn-sm" onClick={() => nav(BASE || '/')}>← 比賽清單</button><div className="empty">{err || '載入中...'}</div></div></div>;
@@ -112,14 +118,15 @@ export default function CompViewerPage() {
   // 預設輪次（舊版：選單一組別時預設為最新一個有成績／未結束的輪次；全部組別＝全部輪次）
   const defRound = (ci) => { const rs = enabledR(model, ci); return rs.find((x) => !(cats[ci].rounds[x] || {}).finished) || rs[rs.length - 1] || ''; };
   const liveRound = live.round !== null ? live.round : (liveCat >= 0 ? defRound(liveCat) : '');
+  const prelimCi = cats.findIndex((c) => c.rounds && c.rounds.Q && c.rounds.Q.enabled && c.rounds.Q.mode === 'rumble');
   const routeNames = (() => { for (const c of cats) for (const v of Object.values(c.rounds || {})) if (v && v.mode === 'teamfinal') return (v.routes || []).map((x) => x.name); return []; })();
   const col0 = (cats[0] && cats[0].color) || '#4e8ef7';
   const rCat = rankCat === null ? (isTeam ? -2 : 0) : rankCat;
   const goPage = (p) => { if (p === 'home') { nav(BASE || '/'); return; } setPage(p); window.scrollTo(0, 0); };
 
   let liveBody = null;
-  if (liveCat === -2 && board) liveBody = { note: '', board: renderTeams(board, data.teamEvents || [], routeNames, col0, live.round === 'Q' || live.round === 'F' ? live.round : '') };
-  else liveBody = renderLive(model, cats, { cat: liveCat, round: liveRound, sort: live.sort });
+  if (liveCat === -2 && board) liveBody = { note: '', board: renderTeams(board, data.teamEvents || [], routeNames, col0, live.round === 'Q' || live.round === 'F' ? live.round : '', prelimCi >= 0 ? (id) => detailHtml(model, prelimCi, 'Q', { id }, cats[prelimCi].color || col0) : null) };
+  else liveBody = renderLive(model, cats, { cat: liveCat, round: liveRound, sort: live.sort, teamFirst: isTeam });
   const allRounds = ['Q', 'S', 'F'].filter((r) => cats.some((_, i) => enabledR(model, i).includes(r)));
   const roundsOfLive = liveCat === -1 ? allRounds : liveCat >= 0 ? enabledR(model, liveCat) : [];
 
