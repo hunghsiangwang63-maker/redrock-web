@@ -445,7 +445,14 @@ export default function CompetitionsPage() {
   };
 
   const handleStatusChange = async (c, status) => {
-    try { await updateCompetition(c.id, { status }); showMsg('狀態已更新'); await loadCompetitions(); }
+    try {
+      const r = await updateCompetition(c.id, { status });
+      const as = r?.data?.competition?.autoScoringSync;
+      if (as && as.ok) showMsg(`狀態已更新，已自動與計分系統對接（推送 ${as.synced || 0} 位選手）`);
+      else if (as && !as.ok) showMsg(`狀態已更新，但自動對接計分系統失敗：${as.error}。請按卡片上的「開始與計分系統對接」重試`, 'red');
+      else showMsg('狀態已更新');
+      await loadCompetitions();
+    }
     catch(err) { showMsg('更新失敗','red'); }
   };
 
@@ -789,7 +796,7 @@ export default function CompetitionsPage() {
                       { label:'會員報名連結（需登入）', onClick:()=>copyCompLink(c) },
                       { label:'公開報名連結（免登入，非會員也能用）', onClick:()=>copyPublicCompLink(c) },
                     ]} />}
-                    {c.scoringSystem==='competition_management_v2' && (
+                    {c.scoringSystem==='competition_management_v2' && !c.scoringSyncEnabled && (
                       <button onClick={()=>startScoring(c)} disabled={syncingId===c.id}
                         title={c.scoringSyncEnabled ? '已對接，可重新推送目前名單' : '在計分系統建立此賽事並推送目前正取名單'}
                         style={{ height:30, padding:'0 12px', borderRadius:6,
@@ -802,6 +809,7 @@ export default function CompetitionsPage() {
                     <MenuButton label="更多" align="right" btnStyle={{ background:'#FBF5F5', color:'#666', border:'0.5px solid #E8D5D5' }} items={[
                       { label: c.lastNoticeSentAt ? `📧 賽前通知（${fmtDeadline(c.lastNoticeSentAt).split(' ')[0]} 已發送，可再發）` : '📧 賽前通知', onClick:()=>openNotice(c) },
                       { label:'🔔 首頁提醒', onClick:()=>openReminderBroadcast(c) },
+                      (c.scoringSystem==='competition_management_v2' && c.scoringSyncEnabled) ? { label: syncingId===c.id ? '推送中…' : '🔁 重新推送名單到計分系統（平常不用，名單對不上時才按）', onClick:()=>startScoring(c), disabled: syncingId===c.id } : null,
                       { label:'⬇ 下載名單', onClick:()=>handleDownloadCSV(c) },
                       { label:'⬇ 保險名冊（Excel）', onClick:()=>handleDownloadInsuranceRoster(c,'xlsx') },
                       { label:'⬇ 保險名冊（PDF）', onClick:()=>handleDownloadInsuranceRoster(c,'pdf') },
