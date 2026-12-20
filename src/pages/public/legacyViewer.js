@@ -122,9 +122,9 @@ export function detailHtml(model, ci, round, d, col) {
     return '<div class="rumble-lb-probs">' + Array.from({ length: n }, (_, pi) => {
       const sc = spiderRouteScore(model, d.id, round, pi); const has = sc > 0; const arrLen = spiderAttempts(model, d.id, round, pi).length; const attC = spiderRouteAttemptCount(model, d.id, round, pi);
       const dot = has ? tierColor(cf.probTiers && cf.probTiers[pi], sc) : 'transparent';
-      return '<div class="rumble-lb-prob" style="background:' + (has ? dot + '22' : 'var(--bg3)') + ';border-color:' + (has ? dot : 'var(--border)') + ';" title="' + escHtml(routeName(model, ci, round, pi)) + (has ? ' · ' + sc + '分(第' + attC + '次) · 共' + arrLen + '次嘗試' : (arrLen ? ' · 共' + arrLen + '次嘗試,皆未得分' : '')) + '">' +
-        '<span style="position:absolute;top:3px;left:4px;font-size:8px;font-weight:700;line-height:1;color:' + (has ? dot : 'var(--muted)') + '">' + escHtml(routeName(model, ci, round, pi)) + '</span>' +
-        (has ? '<span style="font-size:11px;font-weight:800;line-height:1;color:' + dot + '">' + sc + '</span><span style="position:absolute;bottom:3px;right:3px;font-size:7px;line-height:1;color:' + dot + ';opacity:0.9;">' + attC + '</span>'
+      return '<div class="rumble-lb-prob" style="background:' + (has ? dot : 'var(--bg3)') + ';border-color:' + (has ? dot : 'var(--border)') + ';" title="' + escHtml(routeName(model, ci, round, pi)) + (has ? ' · ' + sc + '分(第' + attC + '次) · 共' + arrLen + '次嘗試' : (arrLen ? ' · 共' + arrLen + '次嘗試,皆未得分' : '')) + '">' +
+        '<span style="position:absolute;top:3px;left:4px;font-size:8px;font-weight:700;line-height:1;color:' + (has ? 'rgba(255,255,255,.85)' : 'var(--muted)') + '">' + escHtml(routeName(model, ci, round, pi)) + '</span>' +
+        (has ? '<span style="font-size:12px;font-weight:800;line-height:1;color:#fff">' + sc + '</span><span style="position:absolute;bottom:3px;right:3px;font-size:8px;font-weight:700;line-height:1;color:#fff;opacity:0.95;">' + attC + '</span>'
           : (arrLen ? '<span style="font-size:13px;font-weight:800;line-height:1;color:var(--muted);">' + arrLen + '</span>' : '')) + '</div>';
     }).join('') + '</div>';
   }
