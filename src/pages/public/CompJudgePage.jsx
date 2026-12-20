@@ -25,12 +25,12 @@ function IfscCell({ v, disabled, onClick }) {
     {!hasTop && !hasZone && !hasFail && abs({ top: '50%', left: '50%', transform: 'translate(-50%,-50%)' }, 18, hasTried ? '#fff' : '#bbb', hasTried ? '×' : '·')}
   </button>;
 }
-/** 大亂鬥路線格子：完攀＝綠色＋第幾次拿到；只有失敗＝橘色＋失敗次數；未登記＝白色。 */
+/** 大亂鬥路線格子：完攀＝綠色＋第幾次拿到（置中）；只有失敗＝橘色＋失敗次數（右下角，不與分數混淆）；未登記＝白色。 */
 function RumbleCell({ v, disabled, onClick }) {
   const p = v || {}; const done = !!p.completed; const fail = !done && p.fails > 0;
   const bg = done ? '#2D7D46' : fail ? '#FFE8CC' : '#fff'; const border = done ? '#2D7D46' : fail ? '#F5B971' : '#bbb';
-  const txt = done ? (p.fails || 0) + 1 : fail ? p.fails : '·';
-  return <button disabled={disabled} onClick={onClick} style={{ width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: done ? '#fff' : fail ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>{txt}</button>;
+  return <button disabled={disabled} onClick={onClick} style={{ position: 'relative', width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: done ? '#fff' : fail ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>
+    {done ? (p.fails || 0) + 1 : fail ? <span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 13, fontWeight: 800 }}>{p.fails}</span> : '·'}</button>;
 }
 /** 小蜘蛛人路線格子：有得分＝綠色，中間最高分、右下角拿到該分數的總嘗試次數；只有嘗試沒得分＝橘色顯示已嘗試次數；未登記＝白色。 */
 function SpiderCell({ v, tiers, disabled, onClick }) {
@@ -38,7 +38,7 @@ function SpiderCell({ v, tiers, disabled, onClick }) {
   const att = has ? arr.indexOf(best) + 1 : 0;
   const tc = has ? tierColor(tiers, best) : ''; const bg = has ? tc : arr.length ? '#FFE8CC' : '#fff'; const border = has ? tc : arr.length ? '#F5B971' : '#bbb';
   return <button disabled={disabled} onClick={onClick} style={{ position: 'relative', width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: has ? '#fff' : arr.length ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>
-    {has ? <>{best}<span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.9)' }}>{att}</span></> : arr.length ? arr.length : '·'}</button>;
+    {has ? <>{best}<span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.9)' }}>{att}</span></> : arr.length ? <span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 13, fontWeight: 800 }}>{arr.length}</span> : '·'}</button>;
 }
 const msgOf = (e) => e?.response?.data?.message || e?.message || '失敗';
 const KEY = (id) => `compJudge_${id}`;
