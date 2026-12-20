@@ -7,7 +7,7 @@ import { initLocal, toggleZone, toggleTop, topAfterZoneRetry, toggleTried, adjus
 const RN = { Q: '資格賽', S: '準決賽', F: '決賽' };
 const input = { height: 44, borderRadius: 10, border: '1px solid #ddd', padding: '0 12px', fontSize: 18, letterSpacing: 2, textTransform: 'uppercase', width: '100%', boxSizing: 'border-box' };
 const big = (on, c = '#C0392B') => ({ minHeight: 48, borderRadius: 12, border: `2px solid ${c}`, background: on ? c : '#fff', color: on ? '#fff' : c, fontSize: 16, fontWeight: 700, padding: '0 14px', cursor: 'pointer' });
-/** IFSC 路線格子：與觀眾成績頁同一套（Top＝整格實心＋左上 Top 次數、右下 Zone 次數；Zone＝右下斜切半格＋次數；有失敗無成績＝橘色＋失敗數；已嘗試＝灰）。 */
+/** IFSC 路線格子：Top＝整格實心＋只顯示 Top 嘗試次數；只有 Zone＝右下斜切半格＋只顯示 Zone 次數（不顯示總嘗試）；有失敗無成績＝橘色＋失敗數；已嘗試＝灰。 */
 function IfscCell({ v, disabled, onClick }) {
   const col = '#C0392B'; const p = v || {};
   const hasTop = !!p.top, hasZone = !!p.zone && !p.top, hasTried = !hasTop && !hasZone && !!p.tried, hasFail = !hasTop && !hasZone && !hasTried && p.fails > 0;
@@ -15,11 +15,11 @@ function IfscCell({ v, disabled, onClick }) {
   const border = hasTop || hasZone ? col : hasTried ? '#7a7a8a' : hasFail ? '#F5B971' : '#bbb';
   const abs = (pos, size, color, txt) => <span style={{ position: 'absolute', ...pos, fontSize: size, fontWeight: 800, color, lineHeight: 1 }}>{txt}</span>;
   return <button disabled={disabled} onClick={onClick} style={{ position: 'relative', overflow: 'hidden', width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, padding: 0, cursor: 'pointer' }}>
-    {hasTop && <>{abs({ top: 4, left: 6 }, 18, '#fff', p.topAttempts)}{p.zone && abs({ bottom: 3, right: 6 }, 12, 'rgba(255,255,255,.9)', p.zoneAttempts)}</>}
+    {hasTop && abs({ top: '50%', left: '50%', transform: 'translate(-50%,-50%)' }, 22, '#fff', p.topAttempts)}
     {hasZone && <>
       <div style={{ position: 'absolute', inset: 0, background: col, clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
       {abs({ bottom: 3, right: 6 }, 16, '#fff', p.zoneAttempts)}
-      {p.fails > 0 && <span style={{ position: 'absolute', top: 3, left: 4, fontSize: 12, fontWeight: 800, color: '#B45309', background: '#FFE8CC', borderRadius: 4, padding: '0 4px', lineHeight: 1.2 }}>{(p.zoneAttempts || 1) + p.fails}</span>}</>}
+</>}
     {hasFail && abs({ top: '50%', left: '50%', transform: 'translate(-50%,-50%)' }, 18, '#B45309', p.fails)}
     {!hasTop && !hasZone && !hasFail && abs({ top: '50%', left: '50%', transform: 'translate(-50%,-50%)' }, 18, hasTried ? '#fff' : '#bbb', hasTried ? '×' : '·')}
   </button>;
