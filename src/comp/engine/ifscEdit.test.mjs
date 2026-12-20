@@ -131,3 +131,21 @@ test('關鍵情境（人工核對）', () => {
   assert.equal(E.toggleTried(E.initLocal({})).tried, true);
   assert.equal(E.toStored({ ...E.initLocal({ zone: true, tried: true }) }).tried, false);
 });
+
+test('Zone 後再試一次 Top（第 5 次 Zone、第 6 次 Top）', () => {
+  let l = E.initLocal({});
+  for (let i = 0; i < 4; i++) l = E.adjustFails(l, 1);
+  l = E.toggleZone(l);                       // 第 5 次 Zone
+  assert.equal(l.zoneAttempts, 5);
+  const t = E.topAfterZoneRetry(l);          // 第 6 次 Top
+  assert.deepEqual(E.toStored(t), { top: true, zone: true, topAttempts: 6, zoneAttempts: 5, fails: 0, tried: false });
+  assert.equal(E.previewScore(t), 24.5);
+  // Zone 後又失敗 1 次再 Top：第 7 次（與 toggleTop 一致）
+  const f = E.topAfterZoneRetry(E.adjustFails(l, 1));
+  assert.equal(f.topAttempts, 7); assert.deepEqual(f.topAttempts, E.toggleTop(E.adjustFails(l, 1)).topAttempts);
+  // 沒有 Zone、或已 Top：不動
+  assert.deepEqual(E.topAfterZoneRetry(E.initLocal({})), E.initLocal({}));
+  assert.deepEqual(E.topAfterZoneRetry(t), t);
+  // 取消 Top 後可再按（取消後 Top 嘗試重置為 1）
+  assert.equal(E.topAfterZoneRetry(E.toggleTop(t)).topAttempts, 6);
+});

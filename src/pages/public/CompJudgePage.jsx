@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { publicClient, memberClient } from '../../api/client';
-import { initLocal, toggleZone, toggleTop, toggleTried, adjustFails, adjustAttempts, toStored, previewScore } from '../../comp/engine/ifscEdit';
+import { initLocal, toggleZone, toggleTop, topAfterZoneRetry, toggleTried, adjustFails, adjustAttempts, toStored, previewScore } from '../../comp/engine/ifscEdit';
 
 // 新版計分：裁判頁（免登入，用臨時代碼；會員席位登入之後再接）。網址：/comp/judge/<賽事代號>
 const RN = { Q: '資格賽', S: '準決賽', F: '決賽' };
@@ -176,6 +176,7 @@ export default function CompJudgePage() {
             <button style={big(loc.zone, '#2D7D46')} onClick={() => setLoc(toggleZone(loc))}>Zone</button>
             <button style={big(loc.top, '#C0392B')} onClick={() => setLoc(toggleTop(loc))}>Top</button>
             <button style={big(loc.tried, '#854F0B')} disabled={loc.top || loc.zone} onClick={() => setLoc(toggleTried(loc))}>已嘗試</button></div>
+          {loc.zone && !loc.top && <button style={{ ...big(false, '#C0392B'), width: '100%', marginBottom: 8 }} onClick={() => setLoc(topAfterZoneRetry(loc))}>Zone 後再試一次攻頂（Top 記第 {loc.zoneAttempts + (loc.fails || 0) + 1} 次）</button>}
           {!loc.top && <Counter label="失敗次數" value={loc.fails} onMinus={() => setLoc(adjustFails(loc, -1))} onPlus={() => setLoc(adjustFails(loc, 1))} />}
           {loc.zone && <Counter label="Zone 嘗試" value={loc.zoneAttempts} onMinus={() => setLoc(adjustAttempts(loc, 'zone', -1))} onPlus={() => setLoc(adjustAttempts(loc, 'zone', 1))} />}
           {loc.top && <Counter label="Top 嘗試" value={loc.topAttempts} onMinus={() => setLoc(adjustAttempts(loc, 'top', -1))} onPlus={() => setLoc(adjustAttempts(loc, 'top', 1))} />}
