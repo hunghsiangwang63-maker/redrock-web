@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { publicClient } from '../../api/client';
 import { fromNew } from '../../comp/migrate/fromNew';
 import { computeBoard, cfg } from '../../comp/engine';
-import { SCOPED_CSS, RN, renderLive, renderRanking, renderAthletes, renderAthleteTeams, renderSchedule, renderTeams, detailHtml, schedHasData, modeBadgeHtml, enabledR, escHtml } from './legacyViewer';
+import { SCOPED_CSS, RN, renderLive, renderRanking, renderAthletes, renderAthleteTeams, renderSchedule, renderTeams, detailHtml, rumbleHeaderHtml, schedHasData, modeBadgeHtml, enabledR, escHtml } from './legacyViewer';
 
 const BASE = import.meta.env.VITE_BUILD_TARGET === 'comp' ? '' : '/comp'; // comp.redrocktaiwan.com（獨立站台）網址沒有 /comp 前綴
 // 新版計分：觀眾端（免登入、唯讀），外觀與操作完全照舊計分系統：比賽清單／選手／成績表／排名／賽程五個分頁，即時更新。
@@ -125,7 +125,7 @@ export default function CompViewerPage() {
   const goPage = (p) => { if (p === 'home') { nav(BASE || '/'); return; } setPage(p); window.scrollTo(0, 0); };
 
   let liveBody = null;
-  if (liveCat === -2 && board) liveBody = { note: '', board: renderTeams(board, data.teamEvents || [], routeNames, col0, live.round === 'Q' || live.round === 'F' ? live.round : '', prelimCi >= 0 ? (id) => detailHtml(model, prelimCi, 'Q', { id }, cats[prelimCi].color || col0) : null) };
+  if (liveCat === -2 && board) liveBody = { note: '', board: renderTeams(board, data.teamEvents || [], routeNames, col0, live.round === 'Q' || live.round === 'F' ? live.round : '', prelimCi >= 0 ? (id) => detailHtml(model, prelimCi, 'Q', { id }, cats[prelimCi].color || col0) : null, prelimCi >= 0 ? rumbleHeaderHtml(model, prelimCi, 'Q') : '') };
   else liveBody = renderLive(model, cats, { cat: liveCat, round: liveRound, sort: live.sort, teamFirst: isTeam });
   const allRounds = ['Q', 'S', 'F'].filter((r) => cats.some((_, i) => enabledR(model, i).includes(r)));
   const roundsOfLive = liveCat === -1 ? allRounds : liveCat >= 0 ? enabledR(model, liveCat) : [];

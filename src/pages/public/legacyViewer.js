@@ -131,20 +131,22 @@ export function detailHtml(model, ci, round, d, col) {
   return '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px;">' + Array.from({ length: n }, (_, pi) => ifscCellHtml(routeName(model, ci, round, pi), ps[pi] || {}, col)).join('') + '</div>';
 }
 
+export function rumbleHeaderHtml(model, ci, round) {
+  const cf = cfg(model, ci, round); const nH = cf.problems || 15;
+  return '<div style="margin-bottom:8px;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;"><div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;">各路線總分／完攀人數</div><div class="rumble-lb-probs" style="margin-top:0;">' +
+    Array.from({ length: nH }, (_, pi) => {
+      const tc = rumbleCompleters(model, round, pi, ci).length; const pp = (cf.probPoints && cf.probPoints[pi] != null) ? cf.probPoints[pi] : (cf.pointsPerProblem || 1000);
+      return '<div class="rumble-lb-prob" title="' + escHtml(routeName(model, ci, round, pi)) + ' · 總分' + pp + ' · 完攀' + tc + '人"><span style="position:absolute;top:3px;left:4px;font-size:8px;font-weight:700;line-height:1;">' + escHtml(routeName(model, ci, round, pi)) + '</span><span style="font-size:11px;font-weight:800;line-height:1;color:var(--text);">' + pp + '</span><span style="position:absolute;bottom:3px;right:3px;font-size:7px;line-height:1;opacity:0.85;">' + tc + '人</span></div>';
+    }).join('') + '</div></div>';
+}
+
 export function buildAthleteLiveCards(model, ci, round, q, col, sortMode, teamFirst) {
   const cf = cfg(model, ci, round);
   let data = rankRound(model, ci, round); if (!data.length) return '';
   let cli = q ? (data._meta ? data._meta.cli : -1) : -1;
   if (sortMode === 'bib') { data = data.slice().sort((a, b) => String(a.bib || '').localeCompare(String(b.bib || ''), undefined, { numeric: true })); cli = -1; }
   let html = '';
-  if (cf.mode === 'rumble') {
-    const nH = cf.problems || 15;
-    html += '<div style="margin-bottom:8px;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;"><div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;">各路線總分／完攀人數</div><div class="rumble-lb-probs" style="margin-top:0;">' +
-      Array.from({ length: nH }, (_, pi) => {
-        const tc = rumbleCompleters(model, round, pi, ci).length; const pp = (cf.probPoints && cf.probPoints[pi] != null) ? cf.probPoints[pi] : (cf.pointsPerProblem || 1000);
-        return '<div class="rumble-lb-prob" title="' + escHtml(routeName(model, ci, round, pi)) + ' · 總分' + pp + ' · 完攀' + tc + '人"><span style="position:absolute;top:3px;left:4px;font-size:8px;font-weight:700;line-height:1;">' + escHtml(routeName(model, ci, round, pi)) + '</span><span style="font-size:11px;font-weight:800;line-height:1;color:var(--text);">' + pp + '</span><span style="position:absolute;bottom:3px;right:3px;font-size:7px;line-height:1;opacity:0.85;">' + tc + '人</span></div>';
-      }).join('') + '</div></div>';
-  }
+  if (cf.mode === 'rumble') html += rumbleHeaderHtml(model, ci, round);
   data.forEach((d, i) => {
     const rankNum = d.honorary ? null : (d.rank || i + 1); const hasScore = d.score > 0;
     if (cli >= 0 && i === cli) {
@@ -331,7 +333,7 @@ const teamCard = (rank, name, members, scoreText, sub, extra, adv) => {
     '<div style="text-align:right;flex-shrink:0;"><div class="lb-sc" style="color:#4e8ef7;">' + scoreText + '</div></div></div>' + (extra || '') + '</div>';
 };
 const f1 = (x) => String(Math.round(x * 10) / 10);
-export function renderTeams(board, events, routeNames, col, which = '', prelimCells = null) {
+export function renderTeams(board, events, routeNames, col, which = '', prelimCells = null, prelimHeader = '') {
   let html = '';
   const prelimRank = new Map(board.prelim.map((r) => [r.teamId, r.rank]));
   if (board.final.length && which !== 'Q') {
@@ -345,7 +347,7 @@ export function renderTeams(board, events, routeNames, col, which = '', prelimCe
         return teamCard(r.rank, r.name, r.members, f1(r.score), '初賽第 ' + prelimRank.get(r.teamId) + ' 名・' + r.rounds.map((x, i) => '回合' + (i + 1) + '：' + f1(x.score)).join('　') + '・嘗試' + r.attempts + '次', cells, true);
       }).join('') + '</div>';
   }
-  if (which !== 'F') html += '<div style="margin-bottom:20px;">' + catHeader({ color: col }, '初賽 · 隊伍', false) + '<div style="font-size:11px;color:var(--muted);margin:-2px 0 6px;">分數隨完攀人數即時變動</div>' +
+  if (which !== 'F') html += '<div style="margin-bottom:20px;">' + catHeader({ color: col }, '初賽 · 隊伍', false) + '<div style="font-size:11px;color:var(--muted);margin:-2px 0 6px;">分數隨完攀人數即時變動</div>' + prelimHeader +
     (board.prelim.map((r) => teamCard(r.rank, r.name, r.members, f1(r.score), '嘗試' + r.attempts + '次', prelimCells ? r.members.map((m) => '<div style="margin-top:8px;"><div style="font-size:10px;color:var(--muted);margin-bottom:3px;">' + (m.bib ? '#' + escHtml(m.bib) + ' ' : '') + escHtml(m.name) + '</div>' + prelimCells(m.id) + '</div>').join('') : '', false)).join('') || '<div class="empty"><div class="ei">📊</div>尚無隊伍</div>') + '</div>';
   return html;
 }
