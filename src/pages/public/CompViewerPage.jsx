@@ -118,7 +118,7 @@ export default function CompViewerPage() {
   const goPage = (p) => { if (p === 'home') { nav(BASE || '/'); return; } setPage(p); window.scrollTo(0, 0); };
 
   let liveBody = null;
-  if (liveCat === -2 && board) liveBody = { note: '', board: renderTeams(board, data.teamEvents || [], routeNames, col0) };
+  if (liveCat === -2 && board) liveBody = { note: '', board: renderTeams(board, data.teamEvents || [], routeNames, col0, live.round === 'Q' || live.round === 'F' ? live.round : '') };
   else liveBody = renderLive(model, cats, { cat: liveCat, round: liveRound, sort: live.sort });
   const allRounds = ['Q', 'S', 'F'].filter((r) => cats.some((_, i) => enabledR(model, i).includes(r)));
   const roundsOfLive = liveCat === -1 ? allRounds : liveCat >= 0 ? enabledR(model, liveCat) : [];
@@ -147,6 +147,7 @@ export default function CompViewerPage() {
         <button className="btn btn-sm" onClick={() => setAuto(!auto)} style={{ width: 'auto', borderColor: auto ? 'var(--muted)' : 'var(--green)', color: auto ? 'var(--muted)' : 'var(--green)' }}>{auto ? '⏸ 停止滾動' : '▶ 開始滾動'}</button>
         <div className={'live-pill' + (ended ? ' ended' : '')}>{ended ? '已結束' : 'LIVE'}</div></div></div>
       <div className="seg">{isTeam && segBtn(liveCat === -2, () => setLive({ ...live, cat: -2, round: null }), '隊伍')}{segBtn(liveCat === -1, () => setLive({ ...live, cat: -1, round: '' }), '全部組別')}{cats.map((c, i) => <button key={c.id} className={'seg-btn' + (liveCat === i ? ' active' : '')} style={liveCat === i ? { color: c.color } : undefined} onClick={() => setLive({ ...live, cat: i, round: null })}>{dot(c.color)}{c.name}</button>)}</div>
+      {liveCat === -2 && board && <div className="seg">{segBtn(!(live.round === 'Q' || live.round === 'F'), () => setLive({ ...live, cat: -2, round: '' }), '全部輪次')}{segBtn(live.round === 'Q', () => setLive({ ...live, cat: -2, round: 'Q' }), '初賽')}{board.final.length > 0 && segBtn(live.round === 'F', () => setLive({ ...live, cat: -2, round: 'F' }), '決賽')}</div>}
       {liveCat !== -2 && <div className="seg">{segBtn(liveRound === '', () => setLive({ ...live, cat: liveCat, round: '' }), '全部輪次')}
         {roundsOfLive.map((r) => <button key={r} className={'seg-btn' + (liveRound === r ? ' active' : '')} onClick={() => setLive({ ...live, cat: liveCat, round: r })}>{RN[r]}{liveCat >= 0 && <span dangerouslySetInnerHTML={{ __html: modeBadgeHtml(cfg(model, liveCat, r).mode) }} />}</button>)}</div>}
       {liveCat !== -2 && <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>

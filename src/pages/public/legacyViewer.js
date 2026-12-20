@@ -331,10 +331,10 @@ const teamCard = (rank, name, members, scoreText, sub, extra, adv) => {
     '<div style="text-align:right;flex-shrink:0;"><div class="lb-sc" style="color:#4e8ef7;">' + scoreText + '</div></div></div>' + (extra || '') + '</div>';
 };
 const f1 = (x) => String(Math.round(x * 10) / 10);
-export function renderTeams(board, events, routeNames, col) {
+export function renderTeams(board, events, routeNames, col, which = '') {
   let html = '';
   const prelimRank = new Map(board.prelim.map((r) => [r.teamId, r.rank]));
-  if (board.final.length) {
+  if (board.final.length && which !== 'Q') {
     html += '<div style="margin-bottom:20px;">' + catHeader({ color: col }, '決賽 · 隊伍', false) +
       board.final.map((r) => {
         const cells = r.members.map((m) => '<div style="margin-top:8px;"><div style="font-size:10px;color:var(--muted);margin-bottom:3px;">' + (m.bib ? '#' + escHtml(m.bib) + ' ' : '') + escHtml(m.name) + '</div><div style="display:flex;gap:10px;flex-wrap:wrap;">' + (board.finalRounds || []).map((rd) => {
@@ -345,7 +345,7 @@ export function renderTeams(board, events, routeNames, col) {
         return teamCard(r.rank, r.name, r.members, f1(r.score), '初賽第 ' + prelimRank.get(r.teamId) + ' 名・' + r.rounds.map((x, i) => '回合' + (i + 1) + '：' + f1(x.score)).join('　') + '・嘗試' + r.attempts + '次', cells, true);
       }).join('') + '</div>';
   }
-  html += '<div style="margin-bottom:20px;">' + catHeader({ color: col }, '初賽 · 隊伍', false) + '<div style="font-size:11px;color:var(--muted);margin:-2px 0 6px;">分數隨完攀人數即時變動</div>' +
+  if (which !== 'F') html += '<div style="margin-bottom:20px;">' + catHeader({ color: col }, '初賽 · 隊伍', false) + '<div style="font-size:11px;color:var(--muted);margin:-2px 0 6px;">分數隨完攀人數即時變動</div>' +
     (board.prelim.map((r) => teamCard(r.rank, r.name, r.members, f1(r.score), '嘗試' + r.attempts + '次', '', false)).join('') || '<div class="empty"><div class="ei">📊</div>尚無隊伍</div>') + '</div>';
   return html;
 }
