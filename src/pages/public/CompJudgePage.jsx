@@ -254,8 +254,9 @@ export default function CompJudgePage() {
         })()}
         {block.mode === 'spider' && (() => {
           const tiers = route.tiers || (route.points != null ? [route.points] : []); const label = data.comp.attemptLabel || '本次嘗試';
-          // 暫存動作：{ t: true }＝本次嘗試；{ s: 分數 }＝拿到該分數。分數緊接在「本次嘗試」之後視為同一次嘗試（不疊加次數），否則是新的一次。
-          const entriesOf = (acts) => { const out = []; let lastTap = false; for (const a of acts) { if (a.t) { out.push(0); lastTap = true; } else { if (lastTap) out[out.length - 1] = a.s; else out.push(a.s); lastTap = false; } } return out; };
+          // 暫存動作：{ t: true }＝本次嘗試；{ s: 分數 }＝拿到該分數。
+          // 「本次嘗試」按下後，到下一次「本次嘗試」之前依序按的各種分數都屬於同一次嘗試（次數不累加，該次嘗試記最高分）；沒有先按「本次嘗試」直接按的分數，各算新的一次。
+          const entriesOf = (acts) => { const out = []; let open = false; for (const a of acts) { if (a.t) { out.push(0); open = true; } else if (open) { out[out.length - 1] = Math.max(out[out.length - 1], a.s); } else { out.push(a.s); } } return out; };
           const kept = loc.attempts.length - loc.pop; const staged = entriesOf(loc.staged); const all = [...loc.attempts.slice(0, kept), ...staged]; const changed = loc.pop > 0 || loc.staged.length > 0;
           const taps = loc.staged.filter((a) => a.t).length; const cnt = (v) => loc.staged.filter((a) => a.s === v).length;
           const add = (a) => setLoc({ ...loc, staged: [...loc.staged, a] });
