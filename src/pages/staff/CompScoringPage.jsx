@@ -12,7 +12,7 @@ const btn = (bg = '#C0392B', fg = '#fff') => ({ height: 34, borderRadius: 8, bor
 const card = { background: '#fff', border: '0.5px solid #E8D5D5', borderRadius: 12, padding: 14, marginBottom: 12, color: '#1a1a1a' };
 const err = (e) => { const d = e?.response?.data; return d?.problems?.length ? d.problems.map((p) => p.message).join('；') : d?.message || e?.message || '操作失敗'; };
 const RN = { Q: '資格賽', S: '準決賽', F: '決賽' };
-const MODES = { ifsc: 'IFSC', spider: 'Spider', rumble: 'Rumble' };
+const MODES = { ifsc: 'IFSC', spider: 'Spider', rumble: 'Rumble', teamfinal: '雙人隊決賽' };
 
 function Tabs({ tab, setTab, list }) {
   return <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>{list.map(([k, l]) => (
@@ -162,7 +162,7 @@ function ResultsTab({ id, comp, athletes, results, reload, say }) {
   const model = useMemo(() => fromNew({ competition: comp, athletes, results }), [comp, athletes, results]);
   const [sel, setSel] = useState({ ci: 0, round: 'Q' }); const [pv, setPv] = useState(null); const [off, setOff] = useState({});
   const run = async (fn, ok) => { try { const r = await fn(); say(ok); await reload(); return r; } catch (e) { say(err(e), true); } };
-  const cat = comp.categories[sel.ci]; const rounds = cat ? enabledRounds(model, sel.ci) : [];
+  const cat = comp.categories[sel.ci]; const rounds = cat ? enabledRounds(model, sel.ci).filter((x) => cat.rounds[x]?.mode !== 'teamfinal') : [];
   const rc = cat?.rounds?.[sel.round];
   const rows = cat && rc?.enabled ? rankRound(model, sel.ci, sel.round) : [];
   const preview = async () => { const r = await run(() => A.previewFinishRound(id, cat.id, sel.round), '已預覽'); if (r) { setPv(r.data); setOff({}); } };
@@ -218,7 +218,7 @@ function CorrectTab({ id, comp, athletes, results, reload, say }) {
   const [ci, setCi] = useState(0); const [round, setRound] = useState('Q'); const [aid, setAid] = useState(''); const [route, setRoute] = useState(0);
   const [loc, setLoc] = useState(null); const [reason, setReason] = useState(''); const [raw, setRaw] = useState('');
   const cat = comp.categories[ci]; const rc = cat?.rounds?.[round]; const mode = rc?.mode;
-  const rounds = ['Q', 'S', 'F'].filter((r) => cat?.rounds?.[r]?.enabled);
+  const rounds = ['Q', 'S', 'F'].filter((r) => cat?.rounds?.[r]?.enabled && cat.rounds[r].mode !== 'teamfinal');
   const list = athletes.filter((a) => a.categoryId === cat?.id && a.participation?.[round]).sort((a, b) => (a.participation[round].order || 0) - (b.participation[round].order || 0));
   const cur = results[round]?.routes?.[route]?.[aid];
   useEffect(() => {
@@ -287,6 +287,93 @@ function MoreTab({ id, comp, reload, say }) {
   </>;
 }
 
+
+// ── 雙人隊賽制：參數、決賽輪範本、隊伍、決賽事件更正、隊伍排名 ──
+const TYPE_ZH = { fail: '失敗', zone: 'ZONE', top: 'TOP' };
+function TeamsTab({ id, comp, athletes, teams, teamEvents, reload, say }) {
+  const tm = { enabled: false, femaleBonus: 1.5, qualifiers: 6, top: 25, zone: 10, penalty: 0.1, ...(comp.teamMode || {}) };
+  const [mode, setMode] = useState(tm); const [rows, setRows] = useState(() => (teams || []).map((t) => ({ ...t })));
+  useEffect(() => { setRows((teams || []).map((t) => ({ ...t }))); }, [teams]);
+  useEffect(() => { setMode({ ...tm }); }, [comp.teamMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const run = async (fn, ok) => { try { await fn(); say(ok); await reload(); } catch (e) { say(err(e), true); } };
+  const byId = useMemo(() => new Map(athletes.map((a) => [a.id, a])), [athletes]);
+  const nm = (aid) => { const a = byId.get(aid); return a ? `${a.bib ? '#' + a.bib + ' ' : ''}${a.name}` : aid; };
+  const used = new Set(rows.flatMap((t) => t.members));
+  const free = athletes.filter((a) => !used.has(a.id) && a.participation?.Q);
+  const [pa, setPa] = useState(''); const [pb, setPb] = useState('');
+  const addTeam = () => { if (!pa || !pb || pa === pb) return say('請選兩位不同的選手', true); setRows((rs) => [...rs, { id: undefined, name: `${byId.get(pa)?.name}＋${byId.get(pb)?.name}`, members: [pa, pb] }]); setPa(''); setPb(''); };
+  const finalRc = (() => { for (const c of comp.categories) for (const r of ['Q', 'S', 'F']) if (c.rounds?.[r]?.enabled && c.rounds[r].mode === 'teamfinal') return { c, r, rc: c.rounds[r] }; return null; })();
+  const makeFinal = () => run(async () => {
+    const cats = JSON.parse(JSON.stringify(comp.categories)); const c = cats[0];
+    c.rounds.F = { ...(c.rounds.F || {}), enabled: true, mode: 'teamfinal', routes: ['A', 'B', 'I', 'J', 'H', 'K'].map((name) => ({ name })), quota: 0,
+      finalRounds: [{ id: 'R1', name: '第一回合', routes: [0, 1] }, { id: 'R2', name: '第二回合', routes: [2, 3] }, { id: 'R3', name: '第三回合', routes: [4, 5] }] };
+    await A.saveCompCategories(id, cats);
+  }, '已建立決賽輪（3 回合：A/B、I/J、H/K）');
+  // 決賽事件：補登與作廢
+  const [ev, setEv] = useState({ athleteId: '', routeIndex: 0, type: 'fail', reason: '' });
+  const finalMembers = finalRc ? athletes.filter((a) => a.participation?.[finalRc.r]) : [];
+  const evs = (teamEvents || []).slice().sort((a, b) => b.t - a.t).slice(0, 60);
+  return <>
+    <div style={card}>
+      <b>賽制參數</b>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13, margin: '10px 0' }}>
+        <label><input type="checkbox" checked={!!mode.enabled} onChange={(e) => setMode({ ...mode, enabled: e.target.checked })} /> 啟用雙人隊賽制</label>
+        女子加成 <input style={{ ...input, width: 60 }} type="number" step="0.1" value={mode.femaleBonus} onChange={(e) => setMode({ ...mode, femaleBonus: +e.target.value })} />
+        晉級隊數 <input style={{ ...input, width: 60 }} type="number" value={mode.qualifiers} onChange={(e) => setMode({ ...mode, qualifiers: +e.target.value })} />
+        TOP <input style={{ ...input, width: 60 }} type="number" value={mode.top} onChange={(e) => setMode({ ...mode, top: +e.target.value })} />
+        ZONE <input style={{ ...input, width: 60 }} type="number" value={mode.zone} onChange={(e) => setMode({ ...mode, zone: +e.target.value })} />
+        每次失敗扣 <input style={{ ...input, width: 60 }} type="number" step="0.1" value={mode.penalty} onChange={(e) => setMode({ ...mode, penalty: +e.target.value })} />
+        <button style={btn()} onClick={() => run(() => A.saveTeamMode(id, mode), '賽制參數已儲存')}>儲存</button></div>
+      <div style={{ fontSize: 12, color: '#888', lineHeight: 1.7 }}>初賽沿用「Rumble」輪次（每條路線總分由完攀者平分）；決賽用「雙人隊決賽」輪次。決賽輪：{finalRc ? <>已設定（{finalRc.rc.routes.length} 條路線、{(finalRc.rc.finalRounds || []).length} 個回合）</> : <>尚未設定　<button style={btn('#F0E4E4', '#555')} onClick={makeFinal}>一鍵建立預設決賽輪（A/B、I/J、H/K）</button></>}。路線與回合可在「設定與組別」調整。</div>
+    </div>
+    <div style={card}>
+      <b>隊伍（{rows.length} 隊）</b>
+      <div style={{ fontSize: 12, color: '#888', margin: '4px 0 8px' }}>每隊 2 人。尚未編隊的資格賽選手：{free.length ? free.map((a) => nm(a.id)).join('、') : '無'}</div>
+      {rows.map((t, i) => <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '4px 0', fontSize: 13 }}>
+        <input style={{ ...input, width: 200 }} value={t.name} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+        <span>{t.members.map(nm).join('　')}</span>
+        <button style={btn('#F0E4E4', '#A32D2D')} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>解散</button></div>)}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
+        <select style={input} value={pa} onChange={(e) => setPa(e.target.value)}><option value="">選手 1</option>{free.map((a) => <option key={a.id} value={a.id}>{nm(a.id)}</option>)}</select>
+        <select style={input} value={pb} onChange={(e) => setPb(e.target.value)}><option value="">選手 2</option>{free.filter((a) => a.id !== pa).map((a) => <option key={a.id} value={a.id}>{nm(a.id)}</option>)}</select>
+        <button style={btn('#2D7D46')} onClick={addTeam}>＋ 組成一隊</button>
+        <button style={btn()} onClick={() => run(() => A.saveCompTeams(id, rows.map((t) => ({ id: t.id, name: t.name, members: t.members }))), '隊伍已儲存')}>儲存隊伍</button></div>
+    </div>
+    <TeamStandings id={id} comp={comp} say={say} />
+    {finalRc && <div style={card}>
+      <b>決賽事件更正</b>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0', fontSize: 13 }}>
+        <select style={input} value={ev.athleteId} onChange={(e) => setEv({ ...ev, athleteId: e.target.value })}><option value="">選手</option>{finalMembers.map((a) => <option key={a.id} value={a.id}>{nm(a.id)}</option>)}</select>
+        <select style={input} value={ev.routeIndex} onChange={(e) => setEv({ ...ev, routeIndex: +e.target.value })}>{finalRc.rc.routes.map((r, i) => <option key={i} value={i}>{r.name || `路線${i + 1}`}</option>)}</select>
+        <select style={input} value={ev.type} onChange={(e) => setEv({ ...ev, type: e.target.value })}>{Object.entries(TYPE_ZH).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <input style={{ ...input, width: 180 }} placeholder="原因（必填）" value={ev.reason} onChange={(e) => setEv({ ...ev, reason: e.target.value })} />
+        <button style={btn()} onClick={() => run(() => A.addTeamEvent(id, ev), '已補登')}>補登一筆</button></div>
+      <div style={{ fontSize: 12, color: '#888', marginBottom: 6 }}>最近 60 筆（新→舊）。補登的事件排在時間軸「現在」，若要改順序請先作廢再依序補登。</div>
+      {evs.map((e) => <div key={e.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, padding: '3px 0', opacity: e.voided ? 0.4 : 1, textDecoration: e.voided ? 'line-through' : 'none' }}>
+        <span style={{ width: 70 }}>{new Date(e.t).toLocaleTimeString('zh-TW', { hour12: false })}</span><span style={{ width: 150 }}>{nm(e.athleteId)}</span>
+        <span style={{ width: 70 }}>{finalRc.rc.routes[e.routeIndex]?.name || e.routeIndex}</span><b style={{ width: 54 }}>{TYPE_ZH[e.type]}</b><span style={{ color: '#888' }}>{e.seatLabel || ''}</span>
+        {!e.voided && <button style={btn('#F0E4E4', '#A32D2D')} onClick={() => { const reason = window.prompt('作廢原因（必填）'); if (reason) run(() => A.voidTeamEvent(id, e.id, reason), '已作廢'); }}>作廢</button>}</div>)}
+      {!evs.length && <div style={{ color: '#999', fontSize: 12 }}>尚無決賽事件</div>}
+    </div>}
+  </>;
+}
+
+function TeamStandings({ id, comp, say }) {
+  const [st, setSt] = useState(null);
+  const load = async () => { try { setSt((await A.getTeamStandings(id)).data); } catch (e) { say(err(e), true); } };
+  useEffect(() => { load(); }, [id]); // eslint-disable-line
+  const f1 = (x) => Math.round(x * 10) / 10;
+  const Table = ({ title, rows, showRounds }) => <div style={{ marginBottom: 10 }}><div style={{ fontWeight: 600, fontSize: 13, margin: '6px 0' }}>{title}</div>
+    {rows.map((r) => <div key={r.teamId} style={{ display: 'flex', gap: 8, fontSize: 13, padding: '3px 0', borderTop: '1px solid #f3e9e9' }}><b style={{ width: 28 }}>{r.rank}</b>
+      <span style={{ flex: 1 }}>{r.name}</span><span style={{ color: '#888', fontSize: 12 }}>{showRounds ? r.rounds.map((x) => f1(x.score)).join(' / ') + '　' : ''}嘗試 {r.attempts}</span><b style={{ width: 70, textAlign: 'right' }}>{f1(r.score)}</b></div>)}</div>;
+  return <div style={card}><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b>隊伍排名（即時）</b><button style={btn('#F0E4E4', '#555')} onClick={load}>重新整理</button></div>
+    {!st ? <div style={{ color: '#999', fontSize: 13 }}>載入中…</div> : <>
+      {st.unassigned?.length > 0 && <div style={{ fontSize: 12, color: '#A32D2D', margin: '6px 0' }}>⚠ 尚未編隊：{st.unassigned.map((a) => a.name).join('、')}</div>}
+      {st.final.length > 0 && <Table title="決賽" rows={st.final} showRounds />}
+      <Table title="初賽" rows={st.prelim} />
+      {!st.prelim.length && <div style={{ color: '#999', fontSize: 13 }}>尚無隊伍或成績</div>}</>}</div>;
+}
+
 export default function CompScoringPage() {
   const [sp] = useSearchParams(); const id = sp.get('comp');
   const [data, setData] = useState(null); const [msg, setMsg] = useState(null); const [tab, setTab] = useState('results');
@@ -295,14 +382,15 @@ export default function CompScoringPage() {
   useEffect(() => { if (id) reload(); }, [id, reload]);
   if (!id) return <CompPicker />;
   if (!data) return <div style={{ padding: 20 }}>載入中…{msg && <div style={{ color: '#A32D2D' }}>{msg.text}</div>}</div>;
-  const { competition: comp, athletes, results } = data;
+  const { competition: comp, athletes, results } = data; const teamsData = data.teams || []; const teamEventsData = data.teamEvents || [];
   return <div style={{ maxWidth: 980, margin: '0 auto', padding: 16 }}>
     <h2 style={{ margin: '0 0 4px', color: '#1a1a1a' }}>{comp.meta?.name || '賽事'}（新版計分管理）</h2>
     <div style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>狀態：{comp.status}　計分：{comp.scoringOpen ? '開放' : '關閉'}　選手 {athletes.length} 位</div>
     {msg && <div style={{ padding: '8px 12px', borderRadius: 8, marginBottom: 10, background: msg.bad ? '#FCEBEB' : '#E6F4EB', color: msg.bad ? '#A32D2D' : '#2D7D46', fontSize: 13 }}>{msg.text}</div>}
-    <Tabs tab={tab} setTab={setTab} list={[['results', '成績與結賽'], ['correct', '成績更正'], ['athletes', '選手'], ['seats', '裁判席位'], ['settings', '設定與組別'], ['more', '管理員・流程表・相簿']]} />
+    <Tabs tab={tab} setTab={setTab} list={[['results', '成績與結賽'], ['correct', '成績更正'], ['athletes', '選手'], ['teams', '雙人隊'], ['seats', '裁判席位'], ['settings', '設定與組別'], ['more', '管理員・流程表・相簿']]} />
     {tab === 'settings' && <SettingsTab id={id} comp={comp} reload={reload} say={say} />}
     {tab === 'athletes' && <AthletesTab id={id} comp={comp} athletes={athletes} reload={reload} say={say} />}
+    {tab === 'teams' && <TeamsTab id={id} comp={comp} athletes={athletes} teams={teamsData} teamEvents={teamEventsData} reload={reload} say={say} />}
     {tab === 'seats' && <SeatsTab id={id} comp={comp} reload={reload} say={say} />}
     {tab === 'correct' && <CorrectTab id={id} comp={comp} athletes={athletes} results={results} reload={reload} say={say} />}
     {tab === 'more' && <MoreTab id={id} comp={comp} reload={reload} say={say} />}

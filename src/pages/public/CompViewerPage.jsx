@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { publicClient } from '../../api/client';
 import { fromNew } from '../../comp/migrate/fromNew';
-import { rankRound, categoryStandings, enabledRounds, cfg } from '../../comp/engine';
+import { rankRound, categoryStandings, enabledRounds, cfg, computeBoard } from '../../comp/engine';
 import { t, useCompLang, setLang, LANGS } from '../../comp/i18n';
 
 const BASE = import.meta.env.VITE_BUILD_TARGET === 'comp' ? '' : '/comp'; // comp.redrocktaiwan.com（獨立站台）網址沒有 /comp 前綴
@@ -76,11 +76,38 @@ function scoreText(model, ci, round, d) {
   return d.score ? `${d.score}${d.attempts ? t('（{n}次）', { n: d.attempts }) : ''}` : '—';
 }
 
+
+// ── 雙人隊看板：隊別為首、隊員放隊別下，分數即時顯示（初賽分數隨完攀人數變動；決賽顯示各回合與累計）──
+const f1 = (x) => (Math.round(x * 10) / 10).toString();
+function TeamBoard({ board }) {
+  useCompLang();
+  const hasFinal = board.final.length > 0;
+  const prelimRank = new Map(board.prelim.map((r) => [r.teamId, r.rank]));
+  const Row = ({ rank, name, members, score, sub, hi }) => <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px', borderTop: `1px solid ${C.line}` }}>
+    <div style={{ width: 34, textAlign: 'center', fontWeight: 800, fontSize: 18, color: rank === 1 ? C.amber : C.text }}>{rank || '—'}</div>
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ fontWeight: 800, fontSize: 16 }}>{name}</div>
+      <div style={{ color: C.mute, fontSize: 12, marginTop: 2 }}>{members.map((m) => `${m.bib ? '#' + m.bib + ' ' : ''}${m.name}${gen(m.gender) ? '（' + gen(m.gender) + '）' : ''}`).join('　')}</div>
+      {sub && <div style={{ color: C.mute, fontSize: 11, marginTop: 2 }}>{sub}</div>}
+    </div>
+    <div style={{ textAlign: 'right', fontWeight: 800, fontSize: 18, color: hi ? C.green : C.text }}>{score}</div></div>;
+  return <>
+    {hasFinal && <><div style={{ color: C.mute, fontSize: 12, margin: '4px 0 8px' }}>{t('決賽（總分高者在前；同分比嘗試次數，再比初賽名次）')}</div>
+      <div style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}`, marginBottom: 16 }}>
+        {board.final.map((r) => <Row key={r.teamId} rank={r.rank} name={r.name} members={r.members} score={f1(r.score)} hi
+          sub={`${t('初賽第 {n} 名', { n: prelimRank.get(r.teamId) })}　${r.rounds.map((x, i) => `${t('回合')}${i + 1}：${f1(x.score)}`).join('　')}　${t('嘗試')} ${r.attempts}`} />)}</div></>}
+    <div style={{ color: C.mute, fontSize: 12, margin: '4px 0 8px' }}>{t('初賽')}・{t('分數隨完攀人數即時變動')}</div>
+    <div style={{ background: C.card, borderRadius: 14, border: `1px solid ${C.line}` }}>
+      {board.prelim.map((r) => <Row key={r.teamId} rank={r.rank} name={r.name} members={r.members} score={f1(r.score)} sub={`${t('嘗試')} ${r.attempts}`} />)}
+      {!board.prelim.length && <div style={{ padding: 16, color: C.mute }}>{t('尚無隊伍')}</div>}</div>
+  </>;
+}
+
 export default function CompViewerPage() {
   useCompLang();
   const { compId } = useParams(); const nav = useNavigate();
   const [data, setData] = useState(null); const [err, setErr] = useState('');
-  const [tab, setTab] = useState('board'); const [ci, setCi] = useState(0); const [round, setRound] = useState(null); const [sort, setSort] = useState('rank');
+  const [tabSel, setTab] = useState(null); const [ci, setCi] = useState(0); const [round, setRound] = useState(null); const [sort, setSort] = useState('rank');
   // 即時更新：SSE 推播（資料一變就通知，通常不到 1 秒）→ 收到再用版本號讀資料（沒變動只回幾十 bytes）；SSE 失敗時退回每 3 秒輪詢
   const vRef = useRef(null);
   const load = useCallback(async () => {
@@ -113,10 +140,13 @@ export default function CompViewerPage() {
     }, 50);
     return () => clearInterval(t);
   }, [auto]);
+  const isTeam = !!(data && data.teamMode && data.teamMode.enabled);
+  const tab = tabSel || (isTeam ? 'team' : 'board');
+  const board = useMemo(() => (isTeam ? computeBoard({ competition: { ...data.competition, teamMode: data.teamMode }, athletes: data.athletes, results: data.results, teams: data.teams || [], teamEvents: data.teamEvents || [] }) : null), [data, isTeam]);
   const model = useMemo(() => (data ? fromNew({ competition: data.competition, athletes: data.athletes, results: data.results }) : null), [data]);
   if (!data) return <div style={shell}><div style={{ maxWidth: 620, margin: '0 auto' }}><button style={pill(false)} onClick={() => nav(BASE || '/')}>{t('← 賽事清單')}</button><div style={{ marginTop: 20, color: err ? C.red : C.mute }}>{t(err || '載入中…')}</div></div></div>;
   const comp = data.competition; const cats = comp.categories;
-  const rounds = cats[ci] ? enabledRounds(model, ci) : []; const r = round && rounds.includes(round) ? round : (rounds.find((x) => !cats[ci].rounds[x].finished) || rounds[rounds.length - 1]);
+  const rounds = cats[ci] ? enabledRounds(model, ci).filter((x) => cfg(model, ci, x).mode !== 'teamfinal') : []; const r = round && rounds.includes(round) ? round : (rounds.find((x) => !cats[ci].rounds[x].finished) || rounds[rounds.length - 1]);
   const rows = cats[ci] && r ? rankRound(model, ci, r) : [];
   const shown = sort === 'bib' ? rows.slice().sort((a, b) => String(a.bib).localeCompare(String(b.bib), undefined, { numeric: true })) : rows;
   const std = tab === 'rank' && cats[ci] ? categoryStandings(model, ci) : null;
@@ -125,14 +155,15 @@ export default function CompViewerPage() {
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}><button style={pill(false)} onClick={() => nav(BASE || '/')}>{t('← 賽事清單')}</button><LangSwitch /></div>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '12px 0 4px' }}><h2 style={{ margin: 0, flex: 1 }}>{comp.meta.name}</h2>{comp.status === 'live' && <span style={{ background: C.red, color: '#fff', borderRadius: 6, padding: '2px 8px', fontSize: 12, fontWeight: 800 }}>LIVE</span>}</div>
     {err && <div style={{ color: C.amber, fontSize: 13 }}>{t(err)}</div>}
-    <div style={{ display: 'flex', gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>{[['board', '成績表'], ['rank', '排名'], ['schedule', '賽程']].map(([k, l]) => <button key={k} style={pill(tab === k)} onClick={() => setTab(k)}>{t(l)}</button>)}</div>
+    <div style={{ display: 'flex', gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>{(isTeam ? [['team', '隊伍排名'], ['board', '個人初賽'], ['schedule', '賽程']] : [['board', '成績表'], ['rank', '排名'], ['schedule', '賽程']]).map(([k, l]) => <button key={k} style={pill(tab === k)} onClick={() => setTab(k)}>{t(l)}</button>)}</div>
     <div style={{ display: 'flex', gap: 8, margin: '0 0 10px', flexWrap: 'wrap' }}>
       <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'results')}>{t('📥 匯出成績')}</a>
       <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'order')}>{t('📋 匯出出場序')}</a>
       <button style={pill(auto)} onClick={() => setAuto(!auto)}>{auto ? t('⏸ 停止自動捲動') : t('▶ 自動捲動')}</button>
       {tab === 'board' && cats[ci] && r && <a style={{ ...pill(false), textDecoration: 'none' }} href={exportUrl(compId, 'order-one', `?cat=${cats[ci].id}&round=${r}`)}>{t('📋 本輪出場序（含上輪名次）')}</a>}
     </div>
-    {tab !== 'schedule' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>{cats.map((c, i) => <button key={c.id} style={pill(i === ci)} onClick={() => { setCi(i); setRound(null); }}>{c.name}</button>)}</div>}
+    {tab === 'team' && board && <TeamBoard board={board} />}
+    {tab !== 'schedule' && tab !== 'team' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>{cats.map((c, i) => <button key={c.id} style={pill(i === ci)} onClick={() => { setCi(i); setRound(null); }}>{c.name}</button>)}</div>}
 
     {tab === 'board' && cats[ci] && <>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>{rounds.map((x) => <button key={x} style={pill(x === r)} onClick={() => setRound(x)}>{rn(x)}{cats[ci].rounds[x].finished ? ' ✔' : ''}</button>)}

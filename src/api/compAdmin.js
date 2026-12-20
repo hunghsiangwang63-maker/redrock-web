@@ -23,3 +23,9 @@ export const correctCompResult = (id, round, body) => client.put(`${B(id)}/resul
 export const computeCompFinal = (id) => client.post(`${B(id)}/final-standings`);
 export const saveCompScheduleEvents = (id, events) => client.put(`${B(id)}/schedule-events`, { events });
 export const saveCompPhotos = (id, albums) => client.put(`${B(id)}/photos`, { albums });
+export const saveTeamMode = (id, mode) => client.put(`${B(id)}/team-mode`, mode);
+export const getCompTeams = (id) => client.get(`${B(id)}/teams`);
+export const saveCompTeams = (id, teams) => client.put(`${B(id)}/teams`, { teams });
+export const getTeamStandings = (id) => client.get(`${B(id)}/team-standings`);
+export const addTeamEvent = (id, body) => client.post(`${B(id)}/team-events`, body);
+export const voidTeamEvent = (id, eid, reason) => client.post(`${B(id)}/team-events/${eid}/void`, { reason });

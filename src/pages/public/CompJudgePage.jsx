@@ -17,6 +17,64 @@ function Counter({ label, value, onMinus, onPlus, disabled }) {
     <button disabled={disabled} style={big(false, '#555')} onClick={onMinus}>−</button><b style={{ minWidth: 28, textAlign: 'center', fontSize: 20 }}>{value}</b><button disabled={disabled} style={big(false, '#555')} onClick={onPlus}>＋</button></div>;
 }
 
+
+// ── 雙人隊決賽：每位選手一個視窗，三顆大按鈕「失敗／ZONE／TOP」＋撤銷（3 分鐘內自己的最後一筆）──
+const newCid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const UNDO_MS = 3 * 60 * 1000;
+function TeamFinalBlock({ block, compId, token, load, locked, offset, setErr }) {
+  const [sel, setSel] = useState(null); // { athlete, team }
+  const [busy, setBusy] = useState(false);
+  const auth = { headers: { Authorization: `Bearer ${token}` } };
+  const routes = block.routes.filter((r) => r.index + 1 >= block.fromRoute && r.index + 1 <= block.toRoute);
+  const roundOf = (ri) => (block.finalRounds || []).find((r) => (r.routes || []).includes(ri));
+  const aById = new Map(block.athletes.map((a) => [a.id, a]));
+  const teams = (block.teams || []).filter((t) => t.members.some((m) => aById.has(m)))
+    .sort((x, y) => Math.min(...x.members.map((m) => aById.get(m)?.order ?? 999)) - Math.min(...y.members.map((m) => aById.get(m)?.order ?? 999)));
+  const evOf = (aid, roundId) => (block.events || []).filter((e) => e.athleteId === aid && e.roundId === roundId).sort((a, b) => a.t - b.t);
+  const mark = (aid, r) => { const rd = roundOf(r.index); if (!rd) return ''; const es = evOf(aid, rd.id).filter((e) => e.routeIndex === r.index); if (es.some((e) => e.type === 'top')) return 'T'; if (es.some((e) => e.type === 'zone')) return 'Z'; return es.length ? `×${es.length}` : ''; };
+  const isNet = (e) => !e.response || e.code === 'ECONNABORTED' || e.response.status >= 500;
+  const send = async (route, type) => {
+    const clientId = newCid(); setBusy(true); setErr('');
+    for (let i = 0; i < 6; i++) {
+      try {
+        await publicClient.post(`/comp-judge/${compId}/team-event`, { categoryId: block.categoryId, round: block.round, routeIndex: route.index, athleteId: sel.athlete.id, type, deviceTime: Date.now() + offset, clientId }, { ...auth, timeout: 10000 });
+        await load(); setBusy(false); return;
+      } catch (e) {
+        if (!isNet(e)) { setErr(msgOf(e)); setBusy(false); return; }
+        await new Promise((r) => setTimeout(r, [800, 1500, 3000, 5000, 8000, 10000][i]));
+      }
+    }
+    setErr('網路持續不穩，這一筆「尚未送出」，請確認網路後再按一次。'); setBusy(false);
+  };
+  const undo = async (ev) => {
+    setBusy(true); setErr('');
+    try { await publicClient.post(`/comp-judge/${compId}/team-event/${ev.id}/undo`, {}, { ...auth, timeout: 10000 }); await load(); } catch (e) { setErr(msgOf(e)); }
+    setBusy(false);
+  };
+  return <div>
+    <div style={{ fontSize: 13, color: '#666', margin: '4px 0 8px' }}>負責路線：{routes.map((r) => r.name).join('、')}。點選手 → 按「失敗／ZONE／TOP」。</div>
+    {teams.map((t) => <div key={t.id} style={{ border: '1px solid #eee', borderRadius: 12, padding: 10, margin: '8px 0' }}>
+      <div style={{ fontWeight: 700, marginBottom: 6 }}>{t.name}</div>
+      {t.members.filter((m) => aById.has(m)).map((m) => { const a = aById.get(m); return <button key={m} disabled={locked} onClick={() => setSel({ athlete: a, team: t })} style={{ ...big(false, '#333'), width: '100%', textAlign: 'left', margin: '3px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span><b>{a.bib}</b> {a.name}</span><span>{routes.map((r) => { const k = mark(a.id, r); return k ? `${r.name}:${k} ` : ''; })}</span></button>; })}
+    </div>)}
+    {sel && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 50 }} onClick={() => !busy && setSel(null)}>
+      <div style={{ background: '#fff', width: '100%', maxWidth: 560, borderRadius: '18px 18px 0 0', padding: 18, boxSizing: 'border-box' }} onClick={(e) => e.stopPropagation()}>
+        <b style={{ fontSize: 18 }}>{sel.athlete.bib} {sel.athlete.name}</b><span style={{ marginLeft: 8, color: '#666' }}>{sel.team.name}</span>
+        {routes.map((r) => { const rd = roundOf(r.index); const es = rd ? evOf(sel.athlete.id, rd.id) : []; return <div key={r.index} style={{ margin: '12px 0', padding: 10, background: '#FBF5F5', borderRadius: 12 }}>
+          <div style={{ marginBottom: 8, color: '#444' }}>路線 <b>{r.name}</b>　{rd ? `回合 ${rd.name || rd.id}` : ''}　本回合已嘗試 <b>{es.length}</b> 次</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button disabled={busy} style={{ ...big(true, '#854F0B'), flex: 1, minHeight: 64 }} onClick={() => send(r, 'fail')}>失敗 +1</button>
+            <button disabled={busy} style={{ ...big(true, '#2D7D46'), flex: 1, minHeight: 64 }} onClick={() => send(r, 'zone')}>ZONE</button>
+            <button disabled={busy} style={{ ...big(true, '#C0392B'), flex: 1, minHeight: 64 }} onClick={() => send(r, 'top')}>TOP</button></div>
+          <div style={{ fontSize: 12, color: '#666', marginTop: 6 }}>紀錄：{es.length ? es.map((e) => `${e.routeIndex === r.index ? '' : '(他路線)'}${{ fail: '失敗', zone: 'ZONE', top: 'TOP' }[e.type]}`).join(' → ') : '尚無'}</div>
+          {(() => { const mine = es.filter((e) => e.mine && e.routeIndex === r.index && Date.now() - e.serverAt < UNDO_MS).pop(); return mine ? <button disabled={busy} style={{ ...big(false, '#A32D2D'), marginTop: 8, minHeight: 40 }} onClick={() => undo(mine)}>撤銷上一筆（{{ fail: '失敗', zone: 'ZONE', top: 'TOP' }[mine.type]}）</button> : null; })()}
+        </div>; })}
+        <button style={{ ...big(false, '#999'), width: '100%' }} onClick={() => setSel(null)}>關閉</button>
+      </div></div>}
+  </div>;
+}
+
 export default function CompJudgePage() {
   const { compId } = useParams();
   const [token, setToken] = useState(() => { try { return localStorage.getItem(KEY(compId)) || ''; } catch { return ''; } });
@@ -24,6 +82,8 @@ export default function CompJudgePage() {
   const [sendState, setSendState] = useState(null); // null | { tries, error }
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); window.addEventListener('online', on); window.addEventListener('offline', off); return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); }; }, []);
+  const [offset, setOffset] = useState(0); // 裝置時鐘與伺服器的差（毫秒），決賽事件排序用
+  useEffect(() => { if (!token) return; const t0 = Date.now(); publicClient.get(`/comp-judge/${compId}/time`).then((r) => { const t1 = Date.now(); setOffset(r.data.now - Math.round((t0 + t1) / 2)); }).catch(() => {}); }, [compId, token]);
   const [bi, setBi] = useState(0); const [route, setRoute] = useState(null); const [ath, setAth] = useState(null); const [loc, setLoc] = useState(null); const [busy, setBusy] = useState(false);
   // 會員席位：已登入會員帳號時列出自己持有的席位（comp 獨立網域沒有會員登入狀態，導去會員端登入後會回到這一頁）
   const [mine, setMine] = useState(null);
@@ -99,7 +159,8 @@ export default function CompJudgePage() {
     {err && <div style={{ background: '#FCEBEB', padding: 10, borderRadius: 10, margin: '10px 0', color: '#A32D2D' }}>{err}</div>}
     {!data.blocks.length && <p>此席位尚未被指派路線，請洽工作人員。</p>}
     <div style={{ display: 'flex', gap: 6, margin: '10px 0', flexWrap: 'wrap' }}>{data.blocks.map((b, i) => <button key={i} style={big(i === bi)} onClick={() => setBi(i)}>{b.categoryName} {RN[b.round]}</button>)}</div>
-    {block && <div style={{ overflowX: 'auto' }}><table style={{ borderCollapse: 'collapse', width: '100%' }}>
+    {block && block.mode === 'teamfinal' && <TeamFinalBlock block={block} compId={compId} token={token} load={load} locked={locked} offset={offset} setErr={setErr} />}
+    {block && block.mode !== 'teamfinal' && <div style={{ overflowX: 'auto' }}><table style={{ borderCollapse: 'collapse', width: '100%' }}>
       <thead><tr><th style={{ textAlign: 'left', padding: 6 }}>選手</th>{block.routes.filter((r) => r.index + 1 >= block.fromRoute && r.index + 1 <= block.toRoute).map((r) => <th key={r.index} style={{ padding: 6 }}>{r.name}</th>)}</tr></thead>
       <tbody>{block.athletes.map((a) => <tr key={a.id} style={{ borderTop: '1px solid #eee' }}>
         <td style={{ padding: 6 }}><b>{a.bib}</b> {a.name}</td>
@@ -120,7 +181,13 @@ export default function CompJudgePage() {
           {loc.top && <Counter label="Top 嘗試" value={loc.topAttempts} onMinus={() => setLoc(adjustAttempts(loc, 'top', -1))} onPlus={() => setLoc(adjustAttempts(loc, 'top', 1))} />}
           <div style={{ margin: '8px 0', color: '#666' }}>本次得分：<b>{previewScore(loc).toFixed(1)}</b></div>
           <button disabled={busy} style={{ ...big(true), width: '100%' }} onClick={() => send(toStored(loc))}>送出</button></>}
-        {block.mode === 'rumble' && <>
+        {block.mode === 'rumble' && data.comp.teamMode && <>
+          <div style={{ margin: '8px 0', color: '#666' }}>目前：失敗 {loc.fails} 次{loc.completed ? '，已完攀' : ''}</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button disabled={busy || loc.completed} style={{ ...big(true, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20 }} onClick={() => send({ fails: loc.fails + 1, completed: false })}>嘗試 +1</button>
+            <button disabled={busy || loc.completed} style={{ ...big(true, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20 }} onClick={() => send({ fails: loc.fails, completed: true })}>完攀</button></div>
+          {(loc.fails > 0 || loc.completed) && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginTop: 10 }} onClick={() => send({ fails: loc.completed ? loc.fails : Math.max(0, loc.fails - 1), completed: false })}>{loc.completed ? '撤銷完攀' : '撤銷一次嘗試'}</button>}</>}
+        {block.mode === 'rumble' && !data.comp.teamMode && <>
           <div style={{ margin: '12px 0' }}><button style={big(loc.completed, '#2D7D46')} onClick={() => setLoc({ ...loc, completed: !loc.completed })}>完攀 Top</button></div>
           <Counter label="失敗次數" value={loc.fails} onMinus={() => setLoc({ ...loc, fails: Math.max(0, loc.fails - 1) })} onPlus={() => setLoc({ ...loc, fails: loc.fails + 1 })} />
           <button disabled={busy} style={{ ...big(true), width: '100%', marginTop: 10 }} onClick={() => send({ fails: loc.fails, completed: loc.completed })}>送出</button></>}
