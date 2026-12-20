@@ -123,7 +123,8 @@ export function detailHtml(model, ci, round, d, col) {
       const dot = has ? 'var(--green)' : 'transparent';
       return '<div class="rumble-lb-prob" style="background:' + (has ? dot + '22' : 'var(--bg3)') + ';border-color:' + (has ? dot : 'var(--border)') + ';" title="' + escHtml(routeName(model, ci, round, pi)) + (has ? ' · ' + sc + '分(第' + attC + '次) · 共' + arrLen + '次嘗試' : (arrLen ? ' · 共' + arrLen + '次嘗試,皆未得分' : '')) + '">' +
         '<span style="position:absolute;top:3px;left:4px;font-size:8px;font-weight:700;line-height:1;color:' + (has ? dot : 'var(--muted)') + '">' + escHtml(routeName(model, ci, round, pi)) + '</span>' +
-        (has ? '<span style="position:absolute;bottom:3px;right:2px;font-size:7px;font-weight:700;line-height:1;color:' + dot + '">' + sc + '</span><span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:9px;opacity:0.4;">/</span>' : '') + '</div>';
+        (has ? '<span style="font-size:11px;font-weight:800;line-height:1;color:' + dot + '">' + sc + '</span><span style="position:absolute;bottom:3px;right:3px;font-size:7px;line-height:1;color:' + dot + ';opacity:0.9;">' + attC + '</span>'
+          : (arrLen ? '<span style="font-size:13px;font-weight:800;line-height:1;color:var(--muted);">' + arrLen + '</span>' : '')) + '</div>';
     }).join('') + '</div>';
   }
   const ps = normalizeIfscProblems(model.results.ifsc && model.results.ifsc[round] && model.results.ifsc[round][d.id]);
