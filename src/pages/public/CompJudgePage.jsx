@@ -31,6 +31,14 @@ function RumbleCell({ v, disabled, onClick }) {
   const txt = done ? (p.fails || 0) + 1 : fail ? p.fails : '·';
   return <button disabled={disabled} onClick={onClick} style={{ width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: done ? '#fff' : fail ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>{txt}</button>;
 }
+/** 小蜘蛛人路線格子：有得分＝綠色，中間最高分、右下角拿到該分數的總嘗試次數；只有嘗試沒得分＝橘色顯示已嘗試次數；未登記＝白色。 */
+function SpiderCell({ v, disabled, onClick }) {
+  const arr = Array.isArray(v) ? v : []; const best = arr.length ? Math.max(...arr) : 0; const has = best > 0;
+  const att = has ? arr.indexOf(best) + 1 : 0;
+  const bg = has ? '#2D7D46' : arr.length ? '#FFE8CC' : '#fff'; const border = has ? '#2D7D46' : arr.length ? '#F5B971' : '#bbb';
+  return <button disabled={disabled} onClick={onClick} style={{ position: 'relative', width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: has ? '#fff' : arr.length ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>
+    {has ? <>{best}<span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.9)' }}>{att}</span></> : arr.length ? arr.length : '·'}</button>;
+}
 const msgOf = (e) => e?.response?.data?.message || e?.message || '失敗';
 const KEY = (id) => `compJudge_${id}`;
 const IS_COMP_SITE = import.meta.env.VITE_BUILD_TARGET === 'comp';
@@ -204,6 +212,8 @@ export default function CompJudgePage() {
             ? <IfscCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
             : block.mode === 'rumble'
             ? <RumbleCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
+            : block.mode === 'spider'
+            ? <SpiderCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
             : <button disabled={locked} onClick={() => openModal(a, r)} style={{ ...big(!!mark(a, r)), minWidth: 52 }}>{mark(a, r) || '·'}</button>}</td>)}</tr>)}</tbody></table>{!shownAthletes.length && <p style={{ color: '#A32D2D' }}>找不到符合「{q}」的選手</p>}</div>}
 
     {ath && loc && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 50 }} onClick={() => { if (!busy) { setAth(null); setSendState(null); } }}>
@@ -250,7 +260,7 @@ export default function CompJudgePage() {
           const add = (a) => setLoc({ ...loc, staged: [...loc.staged, a] });
           const undo = () => (loc.staged.length ? setLoc({ ...loc, staged: loc.staged.slice(0, -1) }) : setLoc({ ...loc, pop: Math.min(loc.attempts.length, loc.pop + 1) }));
           return <>
-            <div style={{ margin: '8px 0', color: '#666' }}>已登記：{loc.attempts.length ? loc.attempts.join('、') : '尚無'}</div>
+            <div style={{ margin: '8px 0', color: '#666' }}>已登記：{loc.attempts.length ? `已嘗試 ${loc.attempts.length} 次（${loc.attempts.join('、')}）` : '尚無'}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
               <button disabled={busy} style={{ ...big(taps > 0, '#854F0B'), flex: '1 1 100%', minHeight: 64, fontSize: 18 }} onClick={() => add({ t: true })}>{label}{taps ? ` ×${taps}` : ''}</button>
               {tiers.map((v, i) => <button key={i} disabled={busy} style={{ ...big(cnt(v) > 0, '#2D7D46'), flex: '1 1 40%', minHeight: 64, fontSize: 20 }} onClick={() => add({ s: v })}>{v} 分{cnt(v) ? ` ×${cnt(v)}` : ''}</button>)}</div>
