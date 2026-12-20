@@ -153,7 +153,7 @@ export default function CompJudgePage() {
   const openModal = (a, r) => {
     const cur = block.results[r.index]?.[a.id];
     setAth(a); setRoute(r);
-    setLoc(block.mode === 'ifsc' ? initLocal(cur) : block.mode === 'rumble' ? { fails: cur?.fails || 0, completed: !!cur?.completed } : { attempts: Array.isArray(cur) ? cur : [], staged: [], pop: 0 });
+    setLoc(block.mode === 'ifsc' ? initLocal(cur) : block.mode === 'rumble' ? { fails: cur?.fails || 0, completed: !!cur?.completed, tapped: 0 } : { attempts: Array.isArray(cur) ? cur : [], staged: [], pop: 0 });
   };
   // 送出：網路不穩（沒有回應、逾時或伺服器 5xx）時自動重試；視窗不關閉、明確標示「尚未送出」，直到成功或裁判取消。
   // IFSC／Rumble 是整格覆寫（重送不會重複計），可自動重試；Spider 的「附加一次嘗試」不是冪等（回應遺失但伺服器已收到時重送會多記一次），
@@ -230,14 +230,16 @@ export default function CompJudgePage() {
           {(loc.fails > 0 || loc.completed) && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginTop: 10 }} onClick={() => send({ fails: loc.completed ? loc.fails : Math.max(0, loc.fails - 1), completed: false })}>{loc.completed ? '撤銷完攀' : '撤銷一次嘗試'}</button>}</>}
         {block.mode === 'rumble' && !data.comp.teamMode && (() => {
           const saved = block.results[route.index]?.[ath.id]; const sFails = saved?.fails || 0, sDone = !!saved?.completed;
-          const changed = loc.fails !== sFails || loc.completed !== sDone; const label = data.comp.attemptLabel || '本次嘗試';
+          // 這次登記：「本次嘗試」按 n 次後按 TOP，視為同一次嘗試拿到 TOP（不再 +1）；直接按 TOP 則是下一次嘗試
+          const eff = sDone ? sFails : sFails + loc.tapped - (loc.completed && loc.tapped > 0 ? 1 : 0);
+          const changed = loc.tapped > 0 || (loc.completed && !sDone); const label = data.comp.attemptLabel || '本次嘗試';
           return <>
             <div style={{ margin: '8px 0', color: '#666' }}>已登記：失敗 {sFails} 次{sDone ? `，TOP（第 ${sFails + 1} 次）` : ''}</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button disabled={busy || loc.completed} style={{ ...big(loc.fails > sFails, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed ? .6 : 1 }} onClick={() => setLoc({ ...loc, fails: loc.fails + 1 })}>{label}{loc.fails > sFails ? ` ×${loc.fails - sFails}` : ''}</button>
-              <button disabled={busy || loc.completed} style={{ ...big(loc.completed, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed && sDone ? .5 : 1 }} onClick={() => setLoc({ ...loc, completed: true })}>TOP</button></div>
-            <div style={{ margin: '10px 0', fontSize: 16 }}>這次登記：{loc.completed ? <b>TOP，第 {loc.fails + 1} 次拿到</b> : <b>失敗 {loc.fails} 次（沒拿到 TOP）</b>}</div>
-            <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ fails: loc.fails, completed: loc.completed })}>送出</button></>;
+              <button disabled={busy || loc.completed} style={{ ...big(loc.tapped > 0, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed && !loc.tapped ? .4 : 1 }} onClick={() => setLoc({ ...loc, tapped: loc.tapped + 1 })}>{label}{loc.tapped ? ` ×${loc.tapped}` : ''}</button>
+              <button disabled={busy || loc.completed} style={{ ...big(loc.completed && !sDone, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed && sDone ? .5 : 1 }} onClick={() => setLoc({ ...loc, completed: true })}>TOP</button></div>
+            <div style={{ margin: '10px 0', fontSize: 16 }}>這次登記：{loc.completed ? <b>TOP，第 {eff + 1} 次拿到</b> : <b>失敗 {eff} 次（沒拿到 TOP）</b>}</div>
+            <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ fails: eff, completed: loc.completed })}>送出</button></>;
         })()}
         {block.mode === 'spider' && (() => {
           const tiers = route.tiers || (route.points != null ? [route.points] : []); const label = data.comp.attemptLabel || '本次嘗試';
