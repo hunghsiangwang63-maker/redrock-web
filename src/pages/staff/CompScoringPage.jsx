@@ -59,11 +59,11 @@ function SettingsTab({ id, comp, reload, say }) {
               路線 <input style={{ ...input, width: 60 }} type="number" min="2" max="20" value={rc.routes?.length || 0} disabled={rc.finished} onChange={(e) => setRoutes(ci, r, Math.max(0, +e.target.value))} />
               晉級人數 <input style={{ ...input, width: 60 }} type="number" min="0" value={rc.quota || 0} onChange={(e) => setRound(ci, r, { quota: +e.target.value })} />
               {rc.finished && <span style={{ color: '#2D7D46' }}>✔ 已結束</span>}
-              <details style={{ flexBasis: '100%', marginLeft: 90 }}><summary style={{ cursor: 'pointer', color: '#888', fontSize: 12 }}>路線名稱{rc.mode === 'rumble' || rc.mode === 'spider' ? '與各自總分' : ''}（空白＝預設 B1、B2…）</summary>
+              <details style={{ flexBasis: '100%', marginLeft: 90 }}><summary style={{ cursor: 'pointer', color: '#888', fontSize: 12 }}>路線名稱{rc.mode === 'rumble' || rc.mode === 'spider' ? '與各自總分' : ''}（空白＝預設 B1、B2…）{comp.status === 'live' ? '　🔒 賽事進行中，路線名稱已鎖定' : ''}</summary>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '6px 0' }}>
                   {(rc.routes || []).map((rt, i) => <span key={i} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                     <span style={{ color: '#999', width: 18, textAlign: 'right' }}>{i + 1}</span>
-                    <input style={{ ...input, width: 84 }} value={rt?.name || ''} placeholder={`B${i + 1}`} maxLength={12} onChange={(e) => setRoute(ci, r, i, { name: e.target.value })} />
+                    <input style={{ ...input, width: 84 }} value={rt?.name || ''} placeholder={`B${i + 1}`} maxLength={12} disabled={comp.status === 'live'} title={comp.status === 'live' ? '賽事進行中不可更改路線名稱（要改請先把狀態調回「尚未開始」）' : ''} onChange={(e) => setRoute(ci, r, i, { name: e.target.value })} />
                     {(rc.mode === 'rumble' || rc.mode === 'spider') && <input style={{ ...input, width: 66 }} type="number" min="0" value={rt?.points ?? ''} placeholder={String(rc.defaultPoints ?? 1000)} title="這條路線的總分（空白＝輪次預設）" onChange={(e) => setRoute(ci, r, i, { points: e.target.value === '' ? undefined : +e.target.value })} />}
                   </span>)}
                 </div></details>

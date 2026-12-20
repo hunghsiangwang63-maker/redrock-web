@@ -234,21 +234,22 @@ export default function CompJudgePage() {
           return <>
             <div style={{ margin: '8px 0', color: '#666' }}>已登記：失敗 {sFails} 次{sDone ? `，TOP（第 ${sFails + 1} 次）` : ''}</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button disabled={busy || loc.completed} style={{ ...big(true, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed ? .4 : 1 }} onClick={() => setLoc({ ...loc, fails: loc.fails + 1 })}>{label}</button>
-              <button disabled={busy || loc.completed} style={{ ...big(true, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed ? .4 : 1 }} onClick={() => setLoc({ ...loc, completed: true })}>TOP</button></div>
+              <button disabled={busy || loc.completed} style={{ ...big(loc.fails > sFails, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed ? .6 : 1 }} onClick={() => setLoc({ ...loc, fails: loc.fails + 1 })}>{label}{loc.fails > sFails ? ` ×${loc.fails - sFails}` : ''}</button>
+              <button disabled={busy || loc.completed} style={{ ...big(loc.completed, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed && sDone ? .5 : 1 }} onClick={() => setLoc({ ...loc, completed: true })}>TOP</button></div>
             <div style={{ margin: '10px 0', fontSize: 16 }}>這次登記：{loc.completed ? <b>TOP，第 {loc.fails + 1} 次拿到</b> : <b>失敗 {loc.fails} 次（沒拿到 TOP）</b>}</div>
             <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ fails: loc.fails, completed: loc.completed })}>送出</button></>;
         })()}
         {block.mode === 'spider' && (() => {
           const tiers = route.tiers || (route.points != null ? [route.points] : []); const label = data.comp.attemptLabel || '本次嘗試';
           const kept = loc.attempts.length - loc.pop; const all = [...loc.attempts.slice(0, kept), ...loc.staged]; const changed = loc.pop > 0 || loc.staged.length > 0;
+          const cnt = (v) => loc.staged.filter((x) => x === v).length;
           const add = (v) => setLoc({ ...loc, staged: [...loc.staged, v] });
           const undo = () => (loc.staged.length ? setLoc({ ...loc, staged: loc.staged.slice(0, -1) }) : setLoc({ ...loc, pop: Math.min(loc.attempts.length, loc.pop + 1) }));
           return <>
             <div style={{ margin: '8px 0', color: '#666' }}>已登記：{loc.attempts.length ? loc.attempts.join('、') : '尚無'}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
-              <button disabled={busy} style={{ ...big(true, '#854F0B'), flex: '1 1 100%', minHeight: 64, fontSize: 18 }} onClick={() => add(0)}>{label}（沒得分，第 {all.length + 1} 次）</button>
-              {tiers.map((v, i) => <button key={i} disabled={busy} style={{ ...big(true, '#2D7D46'), flex: '1 1 40%', minHeight: 64, fontSize: 20 }} onClick={() => add(v)}>{v} 分</button>)}</div>
+              <button disabled={busy} style={{ ...big(loc.staged.includes(0), '#854F0B'), flex: '1 1 100%', minHeight: 64, fontSize: 18 }} onClick={() => add(0)}>{label}（沒得分，第 {all.length + 1} 次）{cnt(0) ? ` ×${cnt(0)}` : ''}</button>
+              {tiers.map((v, i) => <button key={i} disabled={busy} style={{ ...big(loc.staged.includes(v), '#2D7D46'), flex: '1 1 40%', minHeight: 64, fontSize: 20 }} onClick={() => add(v)}>{v} 分{cnt(v) ? ` ×${cnt(v)}` : ''}</button>)}</div>
             <div style={{ margin: '8px 0', fontSize: 16 }}>送出後：{all.length ? all.join('、') : '尚無'}{all.length ? `（共 ${all.length} 次）` : ''}</div>
             {changed && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginBottom: 8 }} onClick={undo}>復原上一步</button>}
             <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ pop: loc.pop, appendMany: loc.staged })}>送出</button></>;
