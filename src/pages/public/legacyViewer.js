@@ -85,7 +85,7 @@ const colorOf = (model, ci) => (model.categories[ci] && model.categories[ci].col
 
 // ── 單一選手的路線格子（舊版 buildAthleteLiveCards 的 detail 區塊）──
 function ifscCellHtml(name, p, col) {
-  const hasTop = !!p.top, hasZone = !!p.zone && !p.top, hasTried = !hasTop && !hasZone && !!p.tried, hasFail = !hasTop && !hasZone && !hasTried && p.fails > 0;
+  const hasTop = !!p.top, hasZone = !!p.zone && !p.top, hasTried = !hasTop && !hasZone && !!p.tried, hasFail = false; // IFSC 的「只有失敗」不對觀眾顯示（大亂鬥的失敗次數走另一個畫面，不經過這裡）
   const bg = hasTop ? col : hasZone ? col + '44' : hasTried ? '#B8B8C2' : hasFail ? '#FFE8CC' : 'var(--bg3)';
   const border = hasTop || hasZone ? col : hasTried ? '#7a7a8a' : hasFail ? '#F5B971' : 'var(--border)';
   const att = hasTop ? String(p.topAttempts) : hasZone ? String(p.zoneAttempts) : '';
