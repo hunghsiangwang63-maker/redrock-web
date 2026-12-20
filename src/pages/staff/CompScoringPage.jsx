@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import * as A from '../../api/compAdmin';
 import { getStaffList } from '../../api/staff';
+import { downloadFile } from '../../utils/downloadFile';
 import { initLocal, toggleZone, toggleTop, toggleTried, adjustFails, adjustAttempts, toStored, previewScore } from '../../comp/engine/ifscEdit';
 import { fromNew } from '../../comp/migrate/fromNew';
 import { rankRound, enabledRounds } from '../../comp/engine';
@@ -58,6 +59,7 @@ function SettingsTab({ id, comp, reload, say }) {
               <select style={input} value={rc.mode} disabled={rc.finished} onChange={(e) => setRound(ci, r, { mode: e.target.value })}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
               路線 <input style={{ ...input, width: 60 }} type="number" min="2" max="20" value={rc.routes?.length || 0} disabled={rc.finished} onChange={(e) => setRoutes(ci, r, Math.max(0, +e.target.value))} />
               晉級人數 <input style={{ ...input, width: 60 }} type="number" min="0" value={rc.quota || 0} onChange={(e) => setRound(ci, r, { quota: +e.target.value })} />
+              {r !== 'F' && <span title="晉級名額中保障的男／女最低人數（總和不得超過晉級人數；0＝不保障）">　性別保障 男 <input style={{ ...input, width: 46 }} type="number" min="0" value={rc.genderQuota?.male || 0} onChange={(e) => setRound(ci, r, { genderQuota: { male: Math.max(0, +e.target.value || 0), female: rc.genderQuota?.female || 0 } })} /> 女 <input style={{ ...input, width: 46 }} type="number" min="0" value={rc.genderQuota?.female || 0} onChange={(e) => setRound(ci, r, { genderQuota: { male: rc.genderQuota?.male || 0, female: Math.max(0, +e.target.value || 0) } })} /></span>}
               {rc.mode === 'spider' && <>　預設三種分數 {[0, 1, 2].map((k) => <input key={k} style={{ ...input, width: 56, marginRight: 4 }} type="number" min="1" max="1000" value={rc.defaultTiers?.[k] ?? ''} disabled={comp.status === 'live'} placeholder={`分數${k + 1}`} onChange={(e) => { const t = [rc.defaultTiers?.[0], rc.defaultTiers?.[1], rc.defaultTiers?.[2]]; t[k] = e.target.value === '' ? undefined : +e.target.value; const clean = t.filter((v) => v != null); setRound(ci, r, { defaultTiers: clean.length ? clean : undefined }); }} />)}</>}
               {rc.finished && <span style={{ color: '#2D7D46' }}>✔ 已結束</span>}
               <details style={{ flexBasis: '100%', marginLeft: 90 }}><summary style={{ cursor: 'pointer', color: '#888', fontSize: 12 }}>路線名稱{rc.mode === 'rumble' ? '與各自總分' : rc.mode === 'spider' ? '與各自的三種分數' : ''}（空白＝預設 B1、B2…）{comp.status === 'live' ? '　🔒 賽事進行中，路線名稱與分數已鎖定' : ''}</summary>
@@ -186,6 +188,8 @@ function ResultsTab({ id, comp, athletes, results, reload, say }) {
   const rows = cat && rc?.enabled ? rankRound(model, sel.ci, sel.round) : [];
   const preview = async () => { const r = await run(() => A.previewFinishRound(id, cat.id, sel.round), '已預覽'); if (r) { setPv(r.data); setOff({}); } };
   const advIds = pv ? pv.advancers.filter((a) => !off[a.id]).map((a) => a.id) : null;
+  const [recalcPv, setRc] = useState(null);
+  const dl = async (kind, params, label) => { try { await downloadFile(`/comp-public/${id}/export/${kind}`, { params, filename: `${comp.meta?.name || '比賽'}_${label}.xlsx` }); say('已下載'); } catch (e) { say(`下載失敗：${e.message || ''}`, true); } };
   return <>
     <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
       <select style={input} value={sel.ci} onChange={(e) => { setSel({ ci: +e.target.value, round: 'Q' }); setPv(null); }}>{comp.categories.map((c, i) => <option key={c.id} value={i}>{c.name}</option>)}</select>
@@ -209,6 +213,26 @@ function ResultsTab({ id, comp, athletes, results, reload, say }) {
         <button style={{ ...btn(), marginTop: 10 }} onClick={() => { if (window.confirm('確認結束此輪次？')) run(async () => { const r = await A.finishRound(id, cat.id, sel.round, advIds); setPv(null); return r; }, '已結束'); }}>✓ 確認結束{sel.round !== 'F' ? '並晉級' : ''}</button>
       </>}
     </div>}
+    <div style={card}>
+      <b>重新計算排名</b><span style={{ fontSize: 12, color: '#888', marginLeft: 8 }}>已結束的輪次，成績更正或名單有變後使用；決賽不處理</span>
+      <div style={{ margin: '8px 0' }}><button style={btn('#2D7D46')} onClick={() => run(async () => { const r = await A.previewRecalc(id); setRc(r.data); }, '已預覽（尚未寫入）')}>預覽變動</button></div>
+      {recalcPv && (recalcPv.steps.length === 0 || recalcPv.changeCount === 0
+        ? <div style={{ fontSize: 13, color: '#2D7D46' }}>目前沒有需要調整的名單（晉級名單與下一輪一致）{recalcPv.orderChanged ? '；出場序會依最新排名重排' : ''}</div>
+        : <div style={{ fontSize: 13 }}>
+          {recalcPv.steps.filter((x) => x.adds.length || x.removes.length).map((x, i) => <div key={i} style={{ padding: '4px 0', borderTop: i ? '0.5px solid #F0E4E4' : 'none' }}>
+            <b>{x.categoryName} {RN[x.round]} → {RN[x.nextRound]}</b>（晉級 {x.advancerCount} 人）
+            {x.adds.length > 0 && <div style={{ color: '#2D7D46' }}>＋補進：{x.adds.map((n) => `${n.bib || ''} ${n.name}`.trim()).join('、')}</div>}
+            {x.removes.length > 0 && <div style={{ color: '#A32D2D' }}>－移出（不再晉級且沒有成績）：{x.removes.map((n) => `${n.bib || ''} ${n.name}`.trim()).join('、')}</div>}</div>)}
+          <div style={{ color: '#888', margin: '6px 0' }}>已有分數或嘗試紀錄的選手一律保留；下一輪出場序會依最新排名重排。</div></div>)}
+      {recalcPv && <button style={{ ...btn(), marginTop: 6 }} onClick={() => { if (window.confirm('確認依目前成績重新計算並更新下一輪名單與出場序？')) run(async () => { const r = await A.recalcRanks(id); setRc(null); return r; }, '已重新計算'); }}>✓ 確認重新計算</button>}
+    </div>
+    <div style={card}>
+      <b>匯出 Excel</b>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
+        <button style={btn('#555')} onClick={() => dl('results', {}, '成績')}>⬇ 全部成績</button>
+        <button style={btn('#555')} onClick={() => dl('order', {}, '出場序')}>⬇ 全部出場序</button>
+        <button style={btn('#555')} disabled={!cat || sel.round === 'F' && !cat.rounds.F?.enabled} onClick={() => dl('order-one', { cat: cat.id, round: sel.round }, `${cat.name}${RN[sel.round]}_出場序`)}>⬇ 目前組別與輪次的出場序</button></div>
+    </div>
     <div style={card}>
       <b>最終名次</b>
       <div style={{ margin: '8px 0' }}><button style={btn(comp.status === 'ended' ? '#C0392B' : '#999')} disabled={comp.status !== 'ended'} onClick={() => run(() => A.computeCompFinal(id).then((r) => r.data), '最終名次已計算，可到報名紀錄「拉取成績」')}>計算最終名次</button>

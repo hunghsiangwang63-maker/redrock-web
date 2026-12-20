@@ -29,3 +29,5 @@ export const saveCompTeams = (id, teams) => client.put(`${B(id)}/teams`, { teams
 export const getTeamStandings = (id) => client.get(`${B(id)}/team-standings`);
 export const addTeamEvent = (id, body) => client.post(`${B(id)}/team-events`, body);
 export const voidTeamEvent = (id, eid, reason) => client.post(`${B(id)}/team-events/${eid}/void`, { reason });
+export const previewRecalc = (id) => client.post(`${B(id)}/recalc-preview`);
+export const recalcRanks = (id) => client.post(`${B(id)}/recalc`);
