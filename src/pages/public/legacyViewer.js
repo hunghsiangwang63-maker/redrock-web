@@ -4,6 +4,7 @@
  */
 import { cfg, enabledRounds, rankRound, categoryStandings } from '../../comp/engine';
 import { normalizeIfscProblems } from '../../comp/engine/model.js';
+import { tierColor } from '../../comp/engine/tierColor.js';
 import { rumbleCompleters, rumbleRouteScore, spiderRouteScore, spiderAttempts, spiderRouteAttemptCount, athleteResult } from '../../comp/engine/scoring.js';
 import { finalPlayerRound } from '../../comp/engine/team.js';
 
@@ -120,7 +121,7 @@ export function detailHtml(model, ci, round, d, col) {
   if (cf.mode === 'spider') {
     return '<div class="rumble-lb-probs">' + Array.from({ length: n }, (_, pi) => {
       const sc = spiderRouteScore(model, d.id, round, pi); const has = sc > 0; const arrLen = spiderAttempts(model, d.id, round, pi).length; const attC = spiderRouteAttemptCount(model, d.id, round, pi);
-      const dot = has ? 'var(--green)' : 'transparent';
+      const dot = has ? tierColor(cf.probTiers && cf.probTiers[pi], sc) : 'transparent';
       return '<div class="rumble-lb-prob" style="background:' + (has ? dot + '22' : 'var(--bg3)') + ';border-color:' + (has ? dot : 'var(--border)') + ';" title="' + escHtml(routeName(model, ci, round, pi)) + (has ? ' · ' + sc + '分(第' + attC + '次) · 共' + arrLen + '次嘗試' : (arrLen ? ' · 共' + arrLen + '次嘗試,皆未得分' : '')) + '">' +
         '<span style="position:absolute;top:3px;left:4px;font-size:8px;font-weight:700;line-height:1;color:' + (has ? dot : 'var(--muted)') + '">' + escHtml(routeName(model, ci, round, pi)) + '</span>' +
         (has ? '<span style="font-size:11px;font-weight:800;line-height:1;color:' + dot + '">' + sc + '</span><span style="position:absolute;bottom:3px;right:3px;font-size:7px;line-height:1;color:' + dot + ';opacity:0.9;">' + attC + '</span>'

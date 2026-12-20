@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { publicClient, memberClient } from '../../api/client';
+import { tierColor } from '../../comp/engine/tierColor';
 import { initLocal, toggleZone, toggleTop, topAfterZoneRetry, toggleTried, adjustFails, adjustAttempts, toStored, previewScore } from '../../comp/engine/ifscEdit';
 
 // 新版計分：裁判頁（免登入，用臨時代碼；會員席位登入之後再接）。網址：/comp/judge/<賽事代號>
@@ -32,10 +33,10 @@ function RumbleCell({ v, disabled, onClick }) {
   return <button disabled={disabled} onClick={onClick} style={{ width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: done ? '#fff' : fail ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>{txt}</button>;
 }
 /** 小蜘蛛人路線格子：有得分＝綠色，中間最高分、右下角拿到該分數的總嘗試次數；只有嘗試沒得分＝橘色顯示已嘗試次數；未登記＝白色。 */
-function SpiderCell({ v, disabled, onClick }) {
+function SpiderCell({ v, tiers, disabled, onClick }) {
   const arr = Array.isArray(v) ? v : []; const best = arr.length ? Math.max(...arr) : 0; const has = best > 0;
   const att = has ? arr.indexOf(best) + 1 : 0;
-  const bg = has ? '#2D7D46' : arr.length ? '#FFE8CC' : '#fff'; const border = has ? '#2D7D46' : arr.length ? '#F5B971' : '#bbb';
+  const tc = has ? tierColor(tiers, best) : ''; const bg = has ? tc : arr.length ? '#FFE8CC' : '#fff'; const border = has ? tc : arr.length ? '#F5B971' : '#bbb';
   return <button disabled={disabled} onClick={onClick} style={{ position: 'relative', width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: has ? '#fff' : arr.length ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>
     {has ? <>{best}<span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.9)' }}>{att}</span></> : arr.length ? arr.length : '·'}</button>;
 }
@@ -213,7 +214,7 @@ export default function CompJudgePage() {
             : block.mode === 'rumble'
             ? <RumbleCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
             : block.mode === 'spider'
-            ? <SpiderCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
+            ? <SpiderCell v={block.results[r.index]?.[a.id]} tiers={r.tiers} disabled={locked} onClick={() => openModal(a, r)} />
             : <button disabled={locked} onClick={() => openModal(a, r)} style={{ ...big(!!mark(a, r)), minWidth: 52 }}>{mark(a, r) || '·'}</button>}</td>)}</tr>)}</tbody></table>{!shownAthletes.length && <p style={{ color: '#A32D2D' }}>找不到符合「{q}」的選手</p>}</div>}
 
     {ath && loc && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 50 }} onClick={() => { if (!busy) { setAth(null); setSendState(null); } }}>
@@ -263,7 +264,7 @@ export default function CompJudgePage() {
             <div style={{ margin: '8px 0', color: '#666' }}>已登記：{loc.attempts.length ? `已嘗試 ${loc.attempts.length} 次（${loc.attempts.join('、')}）` : '尚無'}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
               <button disabled={busy} style={{ ...big(taps > 0, '#854F0B'), flex: '1 1 100%', minHeight: 64, fontSize: 18 }} onClick={() => add({ t: true })}>{label}{taps ? ` ×${taps}` : ''}</button>
-              {tiers.map((v, i) => <button key={i} disabled={busy} style={{ ...big(cnt(v) > 0, '#2D7D46'), flex: '1 1 40%', minHeight: 64, fontSize: 20 }} onClick={() => add({ s: v })}>{v} 分{cnt(v) ? ` ×${cnt(v)}` : ''}</button>)}</div>
+              {tiers.map((v, i) => <button key={i} disabled={busy} style={{ ...big(cnt(v) > 0, tierColor(tiers, v)), flex: '1 1 40%', minHeight: 64, fontSize: 20 }} onClick={() => add({ s: v })}>{v} 分{cnt(v) ? ` ×${cnt(v)}` : ''}</button>)}</div>
             <div style={{ margin: '8px 0', fontSize: 16 }}>送出後：{all.length ? all.join('、') : '尚無'}{all.length ? `（共 ${all.length} 次）` : ''}</div>
             {changed && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginBottom: 8 }} onClick={undo}>復原上一步</button>}
             <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ pop: loc.pop, appendMany: staged })}>送出</button></>;
