@@ -92,6 +92,42 @@ function FlyerImg({ season, width }) {
     </div>
   );
 }
+// ── 雪橇的星塵尾巴：極光配色（金→青綠→紫）的飄動光帶＋四角星閃爍（參考使用者提供的極光星塵風格）。圖朝左，尾巴畫在右側；A 隻翻面後自然在左 ──
+const SPARKS = [[16, 60, 5, 0], [40, 50, 8, .4], [62, 36, 5, .9], [86, 30, 10, .2], [108, 38, 6, 1.1], [130, 52, 9, .6], [152, 70, 5, 1.3], [172, 82, 8, .1],
+  [194, 78, 6, .8], [214, 66, 9, 1.0], [232, 46, 5, .3], [226, 28, 7, 1.4], [74, 66, 4, 1.2], [120, 70, 4, .5], [186, 56, 4, .7], [244, 60, 4, 1.5], [30, 44, 4, .35], [100, 62, 5, .95], [146, 34, 4, 1.15], [166, 50, 6, .55], [206, 100, 5, .25], [240, 84, 4, .85], [52, 76, 4, 1.35], [180, 96, 4, 1.05]];
+const DOTS = [[28, 70, 1.4], [52, 62, 1.2], [96, 48, 1.5], [140, 40, 1.2], [162, 62, 1.4], [204, 92, 1.3], [222, 80, 1.5], [238, 36, 1.2], [60, 28, 1.2], [118, 24, 1.4], [176, 30, 1.2], [90, 74, 1.3]];
+function StarTrail({ length }) {
+  const W = 260, H = 120;
+  return (
+    <svg className="rr-ss-trail" viewBox={`0 0 ${W} ${H}`} style={{ width: length, height: length * H / W }} aria-hidden="true">
+      <defs>
+        <linearGradient id="rrTrG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={W} y2="0">
+          <stop offset="0" stopColor="#FFD35A" /><stop offset=".22" stopColor="#FFE9A0" /><stop offset=".42" stopColor="#4FE3C1" />
+          <stop offset=".68" stopColor="#8E7BFF" /><stop offset="1" stopColor="#B07BFF" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="rrTrF" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={W} y2="0">
+          <stop offset="0" stopColor="#fff" /><stop offset=".7" stopColor="#fff" stopOpacity=".85" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <mask id="rrTrM"><rect width={W} height={H} fill="url(#rrTrF)" /></mask>
+        <filter id="rrTrB" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3.2" /></filter>
+        <path id="rrSpark" d="M0,-1 L.2,-.2 L1,0 L.2,.2 L0,1 L-.2,.2 L-1,0 L-.2,-.2Z" />
+      </defs>
+      <g mask="url(#rrTrM)" fill="none" strokeLinecap="round">
+        <g filter="url(#rrTrB)" opacity=".85">
+          <path d="M0,62 C40,58 70,18 120,36 S190,102 232,72 S250,34 218,24" stroke="url(#rrTrG)" strokeWidth="14" />
+          <path d="M0,66 C46,72 82,32 126,50 S186,110 228,84" stroke="url(#rrTrG)" strokeWidth="9" opacity=".7" />
+        </g>
+        <path d="M0,62 C40,58 70,18 120,36 S190,102 232,72 S250,34 218,24" stroke="url(#rrTrG)" strokeWidth="5" opacity=".95" />
+        <path d="M0,65 C44,64 76,26 122,44 S188,104 230,78 S250,42 226,30" stroke="#FFF6D0" strokeWidth="1.8" opacity=".95" />
+        <path d="M0,60 C38,50 72,12 118,28 S182,92 226,62" stroke="url(#rrTrG)" strokeWidth="2.6" opacity=".8" />
+        <path d="M0,68 C50,76 84,38 128,56 S186,112 224,90" stroke="url(#rrTrG)" strokeWidth="2.2" opacity=".6" />
+      </g>
+      {DOTS.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 3 ? '#FFFFFF' : '#FFE08A'} className="rr-ss-tw" style={{ animationDelay: `${(i % 6) * .25}s` }} />)}
+      {SPARKS.map(([x, y, r, d], i) => <use key={i} href="#rrSpark" transform={`translate(${x} ${y}) scale(${r})`} fill={i % 3 === 0 ? '#FFFFFF' : i % 3 === 1 ? '#FFC53D' : '#9CF3DC'} stroke={i % 3 === 0 ? '#FFB020' : i % 3 === 1 ? '#E39A00' : '#2BBF9C'} strokeWidth=".11" className="rr-ss-tw" style={{ animationDelay: `${d}s` }} />)}
+    </svg>
+  );
+}
+
 export function FlyingThing({ season }) {
   const f = season.flyer;
   const ok1 = useSeasonAsset(season, f && f.frames ? f.frames[0] : null);
@@ -104,8 +140,8 @@ export function FlyingThing({ season }) {
   const flipB = hasImg ? f.faces === 'right' : f.fallbackFlip === 'b';
   return (
     <div className="rr-ss-fly-wrap" aria-hidden="true">
-      <div className="rr-ss-fly-a"><div className="rr-ss-bob" style={{ transform: flipA ? 'scaleX(-1)' : 'none' }}>{hasImg && f.trail ? <span className="rr-ss-trail" style={{ '--tl': `${f.trail.length || 170}px` }} /> : null}{hasImg ? <FlyerImg season={season} width={f.widthA} /> : f.fallbackA()}</div></div>
-      <div className="rr-ss-fly-b"><div className="rr-ss-bob" style={{ transform: flipB ? 'scaleX(-1)' : 'none' }}>{hasImg && f.trail ? <span className="rr-ss-trail" style={{ '--tl': `${f.trail.length || 170}px` }} /> : null}{hasImg ? <FlyerImg season={season} width={f.widthB} /> : f.fallbackB()}</div></div>
+      <div className="rr-ss-fly-a"><div className="rr-ss-bob" style={{ transform: flipA ? 'scaleX(-1)' : 'none' }}>{hasImg && f.trail ? <StarTrail length={f.trail.length || 230} /> : null}{hasImg ? <FlyerImg season={season} width={f.widthA} /> : f.fallbackA()}</div></div>
+      <div className="rr-ss-fly-b"><div className="rr-ss-bob" style={{ transform: flipB ? 'scaleX(-1)' : 'none' }}>{hasImg && f.trail ? <StarTrail length={f.trail.length || 230} /> : null}{hasImg ? <FlyerImg season={season} width={f.widthB} /> : f.fallbackB()}</div></div>
     </div>
   );
 }
