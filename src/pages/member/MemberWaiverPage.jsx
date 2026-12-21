@@ -53,6 +53,7 @@ export default function MemberWaiverPage() {
   const { member, updateMember } = useMember();
   const navigate = useNavigate();
   const sigRef = useRef(null);
+  const childSigRef = useRef(null);
   const playerRef = useRef(null);
   const watchedSecondsRef = useRef(new Set());
   const progressIntervalRef = useRef(null);
@@ -244,6 +245,7 @@ export default function MemberWaiverPage() {
     try {
       const signatureData = sigRef.current.toDataURL();
       const payload = { signatureData };
+      if (forChildId && childSigRef.current && !childSigRef.current.isEmpty()) payload.childSignatureData = childSigRef.current.toDataURL();
       if (needsWaiverSection) {
         Object.assign(payload, {
           parentEmail: parentEmail.trim(), parentName: parentName.trim(),
@@ -483,6 +485,14 @@ export default function MemberWaiverPage() {
           <button onClick={() => sigRef.current?.clear()} style={{ marginTop: 8, fontSize: 12, color: '#8B1A1A', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{t('清除重簽')}</button>
         </div>
       </div>
+      {forChildId && <div style={s.card}>
+        <div style={s.cardPad}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#333', marginBottom: 6, textAlign: 'left' }}>{t('✍️ 小朋友自己的簽名（選填）')}</div>
+          <div style={{ fontSize: 12, color: '#777', marginBottom: 8, textAlign: 'left', lineHeight: 1.6 }}>{t('請讓小朋友親自簽自己的名字。年紀太小無法簽名可先留空，日後參加體驗課程需要保險時再補。此簽名會用於小朋友的保險要保書。')}</div>
+          <SignaturePad ref={childSigRef} height={140} />
+          <button onClick={() => childSigRef.current?.clear()} style={{ marginTop: 8, fontSize: 12, color: '#8B1A1A', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{t('清除重簽')}</button>
+        </div>
+      </div>}
 
       <div style={{ margin: '0 20px' }}>
         {error && <div style={{ color: '#A32D2D', fontSize: 12, marginBottom: 10, textAlign: 'left' }}>{error}</div>}
