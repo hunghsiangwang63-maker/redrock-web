@@ -9,13 +9,16 @@ const RN = { Q: '資格賽', S: '準決賽', F: '決賽' };
 const input = { height: 44, borderRadius: 10, border: '1px solid #ddd', padding: '0 12px', fontSize: 18, letterSpacing: 2, textTransform: 'uppercase', width: '100%', boxSizing: 'border-box' };
 const big = (on, c = '#C0392B') => ({ minHeight: 48, borderRadius: 12, border: `2px solid ${c}`, background: on ? c : '#fff', color: on ? '#fff' : c, fontSize: 16, fontWeight: 700, padding: '0 14px', cursor: 'pointer' });
 /** IFSC 路線格子：Top＝整格實心＋左上 Top 嘗試次數、右下 Zone 嘗試次數；只有 Zone＝右下斜切半格＋只顯示 Zone 次數（不顯示總嘗試）；有失敗無成績＝橘色＋失敗數；已嘗試＝灰。 */
-function IfscCell({ v, disabled, onClick }) {
+/** 路線格子右上角的淡色路線編號（深色格子用淡白、淺色格子用淡灰），不與中央／左上／右下的成績數字重疊。 */
+const RouteTag = ({ label, light }) => (label ? <span style={{ position: 'absolute', top: 3, right: 5, fontSize: 10, fontWeight: 700, lineHeight: 1, maxWidth: 34, overflow: 'hidden', whiteSpace: 'nowrap', pointerEvents: 'none', color: light ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.28)' }}>{label}</span> : null);
+function IfscCell({ label, v, disabled, onClick }) {
   const col = '#C0392B'; const p = v || {};
   const hasTop = !!p.top, hasZone = !!p.zone && !p.top, hasTried = !hasTop && !hasZone && !!p.tried, hasFail = !hasTop && !hasZone && !hasTried && p.fails > 0;
   const bg = hasTop ? col : hasZone ? '#F6E3E0' : hasTried ? '#B8B8C2' : hasFail ? '#FFE8CC' : '#fff';
   const border = hasTop || hasZone ? col : hasTried ? '#7a7a8a' : hasFail ? '#F5B971' : '#bbb';
   const abs = (pos, size, color, txt) => <span style={{ position: 'absolute', ...pos, fontSize: size, fontWeight: 800, color, lineHeight: 1 }}>{txt}</span>;
   return <button disabled={disabled} onClick={onClick} style={{ position: 'relative', overflow: 'hidden', width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, padding: 0, cursor: 'pointer' }}>
+    <RouteTag label={label} light={hasTop || hasTried} />
     {hasTop && <>{abs({ top: 4, left: 6 }, 18, '#fff', p.topAttempts)}{p.zone && abs({ bottom: 3, right: 6 }, 12, 'rgba(255,255,255,.9)', p.zoneAttempts)}</>}
     {hasZone && <>
       <div style={{ position: 'absolute', inset: 0, background: col, clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }} />
@@ -26,18 +29,20 @@ function IfscCell({ v, disabled, onClick }) {
   </button>;
 }
 /** 大亂鬥路線格子：完攀＝綠色＋第幾次拿到（置中）；只有失敗＝橘色＋失敗次數（右下角，不與分數混淆）；未登記＝白色。 */
-function RumbleCell({ v, disabled, onClick }) {
+function RumbleCell({ label, v, disabled, onClick }) {
   const p = v || {}; const done = !!p.completed; const fail = !done && p.fails > 0;
   const bg = done ? '#2D7D46' : fail ? '#FFE8CC' : '#fff'; const border = done ? '#2D7D46' : fail ? '#F5B971' : '#bbb';
   return <button disabled={disabled} onClick={onClick} style={{ position: 'relative', width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: done ? '#fff' : fail ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>
+    <RouteTag label={label} light={done} />
     {done ? (p.fails || 0) + 1 : fail ? <span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 13, fontWeight: 800 }}>{p.fails}</span> : '·'}</button>;
 }
 /** 小蜘蛛人路線格子：有得分＝綠色，中間最高分、右下角拿到該分數的總嘗試次數；只有嘗試沒得分＝橘色顯示已嘗試次數；未登記＝白色。 */
-function SpiderCell({ v, tiers, disabled, onClick }) {
+function SpiderCell({ label, v, tiers, disabled, onClick }) {
   const arr = Array.isArray(v) ? v : []; const best = arr.length ? Math.max(...arr) : 0; const has = best > 0;
   const att = has ? arr.indexOf(best) + 1 : 0;
   const tc = has ? tierColor(tiers, best) : ''; const bg = has ? tc : arr.length ? '#FFE8CC' : '#fff'; const border = has ? tc : arr.length ? '#F5B971' : '#bbb';
   return <button disabled={disabled} onClick={onClick} style={{ position: 'relative', width: 56, height: 48, borderRadius: 10, border: `2px solid ${border}`, background: bg, color: has ? '#fff' : arr.length ? '#B45309' : '#bbb', fontSize: 20, fontWeight: 800, padding: 0, cursor: 'pointer' }}>
+    <RouteTag label={label} light={has} />
     {has ? <>{best}<span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.9)' }}>{att}</span></> : arr.length ? <span style={{ position: 'absolute', bottom: 3, right: 6, fontSize: 13, fontWeight: 800 }}>{arr.length}</span> : '·'}</button>;
 }
 const msgOf = (e) => e?.response?.data?.message || e?.message || '失敗';
@@ -220,11 +225,11 @@ export default function CompJudgePage() {
         <td style={{ padding: 6 }}><b>{a.bib}</b> {a.name}</td>
         {block.routes.filter((r) => r.index + 1 >= block.fromRoute && r.index + 1 <= block.toRoute).map((r) => <td key={r.index} style={{ textAlign: 'center', padding: 4 }}>
           {block.mode === 'ifsc'
-            ? <IfscCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
+            ? <IfscCell label={r.name} v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
             : block.mode === 'rumble'
-            ? <RumbleCell v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
+            ? <RumbleCell label={r.name} v={block.results[r.index]?.[a.id]} disabled={locked} onClick={() => openModal(a, r)} />
             : block.mode === 'spider'
-            ? <SpiderCell v={block.results[r.index]?.[a.id]} tiers={r.tiers} disabled={locked} onClick={() => openModal(a, r)} />
+            ? <SpiderCell label={r.name} v={block.results[r.index]?.[a.id]} tiers={r.tiers} disabled={locked} onClick={() => openModal(a, r)} />
             : <button disabled={locked} onClick={() => openModal(a, r)} style={{ ...big(!!mark(a, r)), minWidth: 52 }}>{mark(a, r) || '·'}</button>}</td>)}</tr>)}</tbody></table>{!shownAthletes.length && <p style={{ color: '#A32D2D' }}>找不到符合「{q}」的選手</p>}</div>}
 
     {ath && loc && <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 50 }} onClick={() => { if (!busy) { setAth(null); setSendState(null); } }}>

@@ -14,12 +14,13 @@ export default function SeasonLayer() {
   const season = getActiveSeason();
   const key = season ? season.key : null;
   const { pathname } = useLocation();
+  const isComp = /^\/comp(\/|$)/.test(pathname); // 計分系統（裁判頁、觀眾成績頁）完全不套季節外觀：不放飄落物／雪橇，也不改底色
   useEffect(() => {
-    if (!key) return undefined;
+    if (!key || isComp) return undefined;
     document.documentElement.setAttribute('data-season', key);
     return () => document.documentElement.removeAttribute('data-season');
-  }, [key]);
-  if (!season) return null;
+  }, [key, isComp]);
+  if (!season || isComp) return null;
   const quiet = QUIET.test(pathname) || /\/(competitions\/waiver|sign\/)/.test(pathname);
   const hero = /\/member\/(home|login)\/?$/.test(pathname); // 首頁／登入頁已有大橫幅吉祥物
   const noNav = /\/member\/(login|register)/.test(pathname); // 沒有底部導覽列的頁面不放底部裝飾（會蓋到文字）
