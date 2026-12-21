@@ -167,6 +167,17 @@ function SeatsTab({ id, comp, reload, say }) {
         <button style={btn('#2D7D46')} onClick={() => copy(judgeUrl, '已複製裁判網址')}>複製網址</button>
       </div>
     </div>
+    <details style={{ ...card, fontSize: 13, lineHeight: 1.7, color: '#444' }}>
+      <summary style={{ cursor: 'pointer', fontWeight: 700 }}>席位怎麼用？臨時代碼與指派會員的差別（點開看）</summary>
+      <div style={{ marginTop: 8 }}>
+        <div><b>席位</b>＝一個工作位置（例如「裁判1」），設定負責的組別、輪次、路線範圍；席位本身不是人。</div>
+        <div><b>持有人</b>＝目前誰坐這個席位，同時只會有一位。換人時，前一位會立即被登出。</div>
+        <div style={{ marginTop: 6 }}><b>① 發臨時代碼</b>：適合沒有紅石會員帳號的外來裁判、志工。按「發臨時代碼」→ 用「複製邀請訊息」把登入網址與 8 碼代碼傳給他；他開網址輸入代碼即可。代碼只顯示一次，丟了或外流就重發（舊代碼立即失效）。</div>
+        <div><b>② 指派會員</b>：適合有會員帳號的人（教練、員工、常駐裁判）。按「指派會員」填他的會員代號（member id），不用傳代碼；他開裁判網址，選「會員登入」用自己的帳號進入，就會看到被指派的席位。稽核紀錄可追到是哪位會員。</div>
+        <div style={{ marginTop: 6 }}>兩種可混用（每個席位選一種）。對同一席位再發代碼或指派會員，會取代原本的持有人；「作廢」＝移除持有人，之後可再發碼或指派。</div>
+        <div>修改範圍後要按「儲存席位」；路線範圍超過該輪路線數會被拒絕。</div>
+      </div>
+    </details>
     {seats.map((s, si) => (
       <div key={s.id || si} style={card}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
