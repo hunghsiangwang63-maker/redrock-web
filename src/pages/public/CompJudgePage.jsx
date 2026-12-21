@@ -139,6 +139,11 @@ export default function CompJudgePage() {
     catch (e) { setErr(msgOf(e)); if (e?.response?.status === 401) { setToken(''); try { localStorage.removeItem(KEY(compId)); } catch {} } }
   }, [compId, token]);
   useEffect(() => { load(); }, [load]);
+  // 每 10 秒重新讀取（沒有在輸入時）：演練→正式自動切換時，畫面立刻跟著換
+  useEffect(() => { if (!token || ath) return; const t = setInterval(() => { if (!document.hidden) load(); }, 10000); return () => clearInterval(t); }, [token, ath, load]);
+  // 從會員首頁「裁判計分」按鈕進來（?auto=1）：只有一個席位就直接登入
+  const autoGo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('auto') === '1';
+  useEffect(() => { if (autoGo && !token && mine && mine.length === 1) loginSeat(mine[0].id); }, [autoGo, token, mine]); // eslint-disable-line
 
   const login = async () => {
     try { const r = await publicClient.post(`/comp-judge/${compId}/login-code`, { code }); try { localStorage.setItem(KEY(compId), r.data.token); } catch {} setToken(r.data.token); setErr(''); }
@@ -173,9 +178,10 @@ export default function CompJudgePage() {
     const idempotent = block.mode !== 'spider'; const delays = [800, 1500, 3000, 5000, 8000, 10000];
     for (let i = 0; ; i++) {
       try {
-        await publicClient.put(`/comp-judge/${compId}/result`, { categoryId: block.categoryId, round: block.round, routeIndex: route.index, athleteId: ath.id, payload }, { ...auth, timeout: 10000 });
+        await publicClient.put(`/comp-judge/${compId}/result`, { categoryId: block.categoryId, round: block.round, routeIndex: route.index, athleteId: ath.id, payload, expectMode: data.comp.mode }, { ...auth, timeout: 10000 });
         setSendState(null); setAth(null); await load(); setBusy(false); return;
       } catch (e) {
+        if (e?.response?.data?.error === 'MODE_CHANGED') { setSendState(null); setAth(null); setErr(msgOf(e)); await load(); setBusy(false); return; }
         if (!isNetErr(e)) { setSendState(null); setErr(msgOf(e)); setBusy(false); if (e?.response?.status === 401) { setToken(''); try { localStorage.removeItem(KEY(compId)); } catch {} } return; }
         if (!idempotent) { setSendState(null); setErr('網路不穩，這一筆可能已送出也可能沒有。已重新讀取目前登記的內容，請確認後再決定是否重按。'); await load(); setBusy(false); return; }
         if (i >= delays.length) { setSendState({ tries: i + 1, error: '網路持續不穩，這一筆「尚未送出」。請確認網路後按「送出」再試，或取消。' }); setBusy(false); return; }
@@ -190,12 +196,15 @@ export default function CompJudgePage() {
     ? [...block.athletes].sort((x, y) => String(x.bib || 'zzz').localeCompare(String(y.bib || 'zzz'), undefined, { numeric: true }))
         .filter((x) => !qq || String(x.bib || '').toLowerCase().includes(qq) || String(x.name || '').toLowerCase().includes(qq))
     : [];
-  const locked = !data.comp.scoringOpen || block?.finished || data.comp.status === 'ended';
+  const mode = data.comp.mode || (data.comp.scoringOpen ? 'live' : 'off');
+  const locked = mode === 'off' || (mode === 'live' && block?.finished) || data.comp.status === 'ended';
   const mark = (a, r) => { const v = block.results[r.index]?.[a.id]; if (!v) return ''; if (block.mode === 'ifsc') return v.top ? 'T' : v.zone ? 'Z' : v.tried || v.fails ? '×' : ''; if (block.mode === 'rumble') return v.completed ? '✔' : v.fails ? '×' : ''; return Array.isArray(v) ? Math.max(0, ...v) : ''; };
 
   return <div style={{ maxWidth: 560, margin: '0 auto', padding: 12, fontFamily: 'sans-serif', color: '#1a1a1a' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><div><b>{data.comp.name}</b><div style={{ fontSize: 12, color: '#666' }}>{data.seat.label}</div></div><button style={big(false, '#999')} onClick={logout}>登出</button></div>
-    {locked && <div style={{ background: '#FAEEDA', padding: 10, borderRadius: 10, margin: '10px 0', color: '#854F0B' }}>目前無法計分（{data.comp.scoringOpen ? '此輪次已結束' : '計分尚未開放'}）</div>}
+    {locked && <div style={{ background: '#FAEEDA', padding: 10, borderRadius: 10, margin: '10px 0', color: '#854F0B' }}>目前無法計分（{mode === 'live' ? '此輪次已結束' : '計分尚未開放'}）</div>}
+    {!locked && mode === 'practice' && <div style={{ background: '#FFE08A', border: '2px solid #D99A00', padding: 12, borderRadius: 10, margin: '10px 0', color: '#6B4A00', fontWeight: 700, textAlign: 'center' }}>🧪 演練中：這裡輸入的分數只用於練習，<u>不會計入正式成績</u></div>}
+    {!locked && mode === 'live' && <div style={{ background: '#E5F3EA', padding: 6, borderRadius: 10, margin: '10px 0', color: '#1F6B3A', fontSize: 12, textAlign: 'center' }}>🟢 正式計分中</div>}
     {!online && <div style={{ background: '#FAEEDA', padding: 10, borderRadius: 10, margin: '10px 0', color: '#854F0B' }}>📵 目前沒有網路連線，恢復後才能送出成績</div>}
     {err && <div style={{ background: '#FCEBEB', padding: 10, borderRadius: 10, margin: '10px 0', color: '#A32D2D' }}>{err}</div>}
     {!data.blocks.length && <p>此席位尚未被指派路線，請洽工作人員。</p>}

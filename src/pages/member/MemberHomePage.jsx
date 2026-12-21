@@ -56,6 +56,7 @@ export default function MemberHomePage() {
   const [myEnrollments, setMyEnrollments] = useState([]);
   const [myExperiences, setMyExperiences] = useState([]);
   const [myReminders, setMyReminders] = useState([]);
+  const [judgeItems, setJudgeItems] = useState([]); // 我持有席位、且目前開放計分／演練的賽事（首頁「裁判計分」入口）
   const [myAlbums, setMyAlbums] = useState([]); // 近期報名賽事的相簿連結（點開後或滑掉就不再提示，記在這台裝置）
   const [myRentalEvents, setMyRentalEvents] = useState([]); // 器材外借的借出日／歸還日提醒（近一週；逾期未歸還也列）
   const [reminderImgPreview, setReminderImgPreview] = useState(null); // 提醒卡縮圖點擊 → 全螢幕看完整圖 // 店員手動增減的首頁自訂提醒（比賽等活動），與課程/體驗提醒混在同一份清單依日期排序
@@ -177,6 +178,9 @@ export default function MemberHomePage() {
         });
         setMyRentalEvents(ev.sort((a, b) => a.date.localeCompare(b.date)));
       }).catch(() => { if (seq === loadSeqRef.current) setMyRentalEvents([]); });
+    memberClient.get('/comp-judge/my-active')
+      .then(r => { if (seq === loadSeqRef.current) setJudgeItems(r.data?.items || []); })
+      .catch(() => { if (seq === loadSeqRef.current) setJudgeItems([]); });
     memberClient.get('/competitions/my-albums')
       .then(r => { if (seq === loadSeqRef.current) setMyAlbums((r.data.albums || []).flatMap(c => c.albums.map(a => ({ key: `al-${a.url}`, comp: c.name, name: a.name, url: a.url })))); })
       .catch(() => { if (seq === loadSeqRef.current) setMyAlbums([]); });
@@ -629,6 +633,15 @@ export default function MemberHomePage() {
           💰 {tt('收費資訊', 'Pricing', '料金のご案内')} ›
         </div>
       </div>
+
+      {/* 裁判計分入口：持有席位且賽事開放演練／正式計分時才顯示 */}
+      {judgeItems.length > 0 && <div style={{ padding:'14px 16px 0' }}>
+        {judgeItems.map(j => <div key={j.compId} onClick={() => navigate(`/comp/judge/${j.compId}?auto=1`)} style={{ cursor:'pointer', borderRadius:14, padding:'12px 14px', marginBottom:8, color:'#fff', background: j.mode === 'practice' ? 'linear-gradient(135deg,#D99A00,#B87800)' : 'linear-gradient(135deg,#2D7D46,#1F6B3A)', boxShadow:'0 2px 8px rgba(0,0,0,.18)' }}>
+          <div style={{ fontSize:12, opacity:.9 }}>{j.mode === 'practice' ? tt('🧪 演練中（分數不計入正式成績）', '🧪 Practice (scores do not count)', '🧪 練習中（正式成績には反映されません）') : tt('🟢 正式計分中', '🟢 Live scoring', '🟢 正式採点中')}</div>
+          <div style={{ fontSize:16, fontWeight:700, margin:'2px 0' }}>{tt('裁判計分', 'Judge scoring', '審判採点')}：{j.name}</div>
+          <div style={{ fontSize:12, opacity:.95 }}>{j.seats.map(x => x.label).join('、')}　{tt('點此進入 ›', 'Tap to enter ›', 'タップして入る ›')}</div>
+        </div>)}
+      </div>}
 
       {/* 課程活動提醒 - 永遠顯示 */}
       <div style={{ padding:'14px 16px 0' }}>

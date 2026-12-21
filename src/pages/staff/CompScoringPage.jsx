@@ -43,8 +43,18 @@ function SettingsTab({ id, comp, reload, say }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
         狀態：<select style={input} value={comp.status} onChange={(e) => run(() => A.updateCompSettings(id, { status: e.target.value }), '狀態已更新')}>
           <option value="upcoming">尚未開始</option><option value="live">進行中</option><option value="ended">已結束</option></select>
-        <button style={btn(comp.scoringOpen ? '#2D7D46' : '#999')} onClick={() => run(() => A.updateCompSettings(id, { scoringOpen: !comp.scoringOpen }), comp.scoringOpen ? '已關閉計分' : '已開放計分')}>{comp.scoringOpen ? '🟢 計分中' : '⚪ 計分關閉'}</button>
+        計分：
+        <button style={btn(!comp.scoringOpen && !comp.practiceOpen ? '#555' : '#CCC', !comp.scoringOpen && !comp.practiceOpen ? '#fff' : '#555')} onClick={() => run(() => A.updateCompSettings(id, { scoringOpen: false, practiceOpen: false }), '已關閉計分與演練')}>⚪ 關閉</button>
+        <button style={btn(comp.practiceOpen ? '#D99A00' : '#CCC', comp.practiceOpen ? '#fff' : '#555')} onClick={() => run(() => A.updateCompSettings(id, { scoringOpen: false, practiceOpen: true }), '已開放演練（分數不會計入正式成績）')}>🧪 演練</button>
+        <button style={btn(comp.scoringOpen ? '#2D7D46' : '#CCC', comp.scoringOpen ? '#fff' : '#555')} onClick={() => { if (window.confirm('開放「正式計分」後，裁判輸入的分數會計入正式成績，演練會自動結束。確定？')) run(() => A.updateCompSettings(id, { scoringOpen: true, practiceOpen: false }), '已開放正式計分'); }}>🟢 正式計分</button>
         <button style={btn(comp.listed ? '#2D7D46' : '#999')} onClick={() => run(() => A.updateCompSettings(id, { listed: !comp.listed }), '已更新')}>{comp.listed ? '列在首頁' : '不列在首頁'}</button>
+      </div>
+      <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: '#FFF8E1', fontSize: 12, color: '#6B4A00', lineHeight: 1.7 }}>
+        <b>🧪 演練</b>：裁判照正式流程輸入，分數存在<b>獨立的演練區</b>，不會進正式成績與排名。演練觀眾網址（只有演練開放時看得到）：
+        <div style={{ margin: '4px 0' }}><code style={{ wordBreak: 'break-all' }}>{`https://comp.redrocktaiwan.com/${id}?practice=1`}</code>
+          <button style={{ ...btn('#D99A00'), marginLeft: 8 }} onClick={async () => { try { await navigator.clipboard.writeText(`https://comp.redrocktaiwan.com/${id}?practice=1`); say('已複製演練觀眾網址'); } catch { window.prompt('請手動複製', `https://comp.redrocktaiwan.com/${id}?practice=1`); } }}>複製</button>
+          <button style={{ ...btn('#FCEBEB', '#A32D2D'), marginLeft: 8 }} onClick={() => { if (window.confirm('清空所有演練成績？（不影響正式成績，無法復原）')) run(() => A.clearPractice(id), '已清空演練成績'); }}>清空演練成績</button></div>
+        演練時段由你手動開關；若這場賽事已對接紅石報名，<b>開賽前 10 分鐘會自動切換為「正式計分」並結束演練</b>。演練結束後建議按「清空演練成績」，下次演練才不會看到舊分數。雙人隊決賽目前不支援演練。
       </div>
     </div>
     {cats.map((c, ci) => (
@@ -459,7 +469,7 @@ export default function CompScoringPage() {
   const { competition: comp, athletes, results } = data; const teamsData = data.teams || []; const teamEventsData = data.teamEvents || [];
   return <div style={{ maxWidth: 980, margin: '0 auto', padding: 16 }}>
     <h2 style={{ margin: '0 0 4px', color: '#1a1a1a' }}>{comp.meta?.name || '賽事'}（新版計分管理）</h2>
-    <div style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>狀態：{comp.status}　計分：{comp.scoringOpen ? '開放' : '關閉'}　選手 {athletes.length} 位</div>
+    <div style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>狀態：{comp.status}　計分：{comp.scoringOpen ? '正式計分中' : comp.practiceOpen ? '演練中' : '關閉'}　選手 {athletes.length} 位</div>
     {msg && <div style={{ padding: '8px 12px', borderRadius: 8, marginBottom: 10, background: msg.bad ? '#FCEBEB' : '#E6F4EB', color: msg.bad ? '#A32D2D' : '#2D7D46', fontSize: 13 }}>{msg.text}</div>}
     <Tabs tab={tab} setTab={setTab} list={[['results', '成績與結賽'], ['correct', '成績更正'], ['athletes', '選手'], ['teams', '雙人隊'], ['seats', '裁判席位'], ['settings', '設定與組別'], ['more', '管理員・流程表・相簿']]} />
     {tab === 'settings' && <SettingsTab id={id} comp={comp} reload={reload} say={say} />}

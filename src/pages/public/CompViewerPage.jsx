@@ -82,19 +82,21 @@ export default function CompViewerPage() {
   const [sched, setSched] = useState({ cats: null, all: false, events: true });
   // 即時更新：SSE 推播（資料一變就通知）→ 收到再用版本號讀資料；SSE 失敗時退回每 3 秒輪詢
   const vRef = useRef(null);
+  // 演練觀眾頁：網址加 ?practice=1；資料來自獨立的演練區，不走即時推播，每 3 秒輪詢
+  const practice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === '1';
   const load = useCallback(async () => {
-    try { const r = (await publicClient.get(`/comp-public/${compId}`, { params: vRef.current != null ? { v: vRef.current } : {} })).data; if (!r.unchanged) { vRef.current = r.v; setData(r); } setErr(''); }
-    catch (e) { setErr(e?.response?.status === 404 ? '找不到這場賽事' : '連線不穩，稍後自動重試'); }
-  }, [compId]);
+    try { const r = (await publicClient.get(`/comp-public/${compId}`, { params: practice ? { practice: 1 } : (vRef.current != null ? { v: vRef.current } : {}) })).data; if (!r.unchanged) { vRef.current = r.v; setData(r); } setErr(''); }
+    catch (e) { setErr(e?.response?.status === 404 ? '找不到這場賽事' : e?.response?.data?.error === 'PRACTICE_CLOSED' ? `${e.response.data.message}。` : '連線不穩，稍後自動重試'); if (e?.response?.data?.error === 'PRACTICE_CLOSED') setData(null); }
+  }, [compId, practice]);
   useEffect(() => {
     vRef.current = null; load();
     let es = null, poll = null, alive = true;
     const startPoll = () => { if (!poll) poll = setInterval(() => { if (!document.hidden) load(); }, 3000); };
-    try { es = new EventSource(`${publicClient.defaults.baseURL}/comp-public/${compId}/stream`); es.onmessage = () => { if (alive) load(); }; es.onerror = () => { startPoll(); }; es.onopen = () => { if (poll) { clearInterval(poll); poll = null; } load(); }; } catch { startPoll(); }
+    try { if (practice) { startPoll(); throw new Error('practice'); } es = new EventSource(`${publicClient.defaults.baseURL}/comp-public/${compId}/stream`); es.onmessage = () => { if (alive) load(); }; es.onerror = () => { startPoll(); }; es.onopen = () => { if (poll) { clearInterval(poll); poll = null; } load(); }; } catch { startPoll(); }
     const vis = () => { if (!document.hidden) load(); }; document.addEventListener('visibilitychange', vis);
     const safety = setInterval(() => { if (!document.hidden) load(); }, 30000);
     return () => { alive = false; if (es) es.close(); if (poll) clearInterval(poll); clearInterval(safety); document.removeEventListener('visibilitychange', vis); };
-  }, [compId, load]);
+  }, [compId, load, practice]);
   // 自動滾動（舊版「▶ 開始滾動」：每 50ms 捲 1.5px，到頂／底停 3 秒；預設關閉）
   const [auto, setAuto] = useState(false);
   useEffect(() => {
@@ -111,7 +113,7 @@ export default function CompViewerPage() {
   }, [data]);
   const isTeam = !!(data && data.teamMode && data.teamMode.enabled);
   const board = useMemo(() => (isTeam ? computeBoard({ competition: { ...data.competition, teamMode: data.teamMode }, athletes: data.athletes, results: data.results, teams: data.teams || [], teamEvents: data.teamEvents || [] }) : null), [data, isTeam]);
-  if (!data) return <div className="rcl"><style>{SCOPED_CSS}</style><Banner name="" ok={!err} /><div className="page"><button className="btn btn-sm" onClick={() => nav(BASE || '/')}>← 比賽清單</button><div className="empty">{err || '載入中...'}</div></div></div>;
+  if (!data) return <div className="rcl"><style>{SCOPED_CSS}</style><Banner name="" ok={!err} /><div className="page"><button className="btn btn-sm" onClick={() => nav(BASE || '/')}>← 比賽清單</button><div className="empty">{err || '載入中...'}{practice && err && err.includes('。') && <div style={{ marginTop: 10 }}><a href={`${BASE}/${compId}`} style={{ color: '#4e8ef7' }}>前往正式成績頁 →</a></div>}</div></div></div>;
   const comp = data.competition; const cats = comp.categories;
   const ended = comp.status === 'ended';
   const liveCat = live.cat === null ? (isTeam ? -2 : -1) : live.cat;
@@ -134,6 +136,7 @@ export default function CompViewerPage() {
   const aRounds = []; cats.forEach((c, ci) => ['Q', 'S', 'F'].forEach((r) => { if (enabledR(model, ci).includes(r) && !aRounds.includes(r)) aRounds.push(r); }));
 
   return <div className="rcl"><style>{SCOPED_CSS}</style>
+    {practice && <div style={{ background: '#FFE08A', color: '#6B4A00', padding: '10px 12px', textAlign: 'center', fontWeight: 700, fontSize: 14, borderBottom: '2px solid #D99A00', position: 'sticky', top: 0, zIndex: 50 }}>🧪 演練中：這是演練成績，非正式比賽成績</div>}
     <Banner name={comp.meta.name} judgeHref={`${BASE}/judge/${compId}`} ended={ended} ok={!err} />
     {err && <div style={{ textAlign: 'center', color: 'var(--amber)', fontSize: 12, padding: '6px 0' }}>{err}</div>}
 
