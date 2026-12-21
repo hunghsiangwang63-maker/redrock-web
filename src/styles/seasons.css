@@ -36,8 +36,9 @@ html[data-season] .rr-bottom-nav .rr-bottom-nav-item.is-active { background: var
 .rr-ss-f2 { animation:rrSsFlapB .6s steps(1,end) infinite; }
 @keyframes rrSsFlapA { 0%{opacity:1;} 50%{opacity:0;} }
 @keyframes rrSsFlapB { 0%{opacity:0;} 50%{opacity:1;} }
-@keyframes rrSsFlyA { 0%{ transform:translateX(-30vw);} 30%{ transform:translateX(130vw);} 100%{ transform:translateX(130vw);} }
-@keyframes rrSsFlyB { 0%{ transform:translateX(130vw);} 30%{ transform:translateX(-30vw);} 100%{ transform:translateX(-30vw);} }
+/* 起訖位置要把尾巴（可長達約 270px）一起算進去：飛完後整隻連尾巴都在畫面外，不會留一截在畫面裡 */
+@keyframes rrSsFlyA { 0%{ transform:translateX(-300px);} 30%{ transform:translateX(calc(100vw + 180px));} 100%{ transform:translateX(calc(100vw + 180px));} }
+@keyframes rrSsFlyB { 0%{ transform:translateX(calc(100vw + 80px));} 30%{ transform:translateX(-360px);} 100%{ transform:translateX(-360px);} }
 @keyframes rrSsBob { 0%,100%{ translate:0 0;} 50%{ translate:0 -8px;} }
 .rr-ss-wing-l { animation:rrSsWingL .55s ease-in-out infinite alternate; }
 .rr-ss-wing-r { animation:rrSsWingR .55s ease-in-out infinite alternate; }
