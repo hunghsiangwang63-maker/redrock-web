@@ -262,8 +262,9 @@ export default function CompJudgePage() {
           return <>
             <div style={{ margin: '8px 0', color: '#666' }}>已登記：失敗 {sFails} 次{sDone ? `，TOP（第 ${sFails + 1} 次）` : ''}</div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button disabled={busy || loc.completed} style={{ ...big(loc.tapped > 0, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed && !loc.tapped ? .4 : 1 }} onClick={() => setLoc({ ...loc, tapped: loc.tapped + 1 })}>{label}{loc.tapped ? ` ×${loc.tapped}` : ''}</button>
+              <button disabled={busy || loc.completed || loc.tapped >= 1} style={{ ...big(loc.tapped > 0, '#854F0B'), flex: 1, minHeight: 72, fontSize: 20, opacity: (loc.completed && !loc.tapped) || loc.tapped >= 1 ? .5 : 1 }} onClick={() => setLoc({ ...loc, tapped: 1 })}>{label}{loc.tapped ? ' ✓' : ''}</button>
               <button disabled={busy || loc.completed} style={{ ...big(loc.completed && !sDone, '#2D7D46'), flex: 1, minHeight: 72, fontSize: 20, opacity: loc.completed && sDone ? .5 : 1 }} onClick={() => setLoc({ ...loc, completed: true })}>TOP</button></div>
+            <div style={{ margin: '6px 0 0', fontSize: 12, color: '#999' }}>每次送出只能登記一次嘗試；送出後可再按下一次。</div>
             <div style={{ margin: '10px 0', fontSize: 16 }}>這次登記：{loc.completed ? <b>TOP，第 {eff + 1} 次拿到</b> : <b>失敗 {eff} 次（沒拿到 TOP）</b>}</div>
             <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ fails: eff, completed: loc.completed })}>送出</button></>;
         })()}
@@ -275,7 +276,10 @@ export default function CompJudgePage() {
           const kept = loc.attempts.length - loc.pop; const staged = entriesOf(loc.staged); const all = [...loc.attempts.slice(0, kept), ...staged]; const changed = loc.pop > 0 || loc.staged.length > 0;
           const taps = loc.staged.filter((a) => a.t).length; const cnt = (v) => loc.staged.filter((a) => a.s === v).length;
           // 最近一次「本次嘗試」之後（沒按過「本次嘗試」則從頭算），同一個分數只能按一次，再按無效
+          // 每次送出最多登記「一次嘗試」：已經有一次嘗試後，不能再開新的一次（再按「本次嘗試」、或沒按「本次嘗試」就直接再按分數都無效）；送出後才能再登記下一次
+          const wouldBeNew = (a) => entriesOf([...loc.staged, a]).length > 1;
           const add = (a) => {
+            if (wouldBeNew(a)) return;
             if (a.s != null) { const lt = loc.staged.map((x) => !!x.t).lastIndexOf(true); if (loc.staged.slice(lt + 1).some((x) => x.s === a.s)) return; }
             setLoc({ ...loc, staged: [...loc.staged, a] });
           };
@@ -283,8 +287,9 @@ export default function CompJudgePage() {
           return <>
             <div style={{ margin: '8px 0', color: '#666' }}>已登記：{loc.attempts.length ? `已嘗試 ${loc.attempts.length} 次（${loc.attempts.join('、')}）` : '尚無'}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
-              <button disabled={busy} style={{ ...big(taps > 0, '#854F0B'), flex: '1 1 100%', minHeight: 64, fontSize: 18 }} onClick={() => add({ t: true })}>{label}{taps ? ` ×${taps}` : ''}</button>
-              {tiers.map((v, i) => <button key={i} disabled={busy} style={{ ...big(cnt(v) > 0, tierColor(tiers, v)), flex: '1 1 40%', minHeight: 64, fontSize: 20 }} onClick={() => add({ s: v })}>{v} 分</button>)}</div>
+              <button disabled={busy || wouldBeNew({ t: true })} style={{ ...big(taps > 0, '#854F0B'), flex: '1 1 100%', minHeight: 64, fontSize: 18, opacity: wouldBeNew({ t: true }) ? .5 : 1 }} onClick={() => add({ t: true })}>{label}{taps ? ' ✓' : ''}</button>
+              {tiers.map((v, i) => <button key={i} disabled={busy || wouldBeNew({ s: v })} style={{ ...big(cnt(v) > 0, tierColor(tiers, v)), flex: '1 1 40%', minHeight: 64, fontSize: 20, opacity: wouldBeNew({ s: v }) ? .45 : 1 }} onClick={() => add({ s: v })}>{v} 分</button>)}</div>
+            <div style={{ fontSize: 12, color: '#999' }}>每次送出只能登記一次嘗試；同一次嘗試內可依序按不同分數（記最高分），送出後可再按下一次。</div>
             <div style={{ margin: '8px 0', fontSize: 16 }}>送出後：{all.length ? all.join('、') : '尚無'}{all.length ? `（共 ${all.length} 次）` : ''}</div>
             {changed && <button disabled={busy} style={{ ...big(false, '#A32D2D'), width: '100%', marginBottom: 8 }} onClick={undo}>復原上一步</button>}
             <button disabled={busy || !changed} style={{ ...big(true), width: '100%', opacity: changed ? 1 : .4 }} onClick={() => send({ pop: loc.pop, appendMany: staged })}>送出</button></>;
