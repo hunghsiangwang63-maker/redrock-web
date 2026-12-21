@@ -104,8 +104,8 @@ export function FlyingThing({ season }) {
   const flipB = hasImg ? f.faces === 'right' : f.fallbackFlip === 'b';
   return (
     <div className="rr-ss-fly-wrap" aria-hidden="true">
-      <div className="rr-ss-fly-a"><div className="rr-ss-bob" style={{ transform: flipA ? 'scaleX(-1)' : 'none' }}>{hasImg ? <FlyerImg season={season} width={f.widthA} /> : f.fallbackA()}</div></div>
-      <div className="rr-ss-fly-b"><div className="rr-ss-bob" style={{ transform: flipB ? 'scaleX(-1)' : 'none' }}>{hasImg ? <FlyerImg season={season} width={f.widthB} /> : f.fallbackB()}</div></div>
+      <div className="rr-ss-fly-a"><div className="rr-ss-bob" style={{ transform: flipA ? 'scaleX(-1)' : 'none' }}>{hasImg && f.trail ? <span className="rr-ss-trail" style={{ '--tl': `${f.trail.length || 170}px` }} /> : null}{hasImg ? <FlyerImg season={season} width={f.widthA} /> : f.fallbackA()}</div></div>
+      <div className="rr-ss-fly-b"><div className="rr-ss-bob" style={{ transform: flipB ? 'scaleX(-1)' : 'none' }}>{hasImg && f.trail ? <span className="rr-ss-trail" style={{ '--tl': `${f.trail.length || 170}px` }} /> : null}{hasImg ? <FlyerImg season={season} width={f.widthB} /> : f.fallbackB()}</div></div>
     </div>
   );
 }
