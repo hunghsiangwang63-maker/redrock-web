@@ -156,7 +156,17 @@ function SeatsTab({ id, comp, reload, say }) {
   useEffect(() => { load(); }, [load, comp.seats]);
   const run = async (fn, ok) => { try { const r = await fn(); say(ok); await reload(); await load(); return r; } catch (e) { say(err(e), true); } };
   const setA = (si, ai, patch) => setSeats((ss) => ss.map((s, i) => (i !== si ? s : { ...s, assignments: s.assignments.map((a, j) => (j === ai ? { ...a, ...patch } : a)) })));
+  const judgeUrl = `https://comp.redrocktaiwan.com/judge/${id}`;
+  const copy = async (text, ok) => { try { await navigator.clipboard.writeText(text); say(ok); } catch (e) { window.prompt('請手動複製', text); } };
+  const inviteText = (label, code) => `【紅石攀岩】${comp.name || ''} 裁判登入\n席位：${label}\n登入網址：${judgeUrl}\n臨時代碼：${code}\n（用手機開啟網址，輸入代碼即可；代碼請勿轉傳他人）`;
   return <>
+    <div style={{ ...card, background: '#F4F9F4' }}>
+      <div style={{ fontSize: 12, color: '#555', marginBottom: 6 }}>裁判登入網址（所有席位共用；用臨時代碼或會員帳號登入）</div>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <code style={{ fontSize: 13, wordBreak: 'break-all' }}>{judgeUrl}</code>
+        <button style={btn('#2D7D46')} onClick={() => copy(judgeUrl, '已複製裁判網址')}>複製網址</button>
+      </div>
+    </div>
     {seats.map((s, si) => (
       <div key={s.id || si} style={card}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
@@ -177,7 +187,8 @@ function SeatsTab({ id, comp, reload, say }) {
             <button style={btn('#F0E4E4', '#555')} onClick={() => { const m = window.prompt('輸入會員代號（member id）'); if (m) run(() => A.assignSeatMember(id, s.id, m.trim()), '已指派會員'); }}>指派會員</button>
             <button style={btn('#FCEBEB', '#A32D2D')} onClick={() => run(() => A.revokeSeat(id, s.id), '已作廢')}>作廢</button></>}
         </div>
-        {shown[s.id] && <div style={{ marginTop: 8, padding: 10, background: '#FAEEDA', borderRadius: 8, fontSize: 18, letterSpacing: 3, fontWeight: 800, color: '#1a1a1a' }}>{shown[s.id]}<span style={{ fontSize: 11, letterSpacing: 0, fontWeight: 400, marginLeft: 10 }}>請當場告知裁判；離開此頁就看不到了</span></div>}
+        {shown[s.id] && <div style={{ marginTop: 8, padding: 10, background: '#FAEEDA', borderRadius: 8, fontSize: 18, letterSpacing: 3, fontWeight: 800, color: '#1a1a1a' }}>{shown[s.id]}<span style={{ fontSize: 11, letterSpacing: 0, fontWeight: 400, marginLeft: 10 }}>請當場告知裁判；離開此頁就看不到了</span>
+          <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', letterSpacing: 0, fontWeight: 400, fontSize: 12 }}><span style={{ wordBreak: 'break-all' }}>登入網址：{judgeUrl}</span><button style={btn('#2D7D46')} onClick={() => copy(inviteText(s.label, shown[s.id]), '已複製邀請訊息（網址＋代碼）')}>複製邀請訊息</button></div></div>}
       </div>))}
     <div style={{ display: 'flex', gap: 8 }}>
       <button style={btn('#F0E4E4', '#555')} onClick={() => setSeats((ss) => [...ss, { label: `裁判${ss.length + 1}`, assignments: [] }])}>＋ 新增席位</button>
