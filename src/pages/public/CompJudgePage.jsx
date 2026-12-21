@@ -54,7 +54,7 @@ function Counter({ label, value, onMinus, onPlus, disabled }) {
 // ── 雙人隊決賽：每位選手一個視窗，三顆大按鈕「失敗／ZONE／TOP」＋撤銷（3 分鐘內自己的最後一筆）──
 const newCid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const UNDO_MS = 3 * 60 * 1000;
-function TeamFinalBlock({ block, compId, token, load, locked, offset, setErr }) {
+function TeamFinalBlock({ block, compId, token, load, locked, offset, setErr, mode }) {
   const [sel, setSel] = useState(null); // { athlete, team }
   const [busy, setBusy] = useState(false);
   const auth = { headers: { Authorization: `Bearer ${token}` } };
@@ -70,9 +70,10 @@ function TeamFinalBlock({ block, compId, token, load, locked, offset, setErr }) 
     const clientId = newCid(); setBusy(true); setErr('');
     for (let i = 0; i < 6; i++) {
       try {
-        await publicClient.post(`/comp-judge/${compId}/team-event`, { categoryId: block.categoryId, round: block.round, routeIndex: route.index, athleteId: sel.athlete.id, type, deviceTime: Date.now() + offset, clientId }, { ...auth, timeout: 10000 });
+        await publicClient.post(`/comp-judge/${compId}/team-event`, { categoryId: block.categoryId, round: block.round, routeIndex: route.index, athleteId: sel.athlete.id, type, deviceTime: Date.now() + offset, clientId, expectMode: mode }, { ...auth, timeout: 10000 });
         await load(); setBusy(false); return;
       } catch (e) {
+        if (e?.response?.data?.error === 'MODE_CHANGED') { setErr(msgOf(e)); await load(); setBusy(false); return; }
         if (!isNet(e)) { setErr(msgOf(e)); setBusy(false); return; }
         await new Promise((r) => setTimeout(r, [800, 1500, 3000, 5000, 8000, 10000][i]));
       }
@@ -209,7 +210,7 @@ export default function CompJudgePage() {
     {err && <div style={{ background: '#FCEBEB', padding: 10, borderRadius: 10, margin: '10px 0', color: '#A32D2D' }}>{err}</div>}
     {!data.blocks.length && <p>此席位尚未被指派路線，請洽工作人員。</p>}
     <div style={{ display: 'flex', gap: 6, margin: '10px 0', flexWrap: 'wrap' }}>{data.blocks.map((b, i) => <button key={i} style={big(i === bi)} onClick={() => setBi(i)}>{b.categoryName} {RN[b.round]}</button>)}</div>
-    {block && block.mode === 'teamfinal' && <TeamFinalBlock block={block} compId={compId} token={token} load={load} locked={locked} offset={offset} setErr={setErr} />}
+    {block && block.mode === 'teamfinal' && <TeamFinalBlock block={block} compId={compId} token={token} load={load} locked={locked} offset={offset} setErr={setErr} mode={mode} />}
     {searchable && <div style={{ display: 'flex', gap: 6, margin: '6px 0 8px' }}>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="輸入背號或姓名找選手" inputMode="search" enterKeyHint="search" style={{ flex: 1, minHeight: 44, borderRadius: 10, border: '2px solid #bbb', padding: '0 12px', fontSize: 17, boxSizing: 'border-box' }} />
       {q && <button style={big(false, '#999')} onClick={() => setQ('')}>清除</button>}</div>}

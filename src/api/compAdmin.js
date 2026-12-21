@@ -4,6 +4,7 @@ import client from './client';
 const B = (id) => `/comp/${id}`;
 export const listMyComps = () => client.get('/comp');
 export const getCompOverview = (id) => client.get(`${B(id)}/overview`);
+export const getLinkStatus = (id) => client.get(`${B(id)}/link-status`);
 export const clearPractice = (id) => client.post(`${B(id)}/practice/clear`);
 export const updateCompSettings = (id, patch) => client.put(`${B(id)}/settings`, patch);
 export const saveCompCategories = (id, categories) => client.put(`${B(id)}/categories`, { categories });

@@ -21,6 +21,20 @@ function Tabs({ tab, setTab, list }) {
 }
 
 // ── 設定與組別 ──
+function LinkStatus({ id }) {
+  const [ls, setLs] = useState(null);
+  useEffect(() => { A.getLinkStatus(id).then((r) => setLs(r.data)).catch(() => setLs({ error: true })); }, [id]);
+  if (!ls) return null;
+  if (ls.error) return <div style={{ fontSize: 12, color: '#A32D2D', marginTop: 8 }}>無法讀取對接狀態</div>;
+  const ok = ls.linked && !(ls.problems || []).some((p) => p.includes('只有'));
+  return <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: ok ? '#E6F4EB' : '#FFF8E1', color: ok ? '#1F6B3A' : '#6B4A00', fontSize: 12, lineHeight: 1.7 }}>
+    <b>{ls.linked ? '🔗 已對接紅石報名賽事' : '⚠️ 未對接紅石報名賽事'}</b>{ls.linked && `：${ls.name}`}
+    {!ls.linked && <div>{ls.reason}</div>}
+    {ls.linked && <div>{ls.autoDoneAt ? '✅ 已自動切換過一次（之後手動調整不會再被自動改）' : ls.autoSwitchAt ? `自動切換時間：${ls.autoSwitchAt}（開賽前 10 分鐘，切為正式計分並結束演練）${ls.startTimeDefault ? '【開賽時間未填，以 09:00 計算】' : ''}` : '沒有賽事日期，不會自動切換'}</div>}
+    {(ls.problems || []).map((p, i) => <div key={i}>• {p}</div>)}
+  </div>;
+}
+
 function SettingsTab({ id, comp, reload, say }) {
   const isSuper = (() => { try { return JSON.parse(localStorage.getItem('staff') || '{}').role === 'super_admin'; } catch { return false; } })();
   const [name, setName] = useState(comp.meta?.name || ''); const [date, setDate] = useState(comp.meta?.date || '');
@@ -54,8 +68,9 @@ function SettingsTab({ id, comp, reload, say }) {
         <div style={{ margin: '4px 0' }}><code style={{ wordBreak: 'break-all' }}>{`https://comp.redrocktaiwan.com/${id}?practice=1`}</code>
           <button style={{ ...btn('#D99A00'), marginLeft: 8 }} onClick={async () => { try { await navigator.clipboard.writeText(`https://comp.redrocktaiwan.com/${id}?practice=1`); say('已複製演練觀眾網址'); } catch { window.prompt('請手動複製', `https://comp.redrocktaiwan.com/${id}?practice=1`); } }}>複製</button>
           <button style={{ ...btn('#FCEBEB', '#A32D2D'), marginLeft: 8 }} onClick={() => { if (window.confirm('清空所有演練成績？（不影響正式成績，無法復原）')) run(() => A.clearPractice(id), '已清空演練成績'); }}>清空演練成績</button></div>
-        演練時段由你手動開關；若這場賽事已對接紅石報名，<b>開賽前 10 分鐘會自動切換為「正式計分」並結束演練</b>。演練結束後建議按「清空演練成績」，下次演練才不會看到舊分數。雙人隊決賽目前不支援演練。
+        演練時段由你手動開關；若這場賽事已對接紅石報名，<b>開賽前 10 分鐘會自動切換為「正式計分」並結束演練</b>。演練結束後建議按「清空演練成績」，下次演練才不會看到舊分數。雙人隊決賽也可演練（事件同樣存在獨立的演練區）。
       </div>
+      <LinkStatus id={id} />
     </div>
     {cats.map((c, ci) => (
       <div key={c.id} style={card}>
