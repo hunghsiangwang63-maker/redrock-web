@@ -160,7 +160,7 @@ function RecordTab({ programs, gymId, isAdmin }) {
       {history && <HistoryModal h={history} isAdmin={isAdmin} onClose={() => setHistory(null)} onVoided={() => { setHistory(null); loadStudents(courseId); }} />}
       {stampFor && (
         <Modal title={`${stampFor.name} 的集點卡`} onClose={() => { setStampFor(null); refreshQuiet(); }} width={600}>
-          <StampPanel memberId={stampFor.memberId} isAdmin={isAdmin} onChanged={refreshQuiet} />
+          <StampPanel memberId={stampFor.memberId} courseId={courseId} isAdmin={isAdmin} onChanged={refreshQuiet} />
         </Modal>
       )}
       {uniformFor && (

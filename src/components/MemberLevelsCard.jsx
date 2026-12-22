@@ -57,47 +57,63 @@ function ProgressBar({ value, passed }) {
   );
 }
 
-// 集點卡：點數、可兌換獎品（兌換請洽櫃檯）、最近紀錄
+// 集點卡：每學期一張，每張最多 100 點；梯次結束後 2 個月內可到櫃檯兌換獎品
 function StampSection({ stamp }) {
-  const [openLog, setOpenLog] = useState(false);
-  const bal = stamp.balance || 0;
+  const [openId, setOpenId] = useState(null);
+  const cap = stamp.cap || 100;
   return (
-    <div style={{ marginTop: 14, background: '#FFFBF0', border: '0.5px solid #F2DFA8', borderRadius: 12, padding: '12px 14px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ fontSize: 12, color: '#B8860B', fontWeight: 800 }}>⭐ {tt('集點卡', 'Stamp Card', 'スタンプカード')}</div>
-        <div style={{ fontSize: 22, fontWeight: 800, color: '#C0392B' }}>{bal}<span style={{ fontSize: 12, fontWeight: 600, marginLeft: 3 }}>{tt('點', 'pts', 'pt')}</span></div>
-      </div>
-      {stamp.rewards.length > 0 && (
-        <div style={{ marginTop: 8 }}>
-          <div style={{ fontSize: 11, color: '#9a8a8a', marginBottom: 4 }}>🎁 {tt('可兌換的獎品（請到櫃檯兌換）', 'Rewards (redeem at the front desk)', '交換できる景品（受付で交換）')}</div>
-          {stamp.rewards.map((r) => {
-            const can = bal >= r.cost && !r.soldOut;
-            return (
-              <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, padding: '4px 0' }}>
-                <span style={{ color: r.soldOut ? '#aaa' : '#3a2a2a' }}>{r.name}{r.soldOut ? tt('（已無庫存）', ' (out of stock)', '（在庫なし）') : ''}</span>
-                <span style={{ fontWeight: 700, color: can ? '#2D7D46' : '#9a8a8a' }}>
-                  {r.cost} {tt('點', 'pts', 'pt')}{can ? ` ✅ ${tt('可兌換', 'Ready', '交換可')}` : ''}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {stamp.ledger.length > 0 && (
-        <>
-          <div onClick={() => setOpenLog(!openLog)} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTop: '0.5px solid #F2DFA8', fontSize: 12, color: '#9a8a8a', cursor: 'pointer' }}>
-            <span>{tt(`點數紀錄（${stamp.ledger.length}）`, `History (${stamp.ledger.length})`, `履歴（${stamp.ledger.length}）`)}</span>
-            <span style={{ color: RED, fontWeight: 600 }}>{openLog ? '▲' : '▼'}</span>
-          </div>
-          {openLog && stamp.ledger.map((e) => (
-            <div key={e.id} style={{ display: 'flex', gap: 8, fontSize: 12, padding: '4px 0' }}>
-              <span style={{ color: '#9a8a8a', minWidth: 76, fontVariantNumeric: 'tabular-nums' }}>{e.date}</span>
-              <span style={{ minWidth: 34, fontWeight: 700, color: e.points > 0 ? '#2D7D46' : '#C0392B' }}>{e.points > 0 ? '+' : ''}{e.points}</span>
-              <span style={{ flex: 1, color: '#6a5a5a' }}>{e.type === 'redeem' ? `${tt('兌換', 'Redeemed', '交換')}：${e.rewardName}` : e.reasonLabel}{e.note ? `（${e.note}）` : ''}</span>
+    <div style={{ marginTop: 14 }}>
+      {stamp.cards.map((c, idx) => {
+        const bal = c.balance || 0;
+        const usable = !c.expired;
+        return (
+          <div key={c.courseId} style={{ background: usable ? '#FFFBF0' : '#F6F3F3', border: `0.5px solid ${usable ? '#F2DFA8' : '#E5DDDD'}`, borderRadius: 12, padding: '12px 14px', marginBottom: 8, opacity: usable ? 1 : .75 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: 12, color: '#B8860B', fontWeight: 800 }}>⭐ {tt('集點卡', 'Stamp Card', 'スタンプカード')}{idx === 0 && usable && !c.ended ? '' : ''}</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: usable ? '#C0392B' : '#aaa' }}>{bal}<span style={{ fontSize: 12, fontWeight: 600, marginLeft: 3 }}>{tt('點', 'pts', 'pt')}</span></div>
             </div>
-          ))}
-        </>
-      )}
+            <div style={{ fontSize: 11, color: '#9a8a8a', marginTop: 2 }}>{c.courseName}</div>
+            <div style={{ height: 6, borderRadius: 3, background: '#F0E6E6', marginTop: 6, overflow: 'hidden' }}>
+              <div style={{ width: `${Math.min(100, c.earned)}%`, height: '100%', background: 'linear-gradient(90deg,#E8A317,#C0392B)' }} />
+            </div>
+            <div style={{ fontSize: 11, color: '#9a8a8a', marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
+              <span>{tt(`累積 ${c.earned} / ${cap} 點`, `${c.earned} / ${cap} pts earned`, `累計 ${c.earned} / ${cap} pt`)}</span>
+              <span style={{ color: c.expired ? '#A32D2D' : '#9a8a8a', fontWeight: c.expired ? 700 : 400 }}>
+                {c.expired ? tt('已過期', 'Expired', '期限切れ') : tt(`兌換期限 ${c.expiresOn || '—'}`, `Redeem by ${c.expiresOn || '—'}`, `交換期限 ${c.expiresOn || '—'}`)}
+              </span>
+            </div>
+            {usable && stamp.rewards.length > 0 && (
+              <div style={{ marginTop: 8 }}>
+                <div style={{ fontSize: 11, color: '#9a8a8a', marginBottom: 4 }}>🎁 {tt('可兌換的獎品（請到櫃檯兌換）', 'Rewards (redeem at the front desk)', '交換できる景品（受付で交換）')}</div>
+                {stamp.rewards.map((r) => {
+                  const can = bal >= r.cost && !r.soldOut;
+                  return (
+                    <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, padding: '3px 0' }}>
+                      <span style={{ color: r.soldOut ? '#aaa' : '#3a2a2a' }}>{r.name}{r.soldOut ? tt('（已無庫存）', ' (out of stock)', '（在庫なし）') : ''}</span>
+                      <span style={{ fontWeight: 700, color: can ? '#2D7D46' : '#9a8a8a' }}>{r.cost} {tt('點', 'pts', 'pt')}{can ? ` ✅ ${tt('可兌換', 'Ready', '交換可')}` : ''}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {c.ledger.length > 0 && (
+              <>
+                <div onClick={() => setOpenId(openId === c.courseId ? null : c.courseId)} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTop: '0.5px solid #F2DFA8', fontSize: 12, color: '#9a8a8a', cursor: 'pointer' }}>
+                  <span>{tt(`點數紀錄（${c.ledger.length}）`, `History (${c.ledger.length})`, `履歴（${c.ledger.length}）`)}</span>
+                  <span style={{ color: RED, fontWeight: 600 }}>{openId === c.courseId ? '▲' : '▼'}</span>
+                </div>
+                {openId === c.courseId && c.ledger.map((e) => (
+                  <div key={e.id} style={{ display: 'flex', gap: 8, fontSize: 12, padding: '4px 0' }}>
+                    <span style={{ color: '#9a8a8a', minWidth: 76, fontVariantNumeric: 'tabular-nums' }}>{e.date}</span>
+                    <span style={{ minWidth: 34, fontWeight: 700, color: e.points > 0 ? '#2D7D46' : '#C0392B' }}>{e.points > 0 ? '+' : ''}{e.points}</span>
+                    <span style={{ flex: 1, color: '#6a5a5a' }}>{e.type === 'redeem' ? `${tt('兌換', 'Redeemed', '交換')}：${e.rewardName}` : e.reasonLabel}{e.note ? `（${e.note}）` : ''}</span>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

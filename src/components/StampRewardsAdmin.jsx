@@ -32,7 +32,7 @@ export default function StampRewardsAdmin() {
   return (
     <div>
       <div style={{ fontSize: 12, color: '#999', lineHeight: 1.6, marginBottom: 12 }}>
-        學員用點數在櫃檯兌換獎品。庫存留空＝不控管；有填庫存的，兌換時自動扣、作廢兌換時補回。改所需點數只影響之後的兌換。獎品不刪除，不用就「下架」。
+        每個學期（梯次）學員有一張集點卡，每次給 1 點、最多累積 100 點，梯次結束後 2 個月內可在櫃檯兌換。所需點數最多 100。庫存留空＝不控管；有填庫存的，兌換時自動扣、作廢兌換時補回。改所需點數只影響之後的兌換。獎品不刪除，不用就「下架」。
       </div>
       {msg?.err && <div style={{ color: '#C0392B', fontSize: 13, marginBottom: 8 }}>⚠ {msg.err}</div>}
       {msg?.ok && <div style={{ color: '#2e7d32', fontSize: 13, marginBottom: 8 }}>✓ {msg.ok}</div>}
