@@ -6,7 +6,7 @@ import Modal from './Modal';
 // 保險要保文件（富邦旅平險）：上傳富邦寄來的待簽 PDF → 全員建檔且體驗結束後，由系統疊上會員簽名與公司章，下載可回傳富邦的 PDF。
 // 簽名與章只在後端處理；這裡只顯示各人狀態。產生下載與設定公司章僅管理員／館長。
 const STATUS_ICON = { ok: '✅', no_participant: '❓', no_member: '⏳', no_signature: '⏳', no_guardian: '⏳' };
-const STAMP_LABEL = { bigTop: '大章（上）', smallTop: '小章（上）', bigBottom: '大章（下）', smallBottom: '小章（下）' };
+const STAMP_LABEL = { big: '大章', small: '小章' };
 const btn = (bg, color = '#fff', extra = {}) => ({ height: 30, padding: '0 12px', borderRadius: 6, background: bg, color, border: 'none', fontSize: 12, cursor: 'pointer', ...extra });
 
 export default function InsuranceDocsModal({ booking, isAdmin, onClose }) {
@@ -113,10 +113,10 @@ export default function InsuranceDocsModal({ booking, isAdmin, onClose }) {
       {isAdmin && (
         <details style={{ marginTop: 6 }}>
           <summary style={{ fontSize: 12, color: '#666', cursor: 'pointer' }}>
-            公司大小章設定（目前已設定 {stamps ? stamps.have.length : '—'}／4）
+            公司大小章設定（目前已設定 {stamps ? stamps.have.length : '—'}／2）
           </summary>
           <div style={{ fontSize: 11, color: '#999', margin: '6px 0' }}>
-            要保書上要蓋兩組（要保人欄上、下），每組一個大章與一個小章。請上傳去背的 PNG，解析度越高越清楚（建議 600px 以上）。只需上傳要更換的。
+            只要各傳一張大章、一張小章（去背 PNG，解析度越高越清楚，建議 600px 以上）。系統會自動貼在要保書要保人欄的上、下兩處。只需上傳要更換的。
           </div>
           {Object.keys(STAMP_LABEL).map((k) => (
             <div key={k} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, marginBottom: 4 }}>
