@@ -13,6 +13,7 @@ import { InvoiceButtonView } from '../../components/InvoiceButton';
 import { useAuth } from '../../store/authStore';
 import dayjs from 'dayjs';
 import PaymentCorrectionModal from '../../components/PaymentCorrectionModal';
+import InsuranceDocsModal from '../../components/InsuranceDocsModal';
 
 // 日期補星期幾（格式對齊全站既有慣例，如 SchedulePage/RevenuePage 的 週X）
 const WD = ['日','一','二','三','四','五','六'];
@@ -65,6 +66,7 @@ export default function ExperienceBookingsPage() {
   const [issuingId, setIssuingId] = useState(null);
   const [editBooking, setEditBooking] = useState(null);   // 編輯預約（參加者 + 日期/時段）
   const [editParts, setEditParts] = useState([]);
+  const [insDocsFor, setInsDocsFor] = useState(null);   // 保險要保文件視窗（預約）
   const [editDate, setEditDate] = useState('');
   const [editStart, setEditStart] = useState(''); // 開始時間（time picker）
   const [editEnd, setEditEnd] = useState('');     // 結束時間（time picker）
@@ -458,6 +460,9 @@ export default function ExperienceBookingsPage() {
                           style={{ height:28, padding:'0 12px', borderRadius:6, background:sendingId===b.id?'#9CB9A6':'#2D7D46', color:'#fff', border:'none', fontSize:12, cursor:'pointer' }}>
                           {sendingId===b.id ? '寄送中…' : b.lastInsuranceSentAt?._seconds ? `📧 ${dayjs(b.lastInsuranceSentAt._seconds*1000).format('MM/DD')} 已寄保險` : '📧 寄送保險'}
                         </button>
+                      )}
+                      {b.status!=='cancelled' && b.needsInsurance!==false && ctNeedsInsurance(b.courseType) && (
+                        <button onClick={()=>setInsDocsFor(b)} style={{ height:28, padding:'0 12px', borderRadius:6, background:'#fff', border:'0.5px solid #185FA5', color:'#185FA5', fontSize:12, cursor:'pointer' }}>🛡️ 要保文件</button>
                       )}
                       {b.status!=='cancelled' && b.needsInsurance!==false && ctNeedsInsurance(b.courseType) && (
                         <select value={b.insuranceFormStatus ?? 0} onChange={e=>updateInsuranceFormStatus(b, Number(e.target.value))}
@@ -874,6 +879,7 @@ export default function ExperienceBookingsPage() {
       )}
 
       {/* 開立發票（共用元件，與課程/比賽/入場/POS/租借同一套；依開關自動切換真列印／手動記帳版） */}
+      {insDocsFor && <InsuranceDocsModal booking={insDocsFor} isAdmin={isAdmin} onClose={()=>setInsDocsFor(null)} />}
       {payCorrId && <PaymentCorrectionModal kind="experience" id={payCorrId} onClose={()=>setPayCorrId(null)} onDone={()=>{ load(); }} />}
       {invoiceTarget && (() => {
         const b = invoiceTarget;
