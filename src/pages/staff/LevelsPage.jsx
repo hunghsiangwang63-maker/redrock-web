@@ -6,6 +6,8 @@ import { getLevelDefs, updateLevelDef, getLevelCourseStudents, createLevelRecord
 import SegmentedTabs from '../../components/SegmentedTabs';
 import Modal from '../../components/Modal';
 import UniformPanel from '../../components/UniformPanel';
+import StampPanel from '../../components/StampPanel';
+import StampRewardsAdmin from '../../components/StampRewardsAdmin';
 
 const input = { height:36, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 10px', fontSize:13, background:'#FBF5F5', outline:'none', color:'#1a1a1a', boxSizing:'border-box' };
 const btn = { height:36, borderRadius:8, border:'none', padding:'0 16px', fontSize:13, fontWeight:600, cursor:'pointer', background:'#C0392B', color:'#fff' };
@@ -28,10 +30,12 @@ export default function LevelsPage() {
   return (
     <div style={{ maxWidth: 900, margin: '0 auto', padding: 16 }}>
       <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>🧗 攀岩等級考核</div>
-      {isAdmin && <SegmentedTabs tabs={[{ key:'record', label:'考核登記' }, { key:'defs', label:'等級設定' }]} value={tab} onChange={setTab} style={{ marginBottom: 16 }} />}
+      {isAdmin && <SegmentedTabs tabs={[{ key:'record', label:'考核登記' }, { key:'defs', label:'等級設定' }, { key:'stamp', label:'🎁 獎品設定' }]} value={tab} onChange={setTab} style={{ marginBottom: 16 }} />}
       {tab === 'record' || !isAdmin
         ? <RecordTab programs={programs} gymId={gymId} isAdmin={isAdmin} />
-        : <DefsTab programs={programs} programKey={defsProgram} setProgramKey={setDefsProgram} reload={loadDefs} />}
+        : tab === 'stamp'
+          ? <StampRewardsAdmin />
+          : <DefsTab programs={programs} programKey={defsProgram} setProgramKey={setDefsProgram} reload={loadDefs} />}
     </div>
   );
 }
@@ -48,6 +52,7 @@ function RecordTab({ programs, gymId, isAdmin }) {
   const [msg, setMsg] = useState(null);
   const [history, setHistory] = useState(null);
   const [uniformFor, setUniformFor] = useState(null);
+  const [stampFor, setStampFor] = useState(null);   // 集點卡視窗（小蜘蛛人班學員）
 
   useEffect(() => {
     if (!programs.length) return;
@@ -66,6 +71,9 @@ function RecordTab({ programs, gymId, isAdmin }) {
       setData(r.data); setCoach(r.data.course?.instructor || '');
     } catch (e) { setMsg({ err: errMsg(e) }); }
   };
+
+  // 只更新名單資料（點數餘額等），不清空畫面上正在填的考核內容
+  const refreshQuiet = async () => { try { const r = await getLevelCourseStudents(courseId); setData(r.data); } catch (e) { /* 略過 */ } };
 
   const nextLevel = (s) => (s.currentLevel ? Math.max(1, s.currentLevel - 1) : 16);
   const rowOf = (s) => rows[s.memberId] || { level: nextLevel(s), progress: '', description: '', note: '' };
@@ -114,6 +122,11 @@ function RecordTab({ programs, gymId, isAdmin }) {
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:6 }}>
                   <div style={{ fontWeight:600, display:'flex', alignItems:'center', gap:8 }}>
                     {s.name}
+                    {s.stampBalance !== null && s.stampBalance !== undefined && (
+                      <button onClick={() => setStampFor(s)} title="集點卡：給點／兌換" style={{ border:'none', cursor:'pointer', fontSize:11, fontWeight:700, padding:'2px 9px', borderRadius:10, background:'#FFF3D6', color:'#854F0B' }}>
+                        ⭐ {s.stampBalance} 點
+                      </button>
+                    )}
                     <button onClick={() => setUniformFor(s)} title="制服領取紀錄" style={{ border:'none', cursor:'pointer', fontSize:11, fontWeight:700, padding:'2px 9px', borderRadius:10, background: s.uniformOver2y ? '#FAEEDA' : s.uniformCount ? '#E6F4EB' : '#FCEBEB', color: s.uniformOver2y ? '#854F0B' : s.uniformCount ? '#2D7D46' : '#A32D2D' }}>
                       👕 {s.uniformOver2y ? `已領超過2年（${(s.uniformLastDate || '').replace(/-/g, '/')}）` : s.uniformCount ? `已領${s.uniformCount > 1 ? ` ${s.uniformCount} 次` : ''}` : '未領'}
                     </button>
@@ -145,6 +158,11 @@ function RecordTab({ programs, gymId, isAdmin }) {
         </>
       )}
       {history && <HistoryModal h={history} isAdmin={isAdmin} onClose={() => setHistory(null)} onVoided={() => { setHistory(null); loadStudents(courseId); }} />}
+      {stampFor && (
+        <Modal title={`${stampFor.name} 的集點卡`} onClose={() => { setStampFor(null); refreshQuiet(); }} width={600}>
+          <StampPanel memberId={stampFor.memberId} isAdmin={isAdmin} onChanged={refreshQuiet} />
+        </Modal>
+      )}
       {uniformFor && (
         <Modal title={`${uniformFor.name} 的制服領取`} onClose={() => { setUniformFor(null); loadStudents(courseId); }} width={560}>
           <UniformPanel memberId={uniformFor.memberId} isAdmin={isAdmin} />

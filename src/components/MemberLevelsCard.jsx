@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { memberClient } from '../api/client';
 import { getMyMemberLevels } from '../api/climbLevels';
+import { getMyStamp } from '../api/stampCard';
 import { tt } from '../utils/memberI18n';
 
 // 攀岩等級卡（小蜘蛛人／青少年）：本人與名下子會員中「有考核紀錄」者才顯示（沒有紀錄的人整張卡不出現）。
@@ -56,6 +57,51 @@ function ProgressBar({ value, passed }) {
   );
 }
 
+// 集點卡：點數、可兌換獎品（兌換請洽櫃檯）、最近紀錄
+function StampSection({ stamp }) {
+  const [openLog, setOpenLog] = useState(false);
+  const bal = stamp.balance || 0;
+  return (
+    <div style={{ marginTop: 14, background: '#FFFBF0', border: '0.5px solid #F2DFA8', borderRadius: 12, padding: '12px 14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ fontSize: 12, color: '#B8860B', fontWeight: 800 }}>⭐ {tt('集點卡', 'Stamp Card', 'スタンプカード')}</div>
+        <div style={{ fontSize: 22, fontWeight: 800, color: '#C0392B' }}>{bal}<span style={{ fontSize: 12, fontWeight: 600, marginLeft: 3 }}>{tt('點', 'pts', 'pt')}</span></div>
+      </div>
+      {stamp.rewards.length > 0 && (
+        <div style={{ marginTop: 8 }}>
+          <div style={{ fontSize: 11, color: '#9a8a8a', marginBottom: 4 }}>🎁 {tt('可兌換的獎品（請到櫃檯兌換）', 'Rewards (redeem at the front desk)', '交換できる景品（受付で交換）')}</div>
+          {stamp.rewards.map((r) => {
+            const can = bal >= r.cost && !r.soldOut;
+            return (
+              <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, padding: '4px 0' }}>
+                <span style={{ color: r.soldOut ? '#aaa' : '#3a2a2a' }}>{r.name}{r.soldOut ? tt('（已無庫存）', ' (out of stock)', '（在庫なし）') : ''}</span>
+                <span style={{ fontWeight: 700, color: can ? '#2D7D46' : '#9a8a8a' }}>
+                  {r.cost} {tt('點', 'pts', 'pt')}{can ? ` ✅ ${tt('可兌換', 'Ready', '交換可')}` : ''}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {stamp.ledger.length > 0 && (
+        <>
+          <div onClick={() => setOpenLog(!openLog)} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTop: '0.5px solid #F2DFA8', fontSize: 12, color: '#9a8a8a', cursor: 'pointer' }}>
+            <span>{tt(`點數紀錄（${stamp.ledger.length}）`, `History (${stamp.ledger.length})`, `履歴（${stamp.ledger.length}）`)}</span>
+            <span style={{ color: RED, fontWeight: 600 }}>{openLog ? '▲' : '▼'}</span>
+          </div>
+          {openLog && stamp.ledger.map((e) => (
+            <div key={e.id} style={{ display: 'flex', gap: 8, fontSize: 12, padding: '4px 0' }}>
+              <span style={{ color: '#9a8a8a', minWidth: 76, fontVariantNumeric: 'tabular-nums' }}>{e.date}</span>
+              <span style={{ minWidth: 34, fontWeight: 700, color: e.points > 0 ? '#2D7D46' : '#C0392B' }}>{e.points > 0 ? '+' : ''}{e.points}</span>
+              <span style={{ flex: 1, color: '#6a5a5a' }}>{e.type === 'redeem' ? `${tt('兌換', 'Redeemed', '交換')}：${e.rewardName}` : e.reasonLabel}{e.note ? `（${e.note}）` : ''}</span>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
 const Row = ({ label, children }) => (
   <div style={{ display: 'flex', gap: 8, fontSize: 12, lineHeight: 1.55, marginTop: 4 }}>
     <span style={{ flex: '0 0 auto', minWidth: 44, color: '#9a8a8a', fontWeight: 600 }}>{label}</span>
@@ -81,7 +127,9 @@ export default function MemberLevelsCard({ memberId }) {
         try {
           const r = await getMyMemberLevels(p.id);
           // 有考核紀錄、或目前是小蜘蛛人週課的正式學員（還沒通過任何級也要顯示「尚未通過、下一個目標」）才顯示
-          if (r.data.records?.length || r.data.enrolled) out.push({ ...p, ...r.data });
+          let stamp = null;
+          try { const sr = await getMyStamp(p.id); if (sr.data?.enabled) stamp = sr.data; } catch (e) { /* 集點卡讀取失敗不影響等級卡 */ }
+          if (r.data.records?.length || r.data.enrolled) out.push({ ...p, ...r.data, stamp });
         } catch (e) { /* 單人失敗不影響其他人 */ }
       }
       if (alive) setItems(out);
@@ -150,6 +198,9 @@ export default function MemberLevelsCard({ memberId }) {
                 🏆 {tt('已通過全部 16 關，太厲害了！', 'All 16 levels cleared — amazing!', '全16級クリア！すごい！')}
               </div>
             )}
+
+            {/* 集點卡（新竹小蜘蛛人） */}
+            {it.stamp && <StampSection stamp={it.stamp} />}
 
             {/* 考核歷史 */}
             {history.length > 0 && <>
