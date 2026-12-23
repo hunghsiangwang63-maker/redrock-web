@@ -7,6 +7,16 @@
 // 這個檔案很大，只在英／日文介面第一次需要時才動態載入（員工端不載入）。
 const DATA = [
 [
+"請先到「個人資料」補填性別與生日（辦理山協會員用）",
+"Please add your gender and birthday in \"Profile\" first (needed for the mountaineering association membership).",
+"先に「プロフィール」で性別と生年月日を入力してください（山岳協会の会員手続き用）。"
+],
+[
+"請確認個人資料（性別、生日、手機、Email）無誤後再送出；若頁面是舊的，請重新整理",
+"Please confirm your personal information (gender, birthday, phone, email) before submitting. If this page is outdated, please refresh.",
+"個人情報（性別・生年月日・電話・メール）をご確認のうえ送信してください。ページが古い場合は再読み込みしてください。"
+],
+[
 "登入已失效（密碼已變更或已登出所有裝置），請重新登入",
 "Your session has expired (password changed or signed out of all devices). Please sign in again.",
 "ログインの有効期限が切れました（パスワード変更またはすべての端末からのログアウト）。もう一度ログインしてください。"
