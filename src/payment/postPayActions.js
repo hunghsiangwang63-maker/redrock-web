@@ -16,6 +16,7 @@ export const POST_PAY_ACTIONS = {
   experience:   { mode: 'button', to: () => '/member/experience',   done: ['繳費完成，預約已確認！', 'Payment complete. Booking confirmed!', 'お支払い完了。ご予約が確定しました！'], button: ['前往體驗預約', 'Go to my bookings', '予約一覧へ'] },
   competition:  { mode: 'button', to: () => '/member/competitions', done: ['繳費完成，報名已確認！', 'Payment complete. Registration confirmed!', 'お支払い完了。エントリーが確定しました！'], button: ['前往比賽報名', 'Go to competitions', '大会エントリーへ'] },
   rental:       { mode: 'button', to: () => '/member/rental',       done: ['付款完成，租借已確認！', 'Payment complete. Rental confirmed!', 'お支払い完了。レンタルが確定しました！'], button: ['前往器材租借', 'Go to equipment rental', '器材レンタルへ'] },
+  rental_addon: { mode: 'button', to: () => '/member/home', done: ['付款完成，已加租器材！請向櫃檯領取', 'Payment complete — gear added! Please pick it up at the counter', 'お支払い完了。器材を追加しました！フロントで受け取ってください'], button: ['回到首頁', 'Back to home', 'ホームへ'] },
   pass:         { mode: 'button', to: () => '/member/passes',       done: ['付款完成，定期票已開通！', 'Payment complete. Your pass is active!', 'お支払い完了。定期券が有効になりました！'], button: ['前往我的票券', 'Go to my passes', 'マイチケットへ'] },
   pass_renewal: { mode: 'button', to: () => '/member/passes',       done: ['續約成功！', 'Renewal successful!', '更新が完了しました！'], button: ['前往我的票券', 'Go to my passes', 'マイチケットへ'] },
   installment:  { mode: 'button', to: () => '/member/passes',       done: ['繳款完成！', 'Payment received!', 'お支払いを受け付けました！'], button: ['前往我的票券', 'Go to my passes', 'マイチケットへ'] },

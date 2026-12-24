@@ -1,3 +1,4 @@
+import EntryOnlinePay from '../../payment/EntryOnlinePay';
 import { isHalloween } from '../../utils/halloween';
 import { getActiveSeason, getInboxSeason } from '../../seasons';
 import { SeasonHero, SeasonCard, SeasonImg } from '../../seasons/SeasonDeco';
@@ -356,6 +357,11 @@ export default function MemberHomePage() {
                     onChange={v => setRaPayment(v.method)}
                   />
                 </div>
+              )}
+              {(raSel.shoes || raSel.chalk) && (
+                <EntryOnlinePay gymId={todayCheckin.gymId} disabled={raBusy}
+                  displayAmount={(raSel.shoes ? 100 : 0) + (raSel.chalk ? 50 : 0)}
+                  built={{ orderType: 'rental_addon', orderRef: { checkInId: todayCheckin.checkInId, addShoes: !!raSel.shoes, addChalk: !!raSel.chalk } }} />
               )}
               {raError && <div style={{ fontSize:12, color:'#A32D2D', marginBottom:12 }}>{raError}</div>}
               <div style={{ display:'flex', gap:8 }}>
