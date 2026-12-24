@@ -60,6 +60,7 @@ import MemberTeamPage from './pages/member/MemberTeamPage';
 import MemberExperiencePage from './pages/member/MemberExperiencePage';
 import MemberRecordsPage from './pages/member/MemberRecordsPage';
 import MemberRoutesPage from './pages/member/MemberRoutesPage';
+import PaymentResultPage from './payment/PaymentResultPage';
 import MemberInquiriesPage from './pages/member/MemberInquiriesPage';
 import MemberForgotPasswordPage from './pages/member/MemberForgotPasswordPage';
 import MemberResetPasswordPage from './pages/member/MemberResetPasswordPage';
@@ -160,6 +161,7 @@ function MemberRoutes() {
       <Route path="/member/verify"   element={<MemberVerifyResultPage />} />
       <Route path="/member/home"    element={<MemberRoute><MemberHomePage /></MemberRoute>} />
       <Route path="/member/qr"      element={<MemberRoute><MemberQRPage /></MemberRoute>} />
+      <Route path="/payment/result" element={<MemberRoute><PaymentResultPage /></MemberRoute>} />
       <Route path="/member/passes"  element={<MemberRoute><MemberPassesPage /></MemberRoute>} />
       <Route path="/member/profile" element={<MemberRoute><MemberProfilePage /></MemberRoute>} />
       {/* 場館資訊頁 2026-09-25 起免登入公開（後端 API 本就不需要登入）——當作公開首頁，

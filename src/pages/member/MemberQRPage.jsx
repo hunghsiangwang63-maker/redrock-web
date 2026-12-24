@@ -19,6 +19,9 @@ import { useEnabledPayments } from '../../utils/paymentMethods';
 import { loadQuickEntry, saveQuickEntry, clearQuickEntry } from '../../utils/quickEntry';
 import { isHalloween } from '../../utils/halloween';
 import { HW, Web, PumpkinPatch } from '../../components/HalloweenDeco';
+import EntryOnlinePay from '../../payment/EntryOnlinePay';
+import OnlinePaidTicketBanner from '../../payment/OnlinePaidTicketBanner';
+import { findOnlinePaidTickets, buildTicketEntry, buildResumeInfo } from '../../payment/onlineTicket';
 
 const PAYMENT_METHODS = [
   { key: 'cash',      label: '現金' },
@@ -110,7 +113,11 @@ export default function MemberQRPage() {
   const quickAppliedRef = useRef(false);
   const quickGenRef = useRef(false);                    // 目前的 QR 產生是快速入場觸發的（失敗時要顯示警示頁）
   const noRememberRef = useRef(false);                  // 自動產生（快速入場／線上付款票券）不覆寫記憶
-  const [quickReady, setQuickReady] = useState(() => !quickPrefRef.current); // 等子會員清單載入、套用記住的人員/場館後才驗票
+  // 線上付款完成後由 /payment/result 導回：?resume=<paymentId>。等取得付款單（票券 id、入場人員、場館）並套用後才驗票，
+  // 驗票成功即自動用該張已付款入場券產生 QR（見 doVerify／resolveResume；邏輯與純函式在 src/payment/）。
+  const resumeIdRef = useRef(new URLSearchParams(location.search).get('resume') || null);
+  const resumeRef = useRef(null);                       // { ticketId }：待套用，驗票成功後用掉一次
+  const [quickReady, setQuickReady] = useState(() => !quickPrefRef.current && !resumeIdRef.current); // 等子會員清單載入、套用記住的人員/場館後才驗票
   const [quickWarn, setQuickWarn] = useState(null);     // 快速入場無法使用的原因（顯示警示頁）
   const [quickNotice, setQuickNotice] = useState(null); // 頁首提示（如記住的入場人員已不存在）
   const [qrFromQuick, setQrFromQuick] = useState(false);  // 目前的 QR 由快速入場產生（顯示「更改付款方式」鈕）
@@ -173,9 +180,26 @@ export default function MemberQRPage() {
       }
       setQuickReady(true);
     };
+    // 線上付款回來：取付款單 → 套用入場人員／場館 → 才開始驗票。任何一步失敗都退回一般流程（保底橫幅仍可用）。
+    const prepareResume = async (ch) => {
+      try {
+        const { data: p } = await memberClient.get(`/payments/${resumeIdRef.current}`);
+        const info = buildResumeInfo(p);
+        if (!info) throw new Error('not paid entry');
+        if (info.memberId && info.memberId !== member.id && ch.some(c => c.id === info.memberId)) setTargetId(info.memberId);
+        if (info.gymId && info.gymId !== gymId) {
+          try { localStorage.setItem('memberEntryGymId', info.gymId); } catch (e) {}
+          setGymId(info.gymId);
+        }
+        resumeRef.current = { ticketId: info.ticketId };
+      } catch (e) {
+        setQuickNotice(tt('找不到這筆付款對應的入場券，請從下方選擇入場方式；若您已付款，請使用綠色「已付款完成」按鈕或洽櫃檯。', 'Could not find the entry ticket for this payment. Choose an entry option below; if you already paid, use the green "Paid" button or ask the front desk.', 'この支払いに対応する入場券が見つかりません。下から入場方法を選ぶか、お支払い済みの場合は緑の「お支払い完了」ボタンまたはフロントへ。'));
+      }
+      setQuickReady(true);
+    };
     memberClient.get('/members/my/children')
-      .then(r => { const ch = r.data.children || []; setChildren(ch); applyQuick(ch); })
-      .catch(() => applyQuick([]));
+      .then(r => { const ch = r.data.children || []; setChildren(ch); resumeIdRef.current ? prepareResume(ch) : applyQuick(ch); })
+      .catch(() => (resumeIdRef.current ? prepareResume([]) : applyQuick([])));
   }, [member]); // eslint-disable-line
 
   // 本人不入場：入場對象預設落在第一個家庭成員（不驗本人）
@@ -220,6 +244,23 @@ export default function MemberQRPage() {
   // 每次呼叫都該立即生效，只有 await 之後的結果套用需要防過期。
   const verifySeqRef = useRef(0);
   const autoGenRentalRef = useRef({ shoes: false, chalk: false }); // 快速入場自動產 QR 時帶入的租借選擇
+  // 用一張「已線上付款」的入場券直接產生 QR（付款完成導回、或會員按保底按鈕時共用）
+  const useOnlinePaidTicket = (ticket, fromResume = false) => {
+    setSelectedType(null);
+    setSelectedEntry(buildTicketEntry(ticket));
+    autoGenRentalRef.current = { shoes: !!ticket.rentShoes, chalk: !!ticket.rentChalk };
+    noRememberRef.current = true;          // 線上付款票券不覆寫快速入場記憶
+    if (fromResume) quickGenRef.current = true; // 產生失敗時顯示警示頁並可回到一般流程
+    setAutoGenQR(true);
+  };
+  const resolveResume = (r, data) => {
+    const ticket = (data.instruments?.singleEntryTicket?.tickets || []).find(x => x.id === r.ticketId);
+    if (ticket) return useOnlinePaidTicket(ticket, true);
+    setQuickNotice(tt('這筆付款的入場券已使用或已過期；如需協助請洽櫃檯。', 'The entry ticket for this payment has been used or expired. Please ask the front desk for help.', 'この支払いの入場券は使用済みまたは期限切れです。フロントへご相談ください。'));
+    if (data.freeEntry) { setSelectedEntry({ type: data.entryType, freeEntry: true, passId: data.pass?.id }); setStep('shoes'); }
+    else setStep('select_entry');
+  };
+
   // 依記住的選擇比對「這次驗票回來的即時資格」：身分／票卡仍可用才一鍵產 QR，否則顯示警示讓會員改選。
   const resolveQuick = (q, data) => {
     const warn = (msg) => { setQuickWarn(msg); setStep('quick_warn'); };
@@ -271,6 +312,10 @@ export default function MemberQRPage() {
       if (!data.allowed) {
         quickRef.current = null;
         setStep('blocked');
+      } else if (resumeRef.current) {
+        const r = resumeRef.current;
+        resumeRef.current = null;
+        resolveResume(r, data);
       } else if (quickRef.current) {
         const q = quickRef.current;
         quickRef.current = null;
@@ -615,6 +660,10 @@ export default function MemberQRPage() {
       <>
         <Header title={t('選擇身分')} onBack={() => navigate('/member/home')} />
         <GymSelector /><MemberSelector />
+        <OnlinePaidTicketBanner tickets={findOnlinePaidTickets(verifyResult)} onShow={(tk) => useOnlinePaidTicket(tk)} disabled={loading} />
+        {error && findOnlinePaidTickets(verifyResult).length > 0 && (
+          <div style={{ margin:'8px 20px 0', fontSize:12, color:'#A32D2D', background:'#FCEBEB', borderRadius:8, padding:'8px 12px' }}>{error}</div>
+        )}
         <div style={{ padding:20 }}>
           {verifyResult?.member?.isTeamMember && (
             <div style={{ background:'#E6F1FB', border:'0.5px solid #B5D4F4', borderRadius:10, padding:'10px 14px', marginBottom:14, fontSize:12, color:'#185FA5' }}>
@@ -774,6 +823,12 @@ export default function MemberQRPage() {
           <PaymentPlanChoice installment={selectedEntry.installment} price={selectedEntry.price}
             plan={buyPassPlan} hideMethod onChange={({ plan }) => setBuyPassPlan(plan)} />
         )}
+        <EntryOnlinePay
+          gymId={gymId}
+          disabled={loading}
+          displayAmount={pvShownPrice + (rentShoes ? 100 : 0) + (rentChalk ? 50 : 0)}
+          selection={{ selectedEntry, selectedCard, rentShoes, rentChalk, partnerVendor: _pvOn, partnerGymMember: _pgmOn, renewOptIn, buyPassPlan, passContractData }}
+        />
         <div style={{ fontSize:13, color:'#666', marginBottom:12 }}>
           {selectedEntry?.type === 'buy_pass' && buyPassPlan === 'installment' ? t('請選擇「頭款（第一期）」付款方式') : t('請選擇付款方式')}
         </div>

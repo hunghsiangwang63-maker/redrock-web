@@ -1,0 +1,53 @@
+// 入場頁的「線上付款」區塊：只負責（1）判斷此次選擇能不能線上付（2）顯示入口與付款視窗
+// （3）付款建立後交給共用的 PaymentFlow；付款完成後一律導到共用結果頁，不在這裡自己處理後續。
+// 與其他收費頁（課程／體驗／租借／比賽／票券）用的是同一個 PaymentFlow、同一個結果頁。
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { memberClient } from '../api/client';
+import PaymentFlow from '../components/PaymentFlow';
+import { useOnlineFlowEnabled, useEnabledPayments } from '../utils/paymentMethods';
+import { tt } from '../utils/memberI18n';
+import { canPayOnline, buildEntryOrderRef } from './entryOrderRef';
+
+export default function EntryOnlinePay({ gymId, selection, displayAmount, disabled }) {
+  const navigate = useNavigate();
+  const flowOn = useOnlineFlowEnabled('entry');
+  const enabledPay = useEnabledPayments();
+  const [open, setOpen] = useState(false);
+
+  // 系統開了線上流程，且 LINE Pay 或街口至少一個啟用才顯示；其餘情況整塊不出現（維持原本櫃檯付款畫面）
+  const anyOnline = !!(enabledPay.linepay || enabledPay.jkopay);
+  if (!flowOn || !anyOnline) return null;
+  if (!canPayOnline(selection)) return null;
+
+  const orderRef = buildEntryOrderRef({ gymId, ...selection });
+
+  return (
+    <div style={{ marginBottom: 18 }}>
+      <div style={{ fontSize: 13, color: '#666', marginBottom: 8 }}>{tt('線上付款（付款後直接出示入場 QR）', 'Pay online (then show your entry QR)', 'オンライン決済（支払い後すぐ入場QRを表示）')}</div>
+      <button type="button" disabled={disabled} onClick={() => setOpen(true)}
+        style={{ width: '100%', height: 48, borderRadius: 12, border: 'none', background: '#8B1A1A', color: '#fff', fontSize: 15, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1 }}>
+        {tt('LINE Pay／街口支付 線上付款', 'Pay with LINE Pay / JKOPay', 'LINE Pay／街口支付でオンライン決済')}
+      </button>
+      <div style={{ fontSize: 11.5, color: '#999', marginTop: 6, lineHeight: 1.6 }}>
+        {tt('付款成功後系統會開出一張入場券並自動帶出 QR；若超過 30 天未使用，請洽櫃檯處理退款。', 'After payment an entry ticket is issued and your QR appears automatically. If unused for 30 days, please contact the front desk for a refund.', 'お支払い後、入場券が発行されQRが自動表示されます。30日間未使用の場合はフロントへ返金をご依頼ください。')}
+      </div>
+      {open && (
+        <div onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 3000 }}>
+          <div style={{ width: '100%', maxWidth: 480, background: '#fff', borderRadius: '16px 16px 0 0', padding: 20, maxHeight: '88vh', overflowY: 'auto' }}>
+            <PaymentFlow
+              client={memberClient}
+              orderType="entry"
+              orderRef={orderRef}
+              amount={displayAmount}
+              gymId={gymId}
+              onPaid={(p) => navigate(`/payment/result?paymentId=${encodeURIComponent(p.id)}`, { replace: true })}
+              onCancel={() => setOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
