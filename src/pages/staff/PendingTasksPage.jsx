@@ -102,6 +102,7 @@ const TYPE_CONFIG = {
   ticket_approval:    { icon:'🎟️', color:'#5B2D8B', bg:'#F3EEF9', label:'票券審核' },
   fall_test_pending:  { icon:'🧗', color:'#8B1A1A', bg:'#FBF5F5', label:'墜落測驗' },
   installment:        { icon:'🧾', color:'#185FA5', bg:'#E6F1FB', label:'分期收款' },
+  payment_refund:     { icon:'↩️', color:'#A32D2D', bg:'#FCEBEB', label:'線上付款需退款' },
 };
 
 const INSTALLMENT_PAY_METHODS = [
@@ -117,7 +118,7 @@ const CATEGORIES = [
   { key:'remind',  label:'🔔 今日提醒／預約', color:'#854F0B', types:['rental_pickup','rental_return','experience'] },
   { key:'falltest',label:'🧗 墜落測驗待安排', color:'#8B1A1A', types:['fall_test_pending'] },
   { key:'review',  label:'🔍 需審核（核准／拒絕）', color:'#5B2D8B', types:['course_adjustment','pass_adjustment','ticket_approval'] },
-  { key:'payment', label:'💰 待收款（核對後確認）', color:'#185FA5', types:['transfer_confirm','competition_payment','competition_refund','team_member','rental','installment'] },
+  { key:'payment', label:'💰 待收款（核對後確認）', color:'#185FA5', types:['transfer_confirm','competition_payment','competition_refund','team_member','rental','installment','payment_refund'] },
 ];
 
 function useIsMobile() {
@@ -181,6 +182,7 @@ export default function PendingTasksPage() {
     team_member:         isManager || isOpStation,
     competition_payment: true,                         // 現金→值班/管理員、轉帳→管理員（per-task 分支判斷，對齊後端）
     competition_refund:  isManager,
+    payment_refund:      isManager,                    // 後端 requireManager
     ticket_approval:     isManager,                    // checkPermission('passes.approve')
     fall_test_pending:   true,                          // 站台/值班/員工皆可登記（後端 authenticate）
     installment:         isManager || isOpStation,      // checkPermission('installments.manage')
@@ -367,6 +369,17 @@ export default function PendingTasksPage() {
             else await rejectTicket(task.targetId, reason);
             afterDone('已拒絕');
           } } })} style={dangerBtn}>拒絕</button>
+        </>;
+      }
+      case 'payment_refund': {
+        const rec = task.record || {};
+        return <>
+          {rec.autoRefund && (
+            <button onClick={() => setModal({ kind:'reason', props:{ title:`線上退款 NT$${rec.amount}`, label:'備註（選填）', placeholder:'例如：重複付款', confirmText:'確認退款（會真的退錢給會員）', required:false,
+              onSubmit: async (reason) => { await client.post(`/payments/${task.targetId}/refund`, { manual:false, reason }); afterDone('已透過金流商退款'); } } })} style={primaryBtn('#A32D2D')}>線上退款</button>
+          )}
+          <button onClick={() => setModal({ kind:'reason', props:{ title:`標記已手動退款 NT$${rec.amount}`, label:'退款方式／備註', placeholder:'例如：已匯款給會員（末五碼…）', confirmText:'確認已退款', required:true,
+            onSubmit: async (reason) => { await client.post(`/payments/${task.targetId}/refund`, { manual:true, reason }); afterDone('已標記為手動退款'); } } })} style={rec.autoRefund ? ghostBtn : primaryBtn('#A32D2D')}>已手動退款</button>
         </>;
       }
       case 'fall_test_pending':
