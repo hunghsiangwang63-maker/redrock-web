@@ -90,6 +90,7 @@ export default function MemberQRPage() {
   const [renewPlan, setRenewPlan] = useState('full');     // 續約：'full' | 'installment'
   const [rentShoes, setRentShoes] = useState(false);
   const [rentChalk, setRentChalk] = useState(false);
+  const [rentPrepaid, setRentPrepaid] = useState(false); // 租借費已隨線上付款預繳（用已付款入場券產生的 QR）：摘要顯示已付款、不再列為應收
   const [qrDataUrl, setQrDataUrl] = useState(null);
   const [qrToken, setQrToken] = useState(null);
   const [qrExpiry, setQrExpiry] = useState(null);
@@ -250,6 +251,7 @@ export default function MemberQRPage() {
     setSelectedEntry(buildTicketEntry(ticket));
     autoGenRentalRef.current = { shoes: !!ticket.rentShoes, chalk: !!ticket.rentChalk };
     noRememberRef.current = true;          // 線上付款票券不覆寫快速入場記憶
+    setRentPrepaid(!!(ticket.rentShoes || ticket.rentChalk));
     if (fromResume) quickGenRef.current = true; // 產生失敗時顯示警示頁並可回到一般流程
     setAutoGenQR(true);
   };
@@ -299,7 +301,7 @@ export default function MemberQRPage() {
     setError(null);
     setVerifyFailed(false);
     // 切換對象時清空上一位的流程狀態
-    setSelectedType(null); setSelectedEntry(null); setSelectedCard(null); setSelectedPayment(null); setBuyPassPlan('full');
+    setSelectedType(null); setSelectedEntry(null); setSelectedCard(null); setSelectedPayment(null); setBuyPassPlan('full'); setRentPrepaid(false);
     setRenewOptIn(false); setRenewPlan('full');
     setRentShoes(false); setRentChalk(false);
     setQrDataUrl(null); setQrToken(null); setQrExpiry(null); setQrFromQuick(false);
@@ -1076,7 +1078,7 @@ export default function MemberQRPage() {
     const pvCut = pvActive ? (verifyResult?.partnerVendorDiscount || 20) : 0;
     const _qbase = selectedEntry?.discountedPrice ?? selectedEntry?.price ?? 0;
     const entryPrice = selectedEntry?.freeEntry ? 0 : (bpInst ? firstPeriod : (pgmActive ? Math.round(_qbase * pgmRate) : Math.max(0, _qbase - pvCut)));
-    const totalAmount = entryPrice + (rentShoes ? 100 : 0) + (rentChalk ? 50 : 0) + renewDueNow;
+    const totalAmount = entryPrice + (rentPrepaid ? 0 : ((rentShoes ? 100 : 0) + (rentChalk ? 50 : 0))) + renewDueNow;
     const minutesLeft = qrExpiry ? Math.max(0, dayjs(qrExpiry).diff(dayjs(), 'minute')) : 0;
     return wrap(
       <>
@@ -1118,13 +1120,13 @@ export default function MemberQRPage() {
               {rentShoes && (
                 <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6 }}>
                   <span style={{ color:'#666' }}>{t('岩鞋租借')}</span>
-                  <span>NT$100</span>
+                  <span>{rentPrepaid ? tt('已線上付款', 'Paid online', 'オンライン支払い済み') : 'NT$100'}</span>
                 </div>
               )}
               {rentChalk && (
                 <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6 }}>
                   <span style={{ color:'#666' }}>{t('粉袋租借')}</span>
-                  <span>NT$50</span>
+                  <span>{rentPrepaid ? tt('已線上付款', 'Paid online', 'オンライン支払い済み') : 'NT$50'}</span>
                 </div>
               )}
               <div style={{ display:'flex', justifyContent:'space-between', fontWeight:700, paddingTop:6, borderTop:'0.5px solid #F5EFEF' }}>
