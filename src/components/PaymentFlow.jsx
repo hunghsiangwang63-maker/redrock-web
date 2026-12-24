@@ -180,14 +180,26 @@ function AwaitingStage({ payment, onSimulate, onCancel }) {
 }
 
 export default function PaymentFlow(props) {
-  const { amount, onCancel } = props;
+  const { amount, onCancel, client, orderType, orderRef } = props;
   const { stage, methods, payment, msg, startPayment, simulatePay, cancel, retry } = usePaymentFlow(props);
+  // 應付金額以後端為準：先向後端試算（與建立付款同一個算法）；試算失敗才用呼叫端傳入的金額。
+  // 付款單建立後再以付款單金額為準，確保「畫面顯示＝實際扣款」。
+  const [quoted, setQuoted] = useState(null);
+  const refKey = JSON.stringify(orderRef || {});
+  useEffect(() => {
+    let alive = true;
+    client.post('/payments/quote', { orderType, orderRef })
+      .then(r => { if (alive && Number(r.data?.amount) > 0) setQuoted(Number(r.data.amount)); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [client, orderType, refKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownAmount = payment?.amount ?? quoted ?? amount;
 
   return (
     <div style={{ padding: 4 }}>
       <div style={{ textAlign: 'center', marginBottom: 16 }}>
         <div style={{ fontSize: 12, color: '#666' }}>應付金額</div>
-        <div style={{ fontSize: 26, fontWeight: 700, color: red }}>NT${Number(amount || 0).toLocaleString()}</div>
+        <div style={{ fontSize: 26, fontWeight: 700, color: red }}>NT${Number(shownAmount || 0).toLocaleString()}</div>
       </div>
 
       {stage === 'select' && (
