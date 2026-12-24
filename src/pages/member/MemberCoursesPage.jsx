@@ -756,7 +756,9 @@ export default function MemberCoursesPage() {
       await loadMyEnrollments();
       if (selectedCourse) await loadSessions(selectedCourse);
       if (onlinePayEnabled && enrInfo.id && enrInfo.fee > 0) {
-        setPayFor({ enrollmentId: enrInfo.id, fee: enrInfo.fee, gymId });
+        // 分期報名：線上只付第一期（後端付款解析同樣以分期計畫首期為準，這裡只是顯示金額）
+        const firstPeriod = res.data?.installmentPlan?.installments?.[0]?.amount;
+        setPayFor({ enrollmentId: enrInfo.id, fee: (enrollSession.isCourse && firstPeriod > 0) ? firstPeriod : enrInfo.fee, gymId });
       } else {
         setEnrollSuccess(true); // 跳出「已報名成功」確認（非線上付款流程）
       }
