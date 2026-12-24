@@ -739,7 +739,9 @@ export default function MemberCoursesPage() {
           formData.append('refId', enrInfo.id);
           formData.append('orderName', selectedCourse?.name || '');
           formData.append('courseName', selectedCourse?.name || '');
-          formData.append('amount', (Number(enrInfo.fee ?? selectedCourse?.price ?? 0)) + depositAmt);
+          // 分期報名：應匯金額是第一期（後端也會以分期計畫為準覆寫，這裡讓畫面與送出值一致）
+          const _firstPeriod = enrollSession.isCourse ? Number(res.data?.installmentPlan?.installments?.[0]?.amount) : 0;
+          formData.append('amount', (_firstPeriod > 0 ? _firstPeriod : Number(enrInfo.fee ?? selectedCourse?.price ?? 0)) + depositAmt);
           // 轉帳模式下匯款資訊來自 PaymentSection 的 paymentData（含銀行名稱/末五碼/日期）
           if (paymentData.bankLastFive) formData.append('bankLastFive', paymentData.bankLastFive);
           if (paymentData.bankName) formData.append('bankName', paymentData.bankName);
