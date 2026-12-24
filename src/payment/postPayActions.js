@@ -29,5 +29,8 @@ export const DEFAULT_POST_PAY = {
 // 取得某筆已付款的下一步；回傳 { mode, to(字串), done[3], button[3] }
 export function getPostPayAction(payment) {
   const a = POST_PAY_ACTIONS[payment?.orderType] || DEFAULT_POST_PAY;
+  // 付款單指定了回程頁（後端只允許站內 /member/ 路徑，例如入場頁續約附加付完款接著入場）→ 自動前往
+  if (typeof payment?.returnTo === 'string' && payment.returnTo.startsWith('/member/'))
+    return { mode: 'auto', to: payment.returnTo, done: a.done, button: a.button };
   return { mode: a.mode, to: a.to(payment || {}), done: a.done, button: a.button };
 }

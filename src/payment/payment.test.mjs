@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getPostPayAction, POST_PAY_ACTIONS, DEFAULT_POST_PAY } from './postPayActions.js';
-import { canPayOnline, buildEntryOrderRef } from './entryOrderRef.js';
+import { buildOnlinePayment } from './entryOrderRef.js';
 import { findOnlinePaidTickets, buildTicketEntry, buildResumeInfo } from './onlineTicket.js';
 
 test('入場付款成功 → 自動前往入場頁並帶 resume', () => {
@@ -23,36 +23,50 @@ test('登記表每一項三語齊全', () => {
 });
 
 const payEntry = { kind: 'pay', type: 'single_ticket', freeEntry: false, requiresPayment: true };
-test('canPayOnline：單次入場可、免費入場不可、續約附加不可', () => {
-  assert.equal(canPayOnline({ selectedEntry: payEntry }), true);
-  for (const t of ['student_free', 'child_free']) assert.equal(canPayOnline({ selectedEntry: { ...payEntry, type: t } }), true);
-  assert.equal(canPayOnline({ selectedEntry: { kind: 'blackCard', type: 'black_card', freeEntry: true } }), false);
-  assert.equal(canPayOnline({ selectedEntry: { kind: 'free', type: 'pass', freeEntry: true } }), false);
-  assert.equal(canPayOnline({ selectedEntry: payEntry, renewOptIn: true }), false);
-  assert.equal(canPayOnline({ selectedEntry: null }), false);
+test('buildOnlinePayment：單次入場（含優惠申報、租借）', () => {
+  assert.deepEqual(buildOnlinePayment({ gymId: 'g', selectedEntry: payEntry, rentShoes: true }),
+    { orderType: 'entry', orderRef: { gymId: 'g', entryType: 'single_ticket', rentShoes: true, rentChalk: false } });
+  for (const t of ['student_free', 'child_free']) assert.equal(buildOnlinePayment({ gymId: 'g', selectedEntry: { ...payEntry, type: t } }).orderRef.entryType, t);
+  assert.equal(buildOnlinePayment({ gymId: 'g', selectedEntry: payEntry, partnerGymMember: true, partnerVendor: true }).orderRef.partnerVendor, undefined, '友館與特約互斥');
+  assert.equal(buildOnlinePayment({ gymId: 'g', selectedEntry: payEntry, partnerVendor: true }).orderRef.partnerVendor, true);
+  assert.equal('amount' in buildOnlinePayment({ gymId: 'g', selectedEntry: payEntry }).orderRef, false, '金額不由前端送');
 });
-test('canPayOnline：優惠券（需有卡）、購買優惠券、購買定期票（需一次付清＋已簽合約）', () => {
-  assert.equal(canPayOnline({ selectedEntry: { kind: 'discountCard', type: 'discount_card', cardId: 'c1' } }), true);
-  assert.equal(canPayOnline({ selectedEntry: { kind: 'discountCard', type: 'discount_card' } }), false);
-  assert.equal(canPayOnline({ selectedEntry: { kind: 'discountCard', type: 'discount_card' }, selectedCard: 'c2' }), true);
-  assert.equal(canPayOnline({ selectedEntry: { kind: 'buy', type: 'buy_discount_card' } }), true);
-  const bp = { kind: 'buyPass', type: 'buy_pass', buyPassTypeId: 'pt1' };
-  assert.equal(canPayOnline({ selectedEntry: bp, buyPassPlan: 'full', passContractData: { portraitSignature: 'data:x' } }), true);
-  assert.equal(canPayOnline({ selectedEntry: bp, buyPassPlan: 'installment', passContractData: { portraitSignature: 'data:x' } }), false);
-  assert.equal(canPayOnline({ selectedEntry: bp, buyPassPlan: 'full', passContractData: null }), false);
+test('buildOnlinePayment：免費入場（黑卡、紅利、定期票等）本身不可線上付', () => {
+  assert.equal(buildOnlinePayment({ selectedEntry: { kind: 'blackCard', type: 'black_card', freeEntry: true } }), null);
+  assert.equal(buildOnlinePayment({ selectedEntry: { kind: 'free', type: 'pass', freeEntry: true } }), null);
+  assert.equal(buildOnlinePayment({ selectedEntry: null }), null);
+  assert.equal(buildOnlinePayment({ selectedEntry: payEntry, renewOptIn: true }), null, '付費入場又續約維持櫃檯');
 });
-test('buildEntryOrderRef：各種選擇轉成後端 orderRef', () => {
-  assert.deepEqual(buildEntryOrderRef({ gymId: 'g', selectedEntry: payEntry, rentShoes: true }),
-    { gymId: 'g', entryType: 'single_ticket', rentShoes: true, rentChalk: false });
-  assert.equal(buildEntryOrderRef({ gymId: 'g', selectedEntry: payEntry, partnerGymMember: true, partnerVendor: true }).partnerVendor, undefined, '友館與特約互斥，友館優先');
-  assert.equal(buildEntryOrderRef({ gymId: 'g', selectedEntry: payEntry, partnerVendor: true }).partnerVendor, true);
-  const dc = buildEntryOrderRef({ gymId: 'g', selectedEntry: { kind: 'discountCard', type: 'discount_card', baseEntryType: 'student_free', cardId: 'c1' } });
-  assert.equal(dc.entryType, 'discount_card'); assert.equal(dc.discountCardId, 'c1'); assert.equal(dc.baseEntryType, 'student_free');
-  const bp = buildEntryOrderRef({ gymId: 'g', selectedEntry: { type: 'buy_pass', buyPassTypeId: 'pt1' }, passContractData: { portraitSignature: 'S1', guardianSignature: 'S2' } });
-  assert.equal(bp.buyPassTypeId, 'pt1'); assert.equal(bp.passContractPortraitSignature, 'S1'); assert.equal(bp.passContractGuardianSignature, 'S2');
-  assert.deepEqual(buildEntryOrderRef({ gymId: 'g', selectedEntry: { type: 'buy_discount_card' } }), { gymId: 'g', entryType: 'buy_discount_card', rentShoes: false, rentChalk: false });
-  // 金額不由前端送
-  assert.equal('amount' in buildEntryOrderRef({ gymId: 'g', selectedEntry: payEntry }), false);
+test('buildOnlinePayment：使用優惠券、買優惠券', () => {
+  const dc = buildOnlinePayment({ gymId: 'g', selectedEntry: { kind: 'discountCard', type: 'discount_card', baseEntryType: 'student_free', cardId: 'c1' } });
+  assert.equal(dc.orderRef.entryType, 'discount_card'); assert.equal(dc.orderRef.discountCardId, 'c1'); assert.equal(dc.orderRef.baseEntryType, 'student_free');
+  assert.equal(buildOnlinePayment({ gymId: 'g', selectedEntry: { kind: 'discountCard', type: 'discount_card' } }), null);
+  assert.equal(buildOnlinePayment({ gymId: 'g', selectedEntry: { kind: 'discountCard', type: 'discount_card' }, selectedCard: 'c2' }).orderRef.discountCardId, 'c2');
+  assert.deepEqual(buildOnlinePayment({ gymId: 'g', selectedEntry: { kind: 'buy', type: 'buy_discount_card' } }), { orderType: 'entry', orderRef: { gymId: 'g', entryType: 'buy_discount_card', rentShoes: false, rentChalk: false } });
+});
+test('buildOnlinePayment：買定期票（一次付清／分期，需已簽合約）', () => {
+  const bp = { kind: 'buyPass', type: 'buy_pass', buyPassTypeId: 'pt1', installment: { enabled: true } };
+  const sig = { portraitSignature: 'S1', guardianSignature: 'S2' };
+  const full = buildOnlinePayment({ gymId: 'g', selectedEntry: bp, buyPassPlan: 'full', passContractData: sig });
+  assert.equal(full.orderRef.paymentPlan, 'full'); assert.equal(full.orderRef.passContractPortraitSignature, 'S1'); assert.equal(full.orderRef.passContractGuardianSignature, 'S2');
+  assert.equal(buildOnlinePayment({ gymId: 'g', selectedEntry: bp, buyPassPlan: 'installment', passContractData: sig }).orderRef.paymentPlan, 'installment');
+  assert.equal(buildOnlinePayment({ gymId: 'g', selectedEntry: { ...bp, installment: { enabled: false } }, buyPassPlan: 'installment', passContractData: sig }), null);
+  assert.equal(buildOnlinePayment({ gymId: 'g', selectedEntry: bp, passContractData: null }), null);
+});
+test('buildOnlinePayment：續約附加（免費入場＋續約）→ pass_renewal，有租借則不可', () => {
+  const free = { kind: 'free', type: 'pass', freeEntry: true };
+  assert.deepEqual(buildOnlinePayment({ selectedEntry: free, renewOptIn: true, renewalPassId: 'p1', renewPlan: 'full' }),
+    { orderType: 'pass_renewal', orderRef: { passId: 'p1', plan: 'full', skipContract: true, returnTo: '/member/qr' } });
+  assert.equal(buildOnlinePayment({ selectedEntry: free, renewOptIn: true, renewalPassId: 'p1', renewPlan: 'installment' }).orderRef.plan, 'installment');
+  assert.equal(buildOnlinePayment({ selectedEntry: free, renewOptIn: false, renewalPassId: 'p1' }), null);
+  assert.equal(buildOnlinePayment({ selectedEntry: free, renewOptIn: true, renewalPassId: null }), null);
+  assert.equal(buildOnlinePayment({ selectedEntry: free, renewOptIn: true, renewalPassId: 'p1', rentShoes: true }), null);
+});
+test('付款單帶 returnTo → 自動回到該頁；非站內路徑忽略', () => {
+  const a = getPostPayAction({ id: 'x', orderType: 'pass_renewal', returnTo: '/member/qr' });
+  assert.equal(a.mode, 'auto'); assert.equal(a.to, '/member/qr');
+  assert.equal(getPostPayAction({ id: 'x', orderType: 'pass_renewal', returnTo: 'https://evil.com' }).to, '/member/passes');
+  assert.equal(getPostPayAction({ id: 'x', orderType: 'pass_renewal' }).mode, 'button');
 });
 test('線上已付款券：只挑 source=online-entry，最新在前；續接資訊只認已付款入場', () => {
   const vr = { instruments: { singleEntryTicket: { tickets: [

@@ -7,7 +7,7 @@ import { memberClient } from '../api/client';
 import PaymentFlow from '../components/PaymentFlow';
 import { useOnlineFlowEnabled, useEnabledPayments } from '../utils/paymentMethods';
 import { tt } from '../utils/memberI18n';
-import { canPayOnline, buildEntryOrderRef } from './entryOrderRef';
+import { buildOnlinePayment } from './entryOrderRef';
 
 export default function EntryOnlinePay({ gymId, selection, displayAmount, disabled }) {
   const navigate = useNavigate();
@@ -18,19 +18,20 @@ export default function EntryOnlinePay({ gymId, selection, displayAmount, disabl
   // 系統開了線上流程，且 LINE Pay 或街口至少一個啟用才顯示；其餘情況整塊不出現（維持原本櫃檯付款畫面）
   const anyOnline = !!(enabledPay.linepay || enabledPay.jkopay);
   if (!flowOn || !anyOnline) return null;
-  if (!canPayOnline(selection)) return null;
-
-  const orderRef = buildEntryOrderRef({ gymId, ...selection });
+  const built = buildOnlinePayment({ gymId, ...selection });
+  if (!built) return null;
 
   return (
     <div style={{ marginBottom: 18 }}>
-      <div style={{ fontSize: 13, color: '#666', marginBottom: 8 }}>{tt('線上付款（付款後直接出示入場 QR）', 'Pay online (then show your entry QR)', 'オンライン決済（支払い後すぐ入場QRを表示）')}</div>
+      <div style={{ fontSize: 13, color: '#666', marginBottom: 8 }}>{built.orderType === 'pass_renewal' ? tt('線上付款續約（付款後直接延長票期）', 'Pay online to renew (extends your pass right away)', 'オンライン決済で更新（支払い後すぐ有効期限が延長されます）') : tt('線上付款（付款後直接出示入場 QR）', 'Pay online (then show your entry QR)', 'オンライン決済（支払い後すぐ入場QRを表示）')}</div>
       <button type="button" disabled={disabled} onClick={() => setOpen(true)}
         style={{ width: '100%', height: 48, borderRadius: 12, border: 'none', background: '#8B1A1A', color: '#fff', fontSize: 15, fontWeight: 600, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1 }}>
         {tt('LINE Pay／街口支付 線上付款', 'Pay with LINE Pay / JKOPay', 'LINE Pay／街口支付でオンライン決済')}
       </button>
       <div style={{ fontSize: 11.5, color: '#999', marginTop: 6, lineHeight: 1.6 }}>
-        {tt('付款成功後系統會開出一張入場券並自動帶出 QR；若超過 30 天未使用，請洽櫃檯處理退款。', 'After payment an entry ticket is issued and your QR appears automatically. If unused for 30 days, please contact the front desk for a refund.', 'お支払い後、入場券が発行されQRが自動表示されます。30日間未使用の場合はフロントへ返金をご依頼ください。')}
+        {built.orderType === 'pass_renewal'
+          ? tt('付款成功後票期立即延長，並回到入場頁繼續出示 QR（定期票免費入場）。分期續約線上只付首期，其餘各期日後繳款。', 'Your pass is extended right after payment, then you return to the entry page for your QR. For installment renewals only the first payment is made online.', 'お支払い後すぐ定期券が延長され、入場ページに戻ってQRを表示します。分割更新はオンラインで初回分のみお支払いです。')
+          : tt('付款成功後系統會開出一張入場券並自動帶出 QR；若超過 30 天未使用，請洽櫃檯處理退款。分期購買線上只付首期，其餘各期日後繳款。', 'After payment an entry ticket is issued and your QR appears automatically. If unused for 30 days, contact the front desk for a refund. For installments only the first payment is made online.', 'お支払い後、入場券が発行されQRが自動表示されます。30日間未使用の場合はフロントへ返金をご依頼ください。分割購入はオンラインで初回分のみお支払いです。')}
       </div>
       {open && (
         <div onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
@@ -38,8 +39,8 @@ export default function EntryOnlinePay({ gymId, selection, displayAmount, disabl
           <div style={{ width: '100%', maxWidth: 480, background: '#fff', borderRadius: '16px 16px 0 0', padding: 20, maxHeight: '88vh', overflowY: 'auto' }}>
             <PaymentFlow
               client={memberClient}
-              orderType="entry"
-              orderRef={orderRef}
+              orderType={built.orderType}
+              orderRef={built.orderRef}
               amount={displayAmount}
               gymId={gymId}
               onPaid={(p) => navigate(`/payment/result?paymentId=${encodeURIComponent(p.id)}`, { replace: true })}

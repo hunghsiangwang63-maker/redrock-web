@@ -826,8 +826,10 @@ export default function MemberQRPage() {
         <EntryOnlinePay
           gymId={gymId}
           disabled={loading}
-          displayAmount={pvShownPrice + (rentShoes ? 100 : 0) + (rentChalk ? 50 : 0)}
-          selection={{ selectedEntry, selectedCard, rentShoes, rentChalk, partnerVendor: _pvOn, partnerGymMember: _pgmOn, renewOptIn, buyPassPlan, passContractData }}
+          displayAmount={(selectedEntry?.type === 'buy_pass' && buyPassPlan === 'installment' && selectedEntry?.installment?.periods?.[0]
+            ? Math.round((selectedEntry.price || 0) * (Number(selectedEntry.installment.periods[0].percent) || 0) / 100)
+            : pvShownPrice) + (rentShoes ? 100 : 0) + (rentChalk ? 50 : 0)}
+          selection={{ selectedEntry, selectedCard, rentShoes, rentChalk, partnerVendor: _pvOn, partnerGymMember: _pgmOn, renewOptIn: false, buyPassPlan, passContractData }}
         />
         <div style={{ fontSize:13, color:'#666', marginBottom:12 }}>
           {selectedEntry?.type === 'buy_pass' && buyPassPlan === 'installment' ? t('請選擇「頭款（第一期）」付款方式') : t('請選擇付款方式')}
@@ -907,6 +909,15 @@ export default function MemberQRPage() {
                   t={t}
                   onChange={v => setSelectedPayment(v.method)}
                 />
+              </div>
+            )}
+            {renewOptIn && (
+              <div style={{ marginTop:14 }}>
+                <EntryOnlinePay gymId={gymId} disabled={loading} displayAmount={renewDueNow}
+                  selection={{ selectedEntry, rentShoes, rentChalk, renewOptIn, renewPlan, renewalPassId: renewal?.passId }} />
+                {(rentShoes || rentChalk) && (
+                  <div style={{ fontSize:11.5, color:'#999' }}>{tt('有加租借器材時，續約款與租借費請一併在櫃檯付款。', 'If you rent equipment, please pay the renewal and rental together at the counter.', 'レンタル器材がある場合、更新料金とレンタル料金はフロントでまとめてお支払いください。')}</div>
+                )}
               </div>
             )}
           </div>
