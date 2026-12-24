@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { createInstallmentPlan, markInstallmentPaid, markInstallmentPaidInFull, getAllInstallments, runOverdueCheck, sendInstallmentReminders } from '../../api/installments';
+import { getInstallmentPaymentInfo, createInstallmentPlan, markInstallmentPaid, markInstallmentPaidInFull, getAllInstallments, runOverdueCheck, sendInstallmentReminders } from '../../api/installments';
 import { searchMembers } from '../../api/members';
 import { useAuth } from '../../store/authStore';
 import dayjs from 'dayjs';
@@ -59,6 +59,14 @@ export default function InstallmentsPage({ embedded = false }) {
     { amount:'', dueDate: dayjs().add(37,'day').format('YYYY-MM-DD') },
   ]);
   const [creating, setCreating] = useState(false);
+
+  // 點已繳期別 → 顯示該期付款資訊（含轉帳單／線上付款佐證，點開才查）
+  const [detail, setDetail] = useState(null);       // { plan, inst }
+  const [detailInfo, setDetailInfo] = useState(null); // null=載入中 | {transfers,payments} | {error}
+  const openDetail = (plan, inst) => {
+    setDetail({ plan, inst }); setDetailInfo(null);
+    getInstallmentPaymentInfo(plan.id).then(r => setDetailInfo(r.data)).catch(() => setDetailInfo({ error: true }));
+  };
 
   const [payingPlan, setPayingPlan] = useState(null);
   const [payingSeq, setPayingSeq] = useState(null);
@@ -279,7 +287,7 @@ export default function InstallmentsPage({ embedded = false }) {
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
                   {p.installments.map(i => (
-                    <div key={i.seq} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 10px', background: i.status==='overdue' ? '#FCEBEB' : '#FBFBFB', borderRadius:6 }}>
+                    <div key={i.seq} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 10px', background: i.status==='overdue' ? '#FCEBEB' : '#FBFBFB', borderRadius:6 , cursor: i.status==='paid' ? 'pointer' : undefined }} onClick={i.status==='paid' ? () => openDetail(p, i) : undefined} title={i.status==='paid' ? '點擊查看付款資訊' : undefined}>
                       <div style={{ fontSize:12 }}>
                         第 {i.seq} 期 · NT${i.amount.toLocaleString()} · 到期 {i.dueDate}
                         {i.status === 'paid' && i.paidAt && (
@@ -314,6 +322,56 @@ export default function InstallmentsPage({ embedded = false }) {
           })}
         </div>
       )}
+
+      {/* 已繳期別付款資訊 Modal */}
+      {detail && (() => {
+        const { plan, inst } = detail;
+        const toDate = (t) => t ? dayjs(t?._seconds ? t._seconds * 1000 : t).format('YYYY/MM/DD HH:mm') : '—';
+        const methodLabel = PAY_METHODS.find(m => m.key === inst.paymentMethod)?.label || inst.paymentMethod || '—';
+        const online = ['linepay', 'jkopay', 'taiwanpay'].includes(inst.paymentMethod) && !inst.paidBy;
+        const Row = ({ k, v }) => (<div style={{ display:'flex', justifyContent:'space-between', gap:12, padding:'7px 0', borderBottom:'0.5px solid #F0E6E6', fontSize:13 }}><span style={{ color:'#888', flexShrink:0 }}>{k}</span><span style={{ textAlign:'right', wordBreak:'break-all' }}>{v}</span></div>);
+        const transfers = (detailInfo?.transfers || []).filter(t => t.status === 'confirmed' || t.status === 'pending');
+        const payments = (detailInfo?.payments || []).filter(p => !p.seq || p.seq === inst.seq);
+        return (
+          <Modal title={`第 ${inst.seq} 期付款資訊`} onClose={() => setDetail(null)} width={460}>
+            <div style={{ fontSize:12, color:'#999', marginBottom:8 }}>{plan.memberName} — {plan.itemName}</div>
+            <Row k="期別金額" v={`NT$${inst.amount.toLocaleString()}（第 ${inst.seq}/${plan.installments.length} 期）`} />
+            <Row k="到期日" v={inst.dueDate} />
+            <Row k="繳款時間" v={toDate(inst.paidAt)} />
+            <Row k="付款方式" v={methodLabel} />
+            <Row k="登記方式" v={online ? '會員線上付款（系統自動登記）' : (inst.paidByName ? `櫃檯登記・${inst.paidByName}` : (inst.paidBy ? '櫃檯登記' : '系統自動'))} />
+            {inst.note ? <Row k="備註" v={inst.note} /> : null}
+            {inst.memberReported && <Row k="學員回報" v={`${PAY_METHODS.find(m=>m.key===inst.memberReported.paymentMethod)?.label || inst.memberReported.paymentMethod}${inst.memberReported.note ? `・${inst.memberReported.note}` : ''}`} />}
+            <div style={{ fontSize:12, fontWeight:600, margin:'14px 0 4px' }}>付款佐證</div>
+            {detailInfo === null && <div style={{ fontSize:12, color:'#999' }}>查詢中…</div>}
+            {detailInfo?.error && <div style={{ fontSize:12, color:'#A32D2D' }}>佐證資料載入失敗（上方期別資訊不受影響）</div>}
+            {detailInfo && !detailInfo.error && transfers.length === 0 && payments.length === 0 && (
+              <div style={{ fontSize:12, color:'#999' }}>沒有關聯的轉帳單或線上付款單{plan.relatedType === 'pass' ? '（定期票分期不附轉帳單）' : ''}。</div>
+            )}
+            {transfers.map(t => (
+              <div key={t.id} style={{ background:'#FBF8F8', borderRadius:8, padding:'8px 10px', marginTop:6 }}>
+                <div style={{ fontSize:12, fontWeight:600, marginBottom:2 }}>轉帳單・{t.status === 'confirmed' ? '已確認收款' : '待確認'}</div>
+                <Row k="匯款銀行／末五碼" v={`${t.bankName || '—'}／${t.bankLastFive || '—'}`} />
+                <Row k="匯款日期" v={t.paymentDate || '—'} />
+                <Row k="會員填寫金額" v={t.paidAmount != null ? `NT$${t.paidAmount.toLocaleString()}` : '—'} />
+                <Row k="櫃檯確認金額" v={t.confirmedAmount != null ? `NT$${t.confirmedAmount.toLocaleString()}` : '—'} />
+                <Row k="確認時間" v={toDate(t.confirmedAt)} />
+                {t.notes ? <Row k="確認備註" v={t.notes} /> : null}
+              </div>
+            ))}
+            {payments.map(p => (
+              <div key={p.id} style={{ background:'#FBF8F8', borderRadius:8, padding:'8px 10px', marginTop:6 }}>
+                <div style={{ fontSize:12, fontWeight:600, marginBottom:2 }}>線上付款單</div>
+                <Row k="金流" v={PAY_METHODS.find(m => m.key === p.provider)?.label || p.provider} />
+                <Row k="金額" v={`NT$${(p.amount || 0).toLocaleString()}`} />
+                <Row k="付款時間" v={toDate(p.paidAt)} />
+                {p.providerTxnId ? <Row k="交易序號" v={p.providerTxnId} /> : null}
+              </div>
+            ))}
+            {transfers.length > 1 && <div style={{ fontSize:11, color:'#999', marginTop:8 }}>此會員此課程有多張轉帳單，上列為全部，請依匯款日期與金額對照是哪一期。</div>}
+          </Modal>
+        );
+      })()}
 
       {/* 新增分期計畫 Modal */}
       {showCreate && (

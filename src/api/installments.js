@@ -10,3 +10,4 @@ export const getMemberInstallments = (memberId) => client.get(`/installments/mem
 export const getAllInstallments = (status) => client.get('/installments', { params: status ? { status } : {} });
 export const runOverdueCheck = () => client.post('/installments/run-overdue-check');
 export const sendInstallmentReminders = () => client.post('/installments/send-reminders');
+export const getInstallmentPaymentInfo = (planId) => client.get(`/installments/${planId}/payment-info`);
