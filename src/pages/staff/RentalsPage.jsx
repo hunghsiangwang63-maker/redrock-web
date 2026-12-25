@@ -698,9 +698,14 @@ function RentalCard({ r, onAction, onCancel, onEdit, onNote, onDeposit, onPayCor
         {r.crashPadOverStock && <span style={{ marginLeft:8, fontSize:11, fontWeight:600, padding:'1px 7px', borderRadius:6, background:'#FFF1D6', color:'#B26A00' }}>⚠ 抱石墊超過常態數量，需調度</span>}
       </div>
       <div style={{ fontSize:12, color:'#8B1A1A', marginBottom:10 }}>
-        租金 NT${r.totalRentalFee}{r.feePaidOnline ? '（已線上付款）' : ''}　押金 NT${r.totalDeposit}
+        租金 NT${r.totalRentalFee}　押金 NT${r.totalDeposit}
         {r.paymentMethod==='transfer' && r.bankLastFive && ` ｜ 末五碼 ${r.bankLastFive}`}
       </div>
+      {r.feePaidOnline && r.status !== 'active' && r.status !== 'returned' && (
+        <div style={{ fontSize:12, fontWeight:600, color:'#2D7D46', background:'#E6F4EB', borderRadius:8, padding:'6px 10px', marginBottom:10, textAlign:'left' }}>
+          ✅ 租借費用已線上付款，尚需收取押金 NT${r.totalDeposit}
+        </div>
+      )}
       {r.staffNote && (
         <div style={{ fontSize:12, color:'#854F0B', background:'#FAEEDA', borderRadius:8, padding:'6px 10px', marginBottom:10, textAlign:'left' }}>
           📝 {r.staffNote}<span style={{ color:'#B08A4F', marginLeft:6 }}>（員工備註，會員看不到）</span>
