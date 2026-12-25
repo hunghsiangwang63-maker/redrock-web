@@ -77,7 +77,8 @@ export default function MemberCompetitionsPage() {
   const handleCancel = async () => {
     // 已繳費才是「申請退費」→ 需填退費帳號；未繳費是純「取消報名」→ 不需退費資料
     const isPaid = cancelModal?.paymentStatus === 'confirmed';
-    if (isPaid && (!refundBankCode.trim() || !refundAccount.trim())) {
+    const paidOnline = cancelModal?.paidOnline === true;
+    if (isPaid && !paidOnline && (!refundBankCode.trim() || !refundAccount.trim())) {
       showMsg(t('請填寫退費銀行代碼與帳號'), 'red'); return;
     }
     setCancelling(true);
@@ -85,7 +86,7 @@ export default function MemberCompetitionsPage() {
       const res = await cancelRegistration(cancelModal.id, {
         reason: cancelReason,
         // 未繳費取消不帶退費帳號（後端亦不標記 refundRequested）
-        ...(isPaid ? { refundBankName, refundBankCode, refundAccount, refundAccountName } : {}),
+        ...(isPaid && !paidOnline ? { refundBankName, refundBankCode, refundAccount, refundAccountName } : {}),
       });
       showMsg(res.data.message || t('已取消報名，名額已釋出'));
       setCancelModal(null);
@@ -1080,8 +1081,13 @@ export default function MemberCompetitionsPage() {
             </div>
             )}
 
-            {/* 已繳費：退費帳號填寫 */}
-            {isPaid && (
+            {/* 已繳費：退費帳號填寫（線上付款者免填，款項原路退回） */}
+            {isPaid && cancelModal.paidOnline === true && (
+              <div style={{ background:'#E8F5EC', borderRadius:10, padding:'12px 14px', marginBottom:14, fontSize:12.5, color:'#2D7D46', lineHeight:1.7 }}>
+                {tt('此報名為線上付款，退費將由館方依退費政策核算後，原路退回您付款的帳戶，不需填寫銀行帳號。', 'You paid online, so any refund will be returned to your original payment method after the staff calculates it under the refund policy. No bank account is needed.', 'オンライン決済のため、返金は返金ポリシーに基づき算出のうえ、元のお支払い方法へ返金されます。銀行口座の入力は不要です。')}
+              </div>
+            )}
+            {isPaid && cancelModal.paidOnline !== true && (
             <div style={{ background:'#FBF5F5', borderRadius:10, padding:'12px 14px', marginBottom:14 }}>
               <div style={{ fontWeight:600, fontSize:13, marginBottom:10 }}>{t('🏦 退費匯款帳號（必填）')}</div>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8 }}>

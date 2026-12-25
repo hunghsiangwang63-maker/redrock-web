@@ -108,13 +108,17 @@ export default function CompetitionActionModal({ action, reg, onClose, onDone })
       </div>
       {action === 'refund' && (
         <div style={{ background:'#FBF5F5', borderRadius:10, padding:'10px 14px', marginBottom:14 }}>
-          <div style={{ fontSize:12, fontWeight:600, color:'#8B1A1A', marginBottom:8 }}>已收款資訊 / 退費帳號（請自行匯款後點下方確認）</div>
+          <div style={{ fontSize:12, fontWeight:600, color:'#8B1A1A', marginBottom:8 }}>{reg.refundViaOnline ? '已收款資訊（線上付款：按下方確認時系統會原路退回）' : '已收款資訊 / 退費帳號（請自行匯款後點下方確認）'}</div>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:6, fontSize:12, color:'#444' }}>
             <div><span style={{ color:'#999' }}>申請日期：</span>{fmtTs(reg.cancelledAt)}</div>
             <div><span style={{ color:'#999' }}>已收金額：</span>NT${reg.paidAmount || reg.registrationFee || '—'}</div>
+            {reg.refundViaOnline ? (
+              <div style={{ gridColumn:'1 / -1', color:'#2D7D46' }}>此筆為線上付款，會員不需提供帳號；退費金額以下方輸入為準，確認後系統自動原路退回（街口需自行到金流商後台退款）。</div>
+            ) : (<>
             <div><span style={{ color:'#999' }}>戶名：</span>{reg.refundAccountName || '—'}</div>
             <div><span style={{ color:'#999' }}>銀行：</span>{reg.refundBankCode ? `(${reg.refundBankCode}) ` : ''}{reg.refundBankName || '—'}</div>
             <div><span style={{ color:'#999' }}>帳號：</span>{reg.refundAccount || '—'}</div>
+            </>)}
           </div>
         </div>
       )}

@@ -924,7 +924,9 @@ export default function PendingTasksPage() {
                   {r.refundBankCode || r.refundAccount ? (
                     [['銀行', `${r.refundBankCode || ''}${r.refundBankName ? `（${r.refundBankName}）` : ''}`], ['帳號', r.refundAccount], ['戶名', r.refundAccountName]].map(Row)
                   ) : (
-                    <div style={{ fontSize:12, color:'#999' }}>會員未填寫（申請當下無實收款項，無款可退）</div>
+                    r.refundViaOnline
+                      ? <div style={{ fontSize:12, color:'#2D7D46' }}>線上付款：核准時系統會原路退回（街口需手動），會員不需提供帳號。</div>
+                      : <div style={{ fontSize:12, color:'#999' }}>會員未填寫（申請當下無實收款項，無款可退）</div>
                   )}
                 </div>
               )}

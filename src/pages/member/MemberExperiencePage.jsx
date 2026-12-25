@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import ErrorAlertModal from '../../components/ErrorAlertModal';
 import MemberLogoutButton from '../../components/MemberLogoutButton';
 import MemberBottomNav from '../../components/MemberBottomNav';
-import { t } from '../../utils/memberI18n';
+import { t, tt } from '../../utils/memberI18n';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useMember } from '../../store/memberStore.jsx';
 import { memberClient } from '../../api/client';
@@ -99,11 +99,11 @@ export default function MemberExperiencePage() {
   const doBkCancel = async () => {
     if (!bkCancel) return;
     const { b, form } = bkCancel;
-    if (bkPaid(b) && (!form.bankCode || !form.account)) { showMsg(t('請填寫退款銀行代碼與帳號'),'red'); return; }
+    if (bkPaid(b) && b.paidOnline !== true && (!form.bankCode || !form.account)) { showMsg(t('請填寫退款銀行代碼與帳號'),'red'); return; }
     setBkSaving(true);
     try {
       const res = await memberClient.post(`/experience-bookings/${b.id}/member-cancel`,
-        bkPaid(b) ? { refundBankCode:form.bankCode, refundAccount:form.account, refundAccountName:form.accountName||'' } : {});
+        bkPaid(b) && b.paidOnline !== true ? { refundBankCode:form.bankCode, refundAccount:form.account, refundAccountName:form.accountName||'' } : {});
       showMsg(res.data?.message || t('預約已取消')); setBkCancel(null); refreshBookings();
     } catch (err) { showMsg(err.response?.data?.message || t('取消失敗'),'red'); }
     finally { setBkSaving(false); }
@@ -487,8 +487,9 @@ export default function MemberExperiencePage() {
               <>
                 <div style={{ background:'#FBF5F5', borderRadius:10, padding:'10px 12px', marginBottom:12, fontSize:12, color:'#444', lineHeight:1.8, textAlign:'left' }}>
                   {t('已繳金額 NT$')}{(b.totalFee||0).toLocaleString()}{t(' − 手續費 NT$')}{fee.toLocaleString()}{t(' ＝ ')}<strong style={{ color:'#8B1A1A' }}>{t('預計退款 NT$')}{refund.toLocaleString()}</strong><br/>
-                  {t('退款將由館方匯至您提供的帳號。')}
+                  {b.paidOnline === true ? tt('此預約為線上付款，退款將由館方原路退回您付款的帳戶，不需填寫銀行帳號。', 'You paid online, so the refund will be returned to your original payment method — no bank account needed.', 'オンライン決済のため、返金は元のお支払い方法へ返金されます。銀行口座の入力は不要です。') : t('退款將由館方匯至您提供的帳號。')}
                 </div>
+                {b.paidOnline !== true && (<>
                 <div style={{ display:'grid', gridTemplateColumns:'100px 1fr', gap:8, marginBottom:8 }}>
                   <input value={bkCancel.form.bankCode} onChange={e=>setBkCancel(prev=>({ ...prev, form:{ ...prev.form, bankCode:e.target.value.replace(/\D/g,'').slice(0,3) } }))}
                     placeholder={t('銀行代碼 *')} style={{ height:40, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 10px', fontSize:13, boxSizing:'border-box' }}/>
@@ -497,6 +498,7 @@ export default function MemberExperiencePage() {
                 </div>
                 <input value={bkCancel.form.accountName} onChange={e=>setBkCancel(prev=>({ ...prev, form:{ ...prev.form, accountName:e.target.value } }))}
                   placeholder={t('戶名（選填）')} style={{ width:'100%', height:40, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 10px', fontSize:13, boxSizing:'border-box', marginBottom:14 }}/>
+                </>)}
               </>
             ) : (
               <div style={{ fontSize:12, color:'#999', marginBottom:14, textAlign:'left' }}>{t('尚未繳費，取消後無需退款。')}</div>

@@ -532,7 +532,7 @@ export default function ExperienceBookingsPage() {
                             💰 <strong>會員取消・待退款 NT${(b.refundAmount||0).toLocaleString()}</strong>（已繳 NT${(b.totalFee||0).toLocaleString()} − 手續費 NT${(b.refundHandlingFee||0).toLocaleString()}）
                             {b.cancelledAt?._seconds && <> · 申請日期 {dayjs(b.cancelledAt._seconds*1000).format('YYYY-MM-DD')}</>}
                             <br/>
-                            退款帳號：{b.refundBankCode}-{b.refundAccount}{b.refundAccountName?`（${b.refundAccountName}）`:''}
+                            {b.refundViaOnline ? '線上付款：處理退費時系統會原路退回（街口需手動）' : <>退款帳號：{b.refundBankCode}-{b.refundAccount}{b.refundAccountName?`（${b.refundAccountName}）`:''}</>}
                             {canInvoice && <button onClick={()=>openRefund(b)} style={{ marginLeft:10, height:24, padding:'0 10px', borderRadius:6, background:'#A32D2D', border:'none', color:'#fff', fontSize:11, cursor:'pointer' }}>處理退費</button>}
                           </>
                         )}
@@ -993,7 +993,7 @@ export default function ExperienceBookingsPage() {
               <div style={{ color:'#444', lineHeight:1.8 }}>
                 {refundBooking.cancelledAt?._seconds && <>申請日期：{dayjs(refundBooking.cancelledAt._seconds*1000).format('YYYY-MM-DD HH:mm')}<br/></>}
                 已繳金額 NT${(refundBooking.totalFee||0).toLocaleString()} − 手續費 NT${(refundBooking.refundHandlingFee||0).toLocaleString()} ＝ 應退 NT${(refundBooking.refundAmount||0).toLocaleString()}<br/>
-                退款帳號：{refundBooking.refundBankCode}-{refundBooking.refundAccount}{refundBooking.refundAccountName?`（${refundBooking.refundAccountName}）`:''}
+                {refundBooking.refundViaOnline ? '線上付款：確認後系統會原路退回（街口需手動）' : <>退款帳號：{refundBooking.refundBankCode}-{refundBooking.refundAccount}{refundBooking.refundAccountName?`（${refundBooking.refundAccountName}）`:''}</>}
               </div>
             </div>
             <label style={{ fontSize:12, color:'#666', display:'block', marginBottom:4 }}>實際退款金額</label>

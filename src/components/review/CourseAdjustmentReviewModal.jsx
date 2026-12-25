@@ -143,7 +143,9 @@ export default function CourseAdjustmentReviewModal({ request, onClose, onDone }
               {request.refundAccountName && <div>戶名：{request.refundAccountName}</div>}
             </div>
           ) : (
-            <div style={{ color:'#999' }}>會員未填寫（可能尚未實際付款、無款可退）</div>
+            request.refundViaOnline
+              ? <div style={{ color:'#2D7D46' }}>線上付款：核准時系統會原路退回（街口需自行到金流商後台退款），會員不需提供帳號。</div>
+              : <div style={{ color:'#999' }}>會員未填寫（可能尚未實際付款、無款可退）</div>
           )}
         </div>
       )}

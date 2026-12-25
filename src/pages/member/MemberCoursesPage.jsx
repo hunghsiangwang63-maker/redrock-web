@@ -295,7 +295,7 @@ export default function MemberCoursesPage() {
     if (adjustModal.type === 'transfer' && !transferPickId) { showMsg(t('請輸入接收對象電話並選定'), 'red'); return; }
     if ((adjustModal.type === 'refund' || adjustModal.type === 'pause') && proofFiles.length === 0) { showMsg(t('請上傳證明文件（必填）'), 'red'); return; }
     // 已付費的退費申請，前端先擋（後端仍為權威——若判定與此處猜測不同，見下方 catch 對 MISSING_REFUND_ACCOUNT 的處理）
-    if (adjustModal.type === 'refund' && adjustModal.paid && (!refundBankCode.trim() || !refundAccount.trim())) {
+    if (adjustModal.type === 'refund' && adjustModal.paid && !adjustModal.paidOnline && (!refundBankCode.trim() || !refundAccount.trim())) {
       showMsg(t('請填寫退款銀行代碼與帳號'), 'red'); return;
     }
     setAdjustLoading(true);
@@ -432,11 +432,11 @@ export default function MemberCoursesPage() {
   const doTrialBkCancel = async () => {
     if (!trialBkCancel) return;
     const { b, form } = trialBkCancel;
-    if (trialBkPaid(b) && (!form.bankCode || !form.account)) { showMsg(t('請填寫退款銀行代碼與帳號'), 'red'); return; }
+    if (trialBkPaid(b) && b.paidOnline !== true && (!form.bankCode || !form.account)) { showMsg(t('請填寫退款銀行代碼與帳號'), 'red'); return; }
     setTrialBkSaving(true);
     try {
       const res = await memberClient.post(`/experience-bookings/${b.id}/member-cancel`,
-        trialBkPaid(b) ? { refundBankCode: form.bankCode, refundAccount: form.account, refundAccountName: form.accountName || '' } : {});
+        trialBkPaid(b) && b.paidOnline !== true ? { refundBankCode: form.bankCode, refundAccount: form.account, refundAccountName: form.accountName || '' } : {});
       showMsg(res.data?.message || t('試上預約已取消')); setTrialBkCancel(null); loadMyTrialBookings();
     } catch (err) { showMsg(err.response?.data?.message || t('取消失敗'), 'red'); }
     finally { setTrialBkSaving(false); }
@@ -1949,8 +1949,9 @@ export default function MemberCoursesPage() {
                 <>
                   <div style={{ background: '#FBF5F5', borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: '#444', lineHeight: 1.8, textAlign: 'left' }}>
                     {tt(`已繳金額 NT$${(b.totalFee || 0).toLocaleString()} − 手續費 NT$${fee.toLocaleString()} ＝ `, `Paid NT$${(b.totalFee || 0).toLocaleString()} − Fee NT$${fee.toLocaleString()} = `, `支払済 NT$${(b.totalFee || 0).toLocaleString()} − 手数料 NT$${fee.toLocaleString()} = `)}<strong style={{ color: '#8B1A1A' }}>{tt(`預計退款 NT$${refund.toLocaleString()}`, `Estimated refund NT$${refund.toLocaleString()}`, `返金予定額 NT$${refund.toLocaleString()}`)}</strong><br />
-                    {t('退款將由館方匯至您提供的帳號。')}
+                    {b.paidOnline === true ? tt('此預約為線上付款，退款將由館方原路退回您付款的帳戶，不需填寫銀行帳號。', 'You paid online, so the refund will be returned to your original payment method — no bank account needed.', 'オンライン決済のため、返金は元のお支払い方法へ返金されます。銀行口座の入力は不要です。') : t('退款將由館方匯至您提供的帳號。')}
                   </div>
+                  {b.paidOnline !== true && (<>
                   <div style={{ display: 'grid', gridTemplateColumns: '100px 1fr', gap: 8, marginBottom: 8 }}>
                     <input value={trialBkCancel.form.bankCode} onChange={e => setTrialBkCancel(t => ({ ...t, form: { ...t.form, bankCode: e.target.value.replace(/\D/g, '').slice(0, 3) } }))}
                       placeholder={t('銀行代碼 *')} style={{ height: 40, borderRadius: 8, border: '0.5px solid #E8D5D5', padding: '0 10px', fontSize: 13, boxSizing: 'border-box' }} />
@@ -1959,6 +1960,7 @@ export default function MemberCoursesPage() {
                   </div>
                   <input value={trialBkCancel.form.accountName} onChange={e => setTrialBkCancel(t => ({ ...t, form: { ...t.form, accountName: e.target.value } }))}
                     placeholder={t('戶名（選填）')} style={{ width: '100%', height: 40, borderRadius: 8, border: '0.5px solid #E8D5D5', padding: '0 10px', fontSize: 13, boxSizing: 'border-box', marginBottom: 14 }} />
+                  </>)}
                 </>
               ) : (
                 <div style={{ fontSize: 12, color: '#999', marginBottom: 14, textAlign: 'left' }}>{t('尚未繳費，取消後無需退款。')}</div>
@@ -2508,7 +2510,7 @@ export default function MemberCoursesPage() {
                     // 工作坊（單日場次）：暫停／轉讓對單場活動無意義，僅提供 取消報名(未付款、立即生效) 或 申請退費(已付款、依退費分級審核)
                     <div style={{ display:'flex', gap:6, marginTop:8 }}>
                       {pConfirmed ? (
-                        <button onClick={() => setAdjustModal({ type:'refund', enrollmentId: group.courseId, courseName: group.courseName, memberId: group.memberId, paid: pConfirmed })}
+                        <button onClick={() => setAdjustModal({ type:'refund', enrollmentId: group.courseId, courseName: group.courseName, memberId: group.memberId, paid: pConfirmed, paidOnline: primary?.paidOnline === true })}
                           disabled={!!adjType || refundFrozen}
                           style={{ height:28, padding:'0 10px', borderRadius:6, background:'#fff', color: (adjType||refundFrozen) ? '#ccc' : '#A32D2D', border:`0.5px solid ${(adjType||refundFrozen) ? '#ccc' : '#A32D2D'}`, fontSize:11, cursor: (adjType||refundFrozen) ? 'not-allowed' : 'pointer' }}>
                           {refundFrozen ? t('退費審核中') : t('申請退費')}
@@ -2524,7 +2526,7 @@ export default function MemberCoursesPage() {
                   ) : (
                   <div style={{ display:'flex', gap:6, marginTop:8 }}>
                     {(() => { const dis = !!adjType || refundFrozen; return (<>
-                    <button onClick={() => setAdjustModal({ type:'refund', enrollmentId: group.courseId, courseName: group.courseName, memberId: group.memberId, paid: pConfirmed })}
+                    <button onClick={() => setAdjustModal({ type:'refund', enrollmentId: group.courseId, courseName: group.courseName, memberId: group.memberId, paid: pConfirmed, paidOnline: primary?.paidOnline === true })}
                       disabled={dis}
                       style={{ height:28, padding:'0 10px', borderRadius:6, background:'#fff', color: dis ? '#ccc' : '#A32D2D', border:`0.5px solid ${dis ? '#ccc' : '#A32D2D'}`, fontSize:11, cursor: dis ? 'not-allowed' : 'pointer' }}>
                       {refundFrozen ? t('退費審核中') : t('申請退費')}
@@ -3190,7 +3192,12 @@ export default function MemberCoursesPage() {
             <textarea value={adjustReason} onChange={e => setAdjustReason(e.target.value)} rows={3}
               placeholder={t('如有其他需說明事項請填寫')}
               style={{ width:'100%', borderRadius:8, border:'0.5px solid #E8D5D5', padding:'8px 10px', fontSize:13, resize:'none', outline:'none', boxSizing:'border-box' }} />
-            {adjustModal.type === 'refund' && (
+            {adjustModal.type === 'refund' && adjustModal.paidOnline && (
+              <div style={{ background:'#E8F5EC', borderRadius:10, padding:'12px 14px', marginTop:14, fontSize:12.5, color:'#2D7D46', lineHeight:1.7 }}>
+                {tt('此報名為線上付款，退費核准後將由館方原路退回您付款的帳戶，不需填寫銀行帳號。', 'You paid online, so an approved refund will be returned to your original payment method — no bank account needed.', 'オンライン決済のため、承認後の返金は元のお支払い方法へ返金されます。銀行口座の入力は不要です。')}
+              </div>
+            )}
+            {adjustModal.type === 'refund' && !adjustModal.paidOnline && (
               <div style={{ background:'#FBF5F5', borderRadius:10, padding:'12px 14px', marginTop:14 }}>
                 <div style={{ fontWeight:600, fontSize:13, marginBottom:10 }}>🏦 {t('退款指定帳戶')}{adjustModal.paid ? t('（必填）') : t('（選填，若已付款請填寫）')}</div>
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8 }}>
