@@ -73,7 +73,7 @@ export default function MemberRentalPage() {
   const doCancel = async () => {
     if (!cancelTarget) return;
     setRowSaving(true);
-    try { await cancelRentalMember(cancelTarget.id); showMsg(t('租借申請已取消')); setCancelTarget(null); refreshMyRentals(); }
+    try { await cancelRentalMember(cancelTarget.id); showMsg(cancelTarget.feePaidOnline ? tt('租借申請已取消；已線上付款的租金將由櫃檯退回原付款方式。', 'Rental request cancelled. The rental fee you paid online will be refunded to your original payment method by our staff.', 'レンタル申請をキャンセルしました。オンラインでお支払い済みのレンタル料は、スタッフが元のお支払い方法へ返金します。') : t('租借申請已取消')); setCancelTarget(null); refreshMyRentals(); }
     catch (err) { showMsg(err.response?.data?.message || t('取消失敗'), 'red'); }
     finally { setRowSaving(false); }
   };
@@ -207,12 +207,15 @@ export default function MemberRentalPage() {
         bankLastFive: payMethod === 'transfer' ? bankLastFive : null,
         paidAmount: payMethod === 'transfer' && rentPaidAmount ? Number(rentPaidAmount) : null,
       });
-      showMsg(res.data.message || t('申請成功！'));
       const rentalId = res.data.id;
       const total = (res.data.totalRentalFee || 0) + (res.data.totalDeposit || 0);
       // 線上付款時只付租金（押金取件時現金／轉帳另收；管理員可在器材費率設定調整）——實際金額以後端試算為準
       const depositOnlineAllowed = (settings?.depositPaymentMethods || ['cash','transfer']).some(m => ['linepay','jkopay','taiwanpay'].includes(m));
       const onlineTotal = depositOnlineAllowed ? total : (res.data.totalRentalFee || 0);
+      const feeOnlyOnline = onlinePayEnabled && !depositOnlineAllowed && onlineTotal > 0 && (res.data.totalDeposit || 0) > 0;
+      showMsg(feeOnlyOnline
+        ? tt(`申請成功！請完成線上付款（租金 NT$${onlineTotal}）；押金 NT$${res.data.totalDeposit} 於取件時以現金或轉帳另收。`, `Request submitted! Please pay the rental fee (NT$${onlineTotal}) online. The NT$${res.data.totalDeposit} deposit is collected at pickup by cash or transfer.`, `お申し込みを受け付けました。レンタル料（NT$${onlineTotal}）をオンラインでお支払いください。保証金 NT$${res.data.totalDeposit} は受け取り時に現金または振込でお支払いいただきます。`)
+        : (res.data.message || t('申請成功！')));
       // 轉帳：建立 transferRecords → 待辦頁確認收款（確認時自動確認付款+取件啟用）
       if (payMethod === 'transfer' && rentalId) {
         try {
@@ -229,7 +232,7 @@ export default function MemberRentalPage() {
       setPickupDate(''); setReturnDate('');
       await refreshMyRentals();
       setTab('history');
-      if (onlinePayEnabled && rentalId && onlineTotal > 0) setPayFor({ rentalId, total: onlineTotal, gymId });
+      if (onlinePayEnabled && rentalId && onlineTotal > 0) setPayFor({ rentalId, total: onlineTotal, gymId, feeOnly: feeOnlyOnline });
     } catch (err) {
       showMsg(err.response?.data?.message || t('申請失敗'), 'red');
     } finally { setSubmitting(false); }
@@ -244,7 +247,7 @@ export default function MemberRentalPage() {
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.5)', zIndex:210, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
           <div style={{ background:'#fff', borderRadius:16, width:'100%', maxWidth:380, padding:20 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-              <div style={{ fontWeight:600, fontSize:15 }}>{t('完成付款（含押金）')}</div>
+              <div style={{ fontWeight:600, fontSize:15 }}>{payFor.feeOnly ? tt('線上支付租金', 'Pay Rental Fee Online', 'レンタル料をオンライン決済') : t('完成付款（含押金）')}</div>
               <button onClick={()=>{ setPayFor(null); showMsg(t('申請已保留，可於「租借紀錄」完成付款或改用匯款')); }} style={{ background:'none', border:'none', fontSize:20, color:'#999', cursor:'pointer' }}>✕</button>
             </div>
             <PaymentFlow
@@ -253,7 +256,7 @@ export default function MemberRentalPage() {
               orderRef={{ rentalId: payFor.rentalId }}
               amount={payFor.total}
               gymId={payFor.gymId}
-              onPaid={()=>{ setPayFor(null); showMsg(t('付款完成，租借已確認！')); refreshMyRentals(); }}
+              onPaid={()=>{ const fo = payFor?.feeOnly; setPayFor(null); showMsg(fo ? tt('租金已付款！押金請於取件時以現金或轉帳繳交。', 'Rental fee paid! Please pay the deposit by cash or transfer at pickup.', 'レンタル料のお支払いが完了しました。保証金は受け取り時に現金または振込でお支払いください。') : t('付款完成，租借已確認！')); refreshMyRentals(); }}
               onCancel={()=>{ setPayFor(null); showMsg(t('申請已保留，可於「租借紀錄」完成付款或改用匯款')); }}
             />
           </div>
@@ -494,6 +497,7 @@ export default function MemberRentalPage() {
                         );
                       })()}
                       <span style={{ display:'flex', gap:6, alignItems:'center' }}>
+                        {r.feePaidOnline && <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:8, background:'#E8F5EC', color:'#2D7D46' }}>✅ {tt('租金已線上付款', 'Fee paid online', '料金オンライン決済済')}</span>}
                         {r.paymentMethod==='cash' && <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:8, background:'#FFF8E6', color:'#8A5A00' }}>💵 {t('現金')}</span>}
                         {r.paymentMethod==='transfer' && <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:8, background:'#E6F1FB', color:'#185FA5' }}>🏦 {t('轉帳')}</span>}
                         <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:8, background:sl.bg, color:sl.color }}>{t(sl.text)}</span>
