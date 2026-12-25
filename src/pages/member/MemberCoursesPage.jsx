@@ -94,7 +94,7 @@ function RefundRulesBox({ course }) {
 }
 import SignaturePad from '../../components/SignaturePad.jsx';
 import dayjs from 'dayjs';
-import { isUnder4 } from '../../utils/age';
+import { isUnder4, ageOf } from '../../utils/age';
 import { gymPrefix } from '../../utils/gymLabel';
 import { courseColor } from '../../utils/courseColor';
 import PaymentSection, { isTransferInfoComplete } from '../../components/PaymentSection';
@@ -373,7 +373,7 @@ export default function MemberCoursesPage() {
   const trialTargetUnder4 = (() => { const b = trialTarget?.birthday; if (!b) return false; return dayjs().diff(dayjs(b), 'year') < 4; })();
   // 小蜘蛛人/青少年試上限未滿18歲——同步一開始選試上場次就提醒（後端 handleTrialBooking 仍為權威）
   const trialTargetIsMinor = trialTarget?.isMinor ?? (trialTarget?.birthday ? dayjs().diff(dayjs(trialTarget.birthday), 'year') < 18 : false);
-  const trialYouthAgeBlocked = trialModal?.categoryGroup === 'youth' && !trialTargetIsMinor;
+  const trialYouthAgeBlocked = trialModal?.categoryGroup === 'youth' && !(trialModal?.categoryAgeMax ? (ageOf(trialTarget) !== null && ageOf(trialTarget) <= trialModal.categoryAgeMax) : trialTargetIsMinor);
   const submitTrial = async () => {
     if (trialTargetUnder4) { showMsg(t('未滿 4 歲無法報名課程／試上'), 'red'); return; }
     if (trialYouthAgeBlocked) { showMsg(t('此課程限未滿 18 歲學員報名，請確認報名對象是否正確選擇子女'), 'red'); return; }
@@ -461,7 +461,7 @@ export default function MemberCoursesPage() {
   const targetUnder4 = isUnder4(enrollTarget);
   // 小蜘蛛人/青少年（班別大類 group==='youth'）限未滿18歲——一選好課程/報名對象就提醒，
   // 避免家長忘記切換成子女、填完整份報名表最後才被後端擋下（友善提示，後端 handleEnrollAll/handleTrialBooking 仍為權威）
-  const youthAgeBlocked = selectedCourse?.categoryGroup === 'youth' && !targetIsMinor;
+  const youthAgeBlocked = selectedCourse?.categoryGroup === 'youth' && !(selectedCourse?.categoryAgeMax ? (ageOf(enrollTarget) !== null && ageOf(enrollTarget) <= selectedCourse.categoryAgeMax) : targetIsMinor);
   // 報名步驟序列：合約條款（完整條款內容）僅週課出現（工作坊不產生合約 PDF，見 courseContractService）；
   // 肖像授權(簽名)依 selectedCourse.skipSignature 決定要不要出現——步驟數與內容一律依此陣列驅動，
   // 避免用寫死的數字判斷（哪個 key 對應第幾步會依課程類型而不同，數字硬寫容易錯位）。
