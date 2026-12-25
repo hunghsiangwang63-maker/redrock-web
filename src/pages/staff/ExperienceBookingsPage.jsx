@@ -92,11 +92,12 @@ export default function ExperienceBookingsPage() {
   const [refundBooking, setRefundBooking] = useState(null); // 處理退費的預約
   const [refundAmount, setRefundAmount] = useState('0');
   const [refundSentDate, setRefundSentDate] = useState('');
+  const [onlineRefundManual, setOnlineRefundManual] = useState(false);
   const [refundSentLastFive, setRefundSentLastFive] = useState('');
   const [refunding, setRefunding] = useState(false);
   const openRefund = (b) => {
     setRefundBooking(b); setRefundAmount(String(b.refundAmount || 0));
-    setRefundSentDate(dayjs().format('YYYY-MM-DD')); setRefundSentLastFive('');
+    setRefundSentDate(dayjs().format('YYYY-MM-DD')); setRefundSentLastFive(''); setOnlineRefundManual(false);
   };
   const doRefund = async () => {
     if (!refundBooking) return;
@@ -104,6 +105,7 @@ export default function ExperienceBookingsPage() {
     try {
       await client.post(`/experience-bookings/${refundBooking.id}/refund`, {
         finalRefund: Number(refundAmount), refundSentDate, refundSentLastFive: refundSentLastFive.trim(),
+        ...(refundBooking.refundViaOnline ? { onlineRefundManual } : {}),
       });
       showMsg('✅ 已標記退款完成'); setRefundBooking(null); load();
     } catch (err) { showMsg(err.response?.data?.message || '處理失敗', 'red'); }
@@ -1008,6 +1010,12 @@ export default function ExperienceBookingsPage() {
                 <input value={refundSentLastFive} onChange={e=>setRefundSentLastFive(e.target.value)} maxLength={5} placeholder="選填" style={tinp} />
               </div>
             </div>
+            {refundBooking.refundViaOnline && (
+              <label style={{ display:'flex', alignItems:'flex-start', gap:8, fontSize:12, color:'#444', lineHeight:1.6, marginBottom:14, cursor:'pointer' }}>
+                <input type="checkbox" checked={onlineRefundManual} onChange={e => setOnlineRefundManual(e.target.checked)} style={{ marginTop:3 }}/>
+                <span>手動退款：已（或將）自行到金流商後台退款，系統只標記為已退款，不呼叫自動退款。（LINE Pay 自動退款失敗、或街口時勾選）</span>
+              </label>
+            )}
             <div style={{ display:'flex', gap:8 }}>
               <button onClick={()=>setRefundBooking(null)} disabled={refunding} style={{ flex:1, height:44, borderRadius:10, background:'#f5f5f5', border:'none', color:'#444', fontSize:14, cursor:'pointer' }}>返回</button>
               <button onClick={doRefund} disabled={refunding} style={{ flex:2, height:44, borderRadius:10, background:refunding?'#C99':'#2D7D46', color:'#fff', border:'none', fontSize:14, fontWeight:600, cursor:'pointer' }}>{refunding?'處理中…':'確認退款完成'}</button>

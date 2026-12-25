@@ -17,6 +17,7 @@ export default function CompetitionActionModal({ action, reg, onClose, onDone })
   const [amount, setAmount] = useState(action === 'pay' ? (reg.registrationFee?.toString() || '') : ((reg.paidAmount || reg.registrationFee || '')?.toString() || '0'));
   const [reason, setReason] = useState('');
   const [refundSentDate, setRefundSentDate] = useState(dayjs().format('YYYY-MM-DD'));
+  const [onlineRefundManual, setOnlineRefundManual] = useState(false);
   const [refundSentLastFive, setRefundSentLastFive] = useState('');
   const [staffNote, setStaffNote] = useState(reg.staffNote || ''); // 員工內部備註（報名者看不到）
   const [rejectReason, setRejectReason] = useState('');            // 退回原因（報名者看得到，必填）
@@ -60,7 +61,7 @@ export default function CompetitionActionModal({ action, reg, onClose, onDone })
         if (res?.data?.warning) alert(res.data.warning);
         onDone('已確認收款');
       } else {
-        await refundCompetitionRegistration(reg.id, { refundAmount: Number(amount), reason, refundSentDate, refundSentLastFive: refundSentLastFive.trim() });
+        await refundCompetitionRegistration(reg.id, { refundAmount: Number(amount), reason, refundSentDate, refundSentLastFive: refundSentLastFive.trim(), ...(reg.refundViaOnline ? { onlineRefundManual } : {}) });
         onDone('退費已處理');
       }
     } catch (err) { setError(err.response?.data?.message || '操作失敗'); setSaving(false); }
@@ -162,6 +163,12 @@ export default function CompetitionActionModal({ action, reg, onClose, onDone })
             <input style={inp} value={refundSentLastFive} onChange={e => setRefundSentLastFive(e.target.value)} maxLength={5} placeholder="選填"/>
           </div>
         </div>
+      )}
+      {action === 'refund' && reg.refundViaOnline && (
+        <label style={{ display:'flex', alignItems:'flex-start', gap:8, fontSize:12, color:'#444', lineHeight:1.6, marginBottom:14, cursor:'pointer' }}>
+          <input type="checkbox" checked={onlineRefundManual} onChange={e => setOnlineRefundManual(e.target.checked)} style={{ marginTop:3 }}/>
+          <span>手動退款：已（或將）自行到金流商後台退款，系統只標記為已退款，不呼叫自動退款。（LINE Pay 自動退款失敗、或街口時勾選）</span>
+        </label>
       )}
       {existingInvoice && (
         <div style={{ background:'#FCEBEB', border:'1px solid #A32D2D33', borderRadius:8, padding:14, marginBottom:16 }}>

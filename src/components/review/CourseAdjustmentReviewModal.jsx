@@ -13,6 +13,7 @@ import { fmtTs } from '../../utils/formatTs';
 export default function CourseAdjustmentReviewModal({ request, onClose, onDone }) {
   const [refundAmount, setRefundAmount] = useState(request.suggestedRefund?.toString() || '0');
   const [refundSentDate, setRefundSentDate] = useState(dayjs().format('YYYY-MM-DD'));
+  const [onlineRefundManual, setOnlineRefundManual] = useState(false);
   const [refundSentLastFive, setRefundSentLastFive] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -44,7 +45,7 @@ export default function CourseAdjustmentReviewModal({ request, onClose, onDone }
     setSaving(true); setError('');
     try {
       const data = request.type === 'refund'
-        ? { finalRefund: Number(refundAmount), refundSentDate, refundSentLastFive: refundSentLastFive.trim() }
+        ? { finalRefund: Number(refundAmount), refundSentDate, refundSentLastFive: refundSentLastFive.trim(), ...(request.refundViaOnline ? { onlineRefundManual } : {}) }
         : {};
       const res = await approveCourseAdjustment(request.id, data);
       onDone(res.data.message || '已核准');
@@ -133,6 +134,12 @@ export default function CourseAdjustmentReviewModal({ request, onClose, onDone }
               style={{ width:'100%', height:38, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 10px', fontSize:13, background:'#FBF5F5', outline:'none', color:'#1a1a1a', boxSizing:'border-box' }}/>
           </div>
         </div>
+      )}
+      {request.type === 'refund' && request.refundViaOnline && (
+        <label style={{ display:'flex', alignItems:'flex-start', gap:8, fontSize:12, color:'#444', lineHeight:1.6, marginBottom:14, cursor:'pointer' }}>
+          <input type="checkbox" checked={onlineRefundManual} onChange={e => setOnlineRefundManual(e.target.checked)} style={{ marginTop:3 }}/>
+          <span>手動退款：已（或將）自行到金流商後台退款，系統只標記為已退款，不呼叫自動退款。（LINE Pay 自動退款失敗、或街口時勾選）</span>
+        </label>
       )}
       {request.type === 'refund' && (
         <div style={{ background:'#FBF5F5', borderRadius:8, padding:12, marginBottom:16, fontSize:13 }}>
