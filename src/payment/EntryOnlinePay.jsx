@@ -32,8 +32,10 @@ export default function EntryOnlinePay({ gymId, selection, displayAmount, disabl
         {built.orderType === 'rental_addon'
           ? tt('付款成功後系統立即把器材加到今天的入場紀錄，不需要再給櫃檯掃 QR 或另外收費。', 'After payment the gear is added to today\'s entry automatically — no QR scan or extra charge at the counter.', 'お支払い後、器材は本日の入場に自動で追加されます。フロントでのQR読み取りや追加料金は不要です。')
           : built.orderType === 'pass_renewal'
-          ? tt('付款成功後票期立即延長，並回到入場頁繼續出示 QR（定期票免費入場）。分期續約線上只付首期，其餘各期日後繳款。', 'Your pass is extended right after payment, then you return to the entry page for your QR. For installment renewals only the first payment is made online.', 'お支払い後すぐ定期券が延長され、入場ページに戻ってQRを表示します。分割更新はオンラインで初回分のみお支払いです。')
-          : tt('付款成功後系統會開出一張入場券並自動帶出 QR；若超過 30 天未使用，請洽櫃檯處理退款。分期購買線上只付首期，其餘各期日後繳款。', 'After payment an entry ticket is issued and your QR appears automatically. If unused for 30 days, contact the front desk for a refund. For installments only the first payment is made online.', 'お支払い後、入場券が発行されQRが自動表示されます。30日間未使用の場合はフロントへ返金をご依頼ください。分割購入はオンラインで初回分のみお支払いです。')}
+          ? tt('付款成功後票期立即延長，並回到入場頁繼續出示 QR（定期票免費入場）。', 'Your pass is extended right after payment, then you return to the entry page for your QR.', 'お支払い後すぐ定期券が延長され、入場ページに戻ってQRを表示します。')
+            + (built.orderRef?.plan === 'installment' ? tt('分期續約線上只付首期，其餘各期日後繳款。', ' For installment renewals only the first payment is made online.', '分割更新はオンラインで初回分のみお支払いです。') : '')
+          : tt('付款成功後系統會開出一張入場券並自動帶出 QR；若超過 30 天未使用，請洽櫃檯處理退款。', 'After payment an entry ticket is issued and your QR appears automatically. If unused for 30 days, contact the front desk for a refund.', 'お支払い後、入場券が発行されQRが自動表示されます。30日間未使用の場合はフロントへ返金をご依頼ください。')
+            + (built.orderRef?.paymentPlan === 'installment' ? tt('分期購買線上只付首期，其餘各期日後繳款。', ' For installments only the first payment is made online.', '分割購入はオンラインで初回分のみお支払いです。') : '')}
       </div>
       {open && (
         <div onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
