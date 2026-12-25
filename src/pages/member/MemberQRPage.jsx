@@ -22,6 +22,7 @@ import { HW, Web, PumpkinPatch } from '../../components/HalloweenDeco';
 import EntryOnlinePay from '../../payment/EntryOnlinePay';
 import OnlinePaidTicketBanner from '../../payment/OnlinePaidTicketBanner';
 import { findOnlinePaidTickets, buildTicketEntry, buildResumeInfo } from '../../payment/onlineTicket';
+import { tp } from '../../utils/passNameI18n';
 
 const PAYMENT_METHODS = [
   { key: 'cash',      label: '現金' },
@@ -703,7 +704,7 @@ export default function MemberQRPage() {
       const scopeLabel = pt.scope === 'shared' ? t('雙館通用') : t('單館');
       setBuyPassPlan('full');
       setSelectedEntry({ kind:'buyPass', type:'buy_pass', buyPassTypeId:pt.id, baseEntryType:st.type,
-        label:`${t('購買定期票')}：${pt.name}`, note:[dur, scopeLabel].filter(Boolean).join('・'),
+        label:`${t('購買定期票')}：${tp(pt.name)}`, note:[dur, scopeLabel].filter(Boolean).join('・'),
         price:pt.price, discountedPrice:pt.price, freeEntry:false, requiresPayment:true,
         installment:pt.installment || null,
         // 供「定期票服務同意書」條款檢閱步驟顯示用（PassContractReview）
@@ -759,7 +760,7 @@ export default function MemberQRPage() {
                   const dur = pt.durationMonths ? `${pt.durationMonths}${tt('個月', ' mo', 'ヶ月')}` : pt.durationDays ? `${pt.durationDays}${tt('天', ' days', '日')}` : '';
                   const scopeLabel = pt.scope === 'shared' ? t('雙館') : t('單館');
                   const canInst = pt.installment?.enabled ? ` · ${t('可分期')}` : '';
-                  return <option key={pt.id} value={pt.id}>{pt.name}（{[dur, scopeLabel].filter(Boolean).join('・')}）NT${pt.price}{canInst}</option>;
+                  return <option key={pt.id} value={pt.id}>{tp(pt.name)}（{[dur, scopeLabel].filter(Boolean).join('・')}）NT${pt.price}{canInst}</option>;
                 })}
               </select>
             </div>
@@ -868,7 +869,7 @@ export default function MemberQRPage() {
           <div style={{ background:'#fff', borderRadius:16, border:`1.5px solid ${renewOptIn?'#8B1A1A':'#E8D5D5'}`, padding:20, marginBottom:16 }}>
             <div style={{ fontWeight:600, fontSize:15, marginBottom:4 }}>{t('🎫 定期票即將到期')}</div>
             <div style={{ fontSize:12, color:'#999', marginBottom:14 }}>
-              {renewal.passTypeName}{tt(`・剩 ${renewal.daysLeft} 天（${renewal.currentEndDate} 到期）`, ` · ${renewal.daysLeft} days left (expires ${renewal.currentEndDate})`, `・残り${renewal.daysLeft}日（${renewal.currentEndDate} 期限）`)}
+              {tp(renewal.passTypeName)}{tt(`・剩 ${renewal.daysLeft} 天（${renewal.currentEndDate} 到期）`, ` · ${renewal.daysLeft} days left (expires ${renewal.currentEndDate})`, `・残り${renewal.daysLeft}日（${renewal.currentEndDate} 期限）`)}
             </div>
             <div onClick={() => setRenewOptIn(v => !v)}
               style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 14px', borderRadius:12, border:`1.5px solid ${renewOptIn?'#8B1A1A':'#E8D5D5'}`, background: renewOptIn?'#FBF5F5':'#fff', cursor:'pointer' }}>

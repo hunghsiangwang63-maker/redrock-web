@@ -38,6 +38,7 @@ import { getMyRentals } from '../../api/rentals';
 import useScreenWakeLock from '../../hooks/useScreenWakeLock';
 import { loadQuickEntry } from '../../utils/quickEntry';
 import { tc } from '../../utils/courseNameI18n';
+import { tp } from '../../utils/passNameI18n';
 
 const RENTAL_NAME_I18N = { crashPad: ['抱石墊', 'Crash pad', 'クラッシュパッド'], helmet: ['岩盔', 'Helmet', 'ヘルメット'], harness: ['攀岩吊帶', 'Harness', 'ハーネス'], locker: ['置物櫃', 'Locker', 'ロッカー'] };
 
@@ -408,7 +409,7 @@ export default function MemberHomePage() {
           ))}
           {(identity?.passes || []).map((p, i) => (
             <div key={`ps${i}`} style={{ fontSize:10, color:'#8B1A1A', textAlign:'left' }}>
-              🎫 <span style={{ fontWeight:700 }}>{p.passTypeName}</span>　{tt(`有效至 ${p.endDate || '—'}${p.credits != null ? `（剩 ${p.credits} 次）` : ''}`, `Valid until ${p.endDate || '—'}${p.credits != null ? ` (${p.credits} left)` : ''}`, `有効期限 ${p.endDate || '—'}${p.credits != null ? `（残り${p.credits}回）` : ''}`)}
+              🎫 <span style={{ fontWeight:700 }}>{tp(p.passTypeName)}</span>　{tt(`有效至 ${p.endDate || '—'}${p.credits != null ? `（剩 ${p.credits} 次）` : ''}`, `Valid until ${p.endDate || '—'}${p.credits != null ? ` (${p.credits} left)` : ''}`, `有効期限 ${p.endDate || '—'}${p.credits != null ? `（残り${p.credits}回）` : ''}`)}
             </div>
           ))}
         </div>

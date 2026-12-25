@@ -3,6 +3,7 @@ import SignaturePad from './SignaturePad';
 import { memberClient } from '../api/client';
 import { GymContractInfoBox, ContractTermsSections } from './ContractTermsSections.jsx';
 import { getMemberLang, tt } from '../utils/memberI18n';
+import { tp } from '../utils/passNameI18n';
 
 // 定期票服務同意書（合約）完整條款檢閱＋簽名——比照週課報名的「合約條款」＋「簽名」兩步驟，套用於：
 //   ①入場當下購買定期票（MemberQRPage.jsx buy_pass）②我的票券頁線上續約（MemberPassesPage.jsx pass_renewal）
@@ -21,7 +22,7 @@ function PassContentSummary({ passTypeName, scope, targetGymId, startDate, endDa
   const scopeLabel = scope === 'shared' ? SCOPE_LABEL.shared() : (SCOPE_LABEL[targetGymId] || SCOPE_LABEL.shared)();
   const zh = getMemberLang() === 'zh';
   const rows = [
-    [tt('1. 票種與會籍費用', '1. Pass Type and Membership Fee', '1. チケット種別と会員費用'), `${passTypeName || ''}${zh ? '：' : ': '}NT$${(totalFee || 0).toLocaleString()}`],
+    [tt('1. 票種與會籍費用', '1. Pass Type and Membership Fee', '1. チケット種別と会員費用'), `${tp(passTypeName) || ''}${zh ? '：' : ': '}NT$${(totalFee || 0).toLocaleString()}`],
     [tt('2. 使用館別', '2. Gym Access', '2. 利用店舗'), scopeLabel],
     [tt('3. 起迄日期', '3. Valid Period', '3. 有効期間'), tt(`${startDate || ''} 至 ${endDate || ''} 止`, `${startDate || ''} to ${endDate || ''}`, `${startDate || ''} ～ ${endDate || ''}`)],
     [tt('4. 使用方式', '4. How to Use', '4. ご利用方法'), tt('本人得於上述效期營業時間內不限次數入場', 'The holder may enter an unlimited number of times during business hours within the valid period.', '本人は上記の有効期間中、営業時間内であれば何度でも入場できます。')],

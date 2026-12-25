@@ -9,6 +9,7 @@ import dayjs from 'dayjs';
 import { entryTypeLabel, entryLabelOf } from '../../utils/entryLabel';
 import { gymPrefix } from '../../utils/gymLabel';
 import { tc } from '../../utils/courseNameI18n';
+import { tp } from '../../utils/passNameI18n';
 
 const TABS = [
   { key:'checkins',    icon:'🚪', label:'入場紀錄' },
@@ -202,7 +203,7 @@ export default function MemberRecordsPage() {
             {(records?.passes||[]).map((p,i) => (
               <Card key={i}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                  <div style={{ fontSize:13, fontWeight:500 }}>{p.passTypeName||p.passType}</div>
+                  <div style={{ fontSize:13, fontWeight:500 }}>{tp(p.passTypeName||p.passType)}</div>
                   <StatusBadge status={p.status} labels={{ active:t('使用中'), expired:t('已到期') }}/>
                 </div>
                 <div style={{ fontSize:11, color:'#999', marginTop:4 }}>{p.startDate} ～ {p.endDate}</div>

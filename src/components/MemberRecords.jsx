@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import { entryTypeLabel, entryLabelOf } from '../utils/entryLabel';
+import { tp } from '../utils/passNameI18n';
 
 const RECORD_TABS = [
   { key:'checkins',     icon:'🚪', label:'入場' },
@@ -47,7 +48,7 @@ function MemberRecords({ records }) {
           {records.passes.map((p,i) => (
             <div key={i} style={{ background:'#fff', borderRadius:8, border:'0.5px solid #E8D5D5', padding:'8px 12px' }}>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                <div style={{ fontSize:12, fontWeight:500 }}>{p.passTypeName||p.passType}</div>
+                <div style={{ fontSize:12, fontWeight:500 }}>{tp(p.passTypeName||p.passType)}</div>
                 <span style={{ fontSize:10, padding:'1px 8px', borderRadius:6, background:p.status==='active'?'#E6F4EB':'#F0EDED', color:p.status==='active'?'#2D7D46':'#999' }}>{p.status==='active'?'使用中':p.status==='expired'?'已到期':p.status}</span>
               </div>
               <div style={{ fontSize:11, color:'#999', marginTop:2 }}>{p.startDate} ～ {p.endDate}</div>

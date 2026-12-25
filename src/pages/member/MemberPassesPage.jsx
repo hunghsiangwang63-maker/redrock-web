@@ -13,6 +13,7 @@ import { useOnlineFlowEnabled } from '../../utils/paymentMethods';
 import { isMinor } from '../../utils/age';
 import dayjs from 'dayjs';
 import { GYM_LABEL } from '../../utils/gymLabel';
+import { tp } from '../../utils/passNameI18n';
 
 // Firestore Timestamp（{_seconds}/{seconds}）或 ISO 字串 → dayjs；無效回 null
 const tsToDay = (ts) => {
@@ -217,7 +218,7 @@ function TicketDetailModal({ ticket, ticketType, onClose, onTransfer, canTransfe
           {ticketType === 'black_card' && tt(`黑卡 · 剩餘 ${ticket.remainingCredits} 次`, `Black Card · ${ticket.remainingCredits} left`, `ブラックカード・残り${ticket.remainingCredits}回`)}
           {ticketType === 'bonus' && t('紅利入場')}
           {ticketType === 'single_entry' && t('單日入場券')}
-          {ticketType === 'pass' && `${ticket.passTypeName || t('定期票')} · ${ticket.startDate || ''}～${ticket.endDate || ''}`}
+          {ticketType === 'pass' && `${tp(ticket.passTypeName) || t('定期票')} · ${ticket.startDate || ''}～${ticket.endDate || ''}`}
         </div>
 
         <div style={{ flex:1, overflowY:'auto', paddingBottom:120 }}>
@@ -658,7 +659,7 @@ export default function MemberPassesPage() {
         style={{ background:'#fff', borderRadius:14, border:'0.5px solid #E8D5D5', padding:16, marginBottom:12, overflow:'hidden', position:'relative', cursor:'pointer', opacity: dim ? 0.6 : 1 }}>
         <div style={{ position:'absolute', top:0, left:0, right:0, height:3, background:st.color }}/>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:10 }}>
-          <div><div style={{ fontWeight:600, fontSize:16 }}>{p.passTypeName}</div><div style={{ fontSize:12, color:'#999', marginTop:2 }}>{p.scope === 'shared' ? t('全館適用') : t('單館')}</div></div>
+          <div><div style={{ fontWeight:600, fontSize:16 }}>{tp(p.passTypeName)}</div><div style={{ fontSize:12, color:'#999', marginTop:2 }}>{p.scope === 'shared' ? t('全館適用') : t('單館')}</div></div>
           <div style={{ display:'flex', gap:6, alignItems:'center' }}>
             {ownerTag(p)}
             {dim ? invalidBadge(p, 'passes') : <span style={{ fontSize:11, fontWeight:600, padding:'3px 9px', borderRadius:10, background:st.bg, color:st.color }}>{st.label}</span>}
@@ -822,7 +823,7 @@ export default function MemberPassesPage() {
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.5)', zIndex:210, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
           <div style={{ background:'#fff', borderRadius:16, width:'100%', maxWidth:420, maxHeight:'88vh', overflowY:'auto', padding:20 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-              <div style={{ fontWeight:600, fontSize:15 }}>{t('合約條款確認')} — {passContractFor.passTypeName}</div>
+              <div style={{ fontWeight:600, fontSize:15 }}>{t('合約條款確認')} — {tp(passContractFor.passTypeName)}</div>
               <button onClick={() => { setPassContractFor(null); setPassContractRenewErr(false); }} style={{ background:'none', border:'none', fontSize:20, color:'#999', cursor:'pointer' }}>✕</button>
             </div>
             <PassContractReview
@@ -864,7 +865,7 @@ export default function MemberPassesPage() {
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.5)', zIndex:210, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
           <div style={{ background:'#fff', borderRadius:16, width:'100%', maxWidth:380, padding:20 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-              <div style={{ fontWeight:600, fontSize:15 }}>{t('續約付款')} — {renewFor.passTypeName}</div>
+              <div style={{ fontWeight:600, fontSize:15 }}>{t('續約付款')} — {tp(renewFor.passTypeName)}</div>
               <button onClick={() => setRenewFor(null)} style={{ background:'none', border:'none', fontSize:20, color:'#999', cursor:'pointer' }}>✕</button>
             </div>
             <PaymentFlow
@@ -981,7 +982,7 @@ export default function MemberPassesPage() {
                     {transferOut.map(r => (
                       <div key={r.id} style={{ background:'#fff', borderRadius:12, border:'0.5px solid #E8D5D5', padding:'12px 14px', marginBottom:10, opacity:.85 }}>
                         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                          <span style={{ fontSize:14, fontWeight:600 }}>{r.passTypeName || t('定期票')}</span>
+                          <span style={{ fontSize:14, fontWeight:600 }}>{tp(r.passTypeName) || t('定期票')}</span>
                           <span style={{ fontSize:11, fontWeight:600, padding:'3px 9px', borderRadius:10, background:'#F0EDED', color:'#999' }}>{t('已轉出')}</span>
                         </div>
                         <div style={{ fontSize:12, color:'#185FA5', marginTop:6 }}>{(() => { const d = tsToDay(r.reviewedAt || r.createdAt); const dStr = d ? `（${d.format('YYYY/MM/DD')}）` : ''; return tt(`↗ 已轉出給 ${r.transferToName || '他人'}${dStr}`, `↗ Transferred to ${r.transferToName || 'someone'}${dStr}`, `↗ ${r.transferToName || '他の方'}へ譲渡済み${dStr}`); })()}</div>
@@ -1102,7 +1103,7 @@ export default function MemberPassesPage() {
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.45)', zIndex:200, display:'flex', alignItems:'flex-end', justifyContent:'center' }}>
           <div style={{ background:'#fff', borderRadius:'20px 20px 0 0', padding:'20px 20px 0', width:'100%', maxHeight:'88vh', display:'flex', flexDirection:'column' }}>
             <div style={{ width:36, height:4, background:'#DDD', borderRadius:2, margin:'0 auto 16px' }}/>
-            <div style={{ fontSize:16, fontWeight:600, marginBottom:4 }}>{t('申請')} — {requestingPass.passTypeName}</div>
+            <div style={{ fontSize:16, fontWeight:600, marginBottom:4 }}>{t('申請')} — {tp(requestingPass.passTypeName)}</div>
             <div style={{ fontSize:12, color:'#999', marginBottom:16 }}>{t('展延、退費、轉讓三者擇一，且每張定期票限申請一次')}</div>
 
             <div style={{ flex:1, overflowY:'auto', paddingBottom:20 }}>
