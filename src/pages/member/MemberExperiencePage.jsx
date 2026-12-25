@@ -449,6 +449,15 @@ export default function MemberExperiencePage() {
                       </button>
                     </div>
                   )}
+                  {onlinePayEnabled && b.status==='pending' && b.paymentStatus!=='pending_confirm' && !b.bankLastFive && (b.totalFee||0) > 0 && (
+                    <button onClick={()=>setPayFor({ bookingId:b.id, fee:b.totalFee, gymId:b.gymId })}
+                      style={{ marginTop:8, height:30, padding:'0 14px', borderRadius:6, background:'#fff', color:'#8B1A1A', border:'0.5px solid #8B1A1A', fontSize:12, cursor:'pointer' }}>
+                      {tt('改用線上付款（LINE Pay／街口）', 'Pay online instead (LINE Pay / JKOPay)', 'オンライン決済に切り替える（LINE Pay／街口）')}
+                    </button>
+                  )}
+                  {onlinePayEnabled && b.status==='pending' && b.paymentStatus!=='pending_confirm' && !b.bankLastFive && (b.totalFee||0) > 0 && (
+                    <div style={{ marginTop:4, fontSize:10.5, color:'#999' }}>{tt('若已匯款，請勿重複付款', 'If you have already transferred, please do not pay again.', 'すでに振込済みの場合は重複してお支払いにならないでください。')}</div>
+                  )}
                   {b.paymentStatus==='pending_confirm' && b.status!=='cancelled' && (
                     <div style={{ marginTop:8, fontSize:11, color:'#854F0B' }}>{t('轉帳已重新送出，等待館方確認')}</div>
                   )}

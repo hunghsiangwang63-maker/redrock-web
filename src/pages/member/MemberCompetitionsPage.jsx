@@ -631,6 +631,10 @@ export default function MemberCompetitionsPage() {
                               <div style={{ fontSize:12, color:'#8B6914', marginBottom:6 }}>{t('匯款後請填寫轉帳資訊（末五碼＋日期）供館方核對')}</div>
                               <button onClick={()=>{ setRepayTarget(r); setRepayData({ method:'transfer' }); setRepayErr(''); }}
                                 style={{ height:32, padding:'0 16px', borderRadius:6, background:'#8B1A1A', color:'#fff', border:'none', fontSize:12, cursor:'pointer' }}>{t('填寫轉帳資訊')}</button>
+                              {onlinePayEnabled && (
+                                <button onClick={()=>setPayFor({ registrationId: r.id, fee: r.registrationFee, gymId: (competitions.find(c=>c.id===r.competitionId)||{}).gymId })}
+                                  style={{ marginLeft:8, height:32, padding:'0 14px', borderRadius:6, background:'#fff', color:'#8B1A1A', border:'0.5px solid #8B1A1A', fontSize:12, cursor:'pointer' }}>{tt('改用線上付款（LINE Pay／街口）', 'Pay online instead (LINE Pay / JKOPay)', 'オンライン決済に切り替える（LINE Pay／街口）')}</button>
+                              )}
                             </div>
                           )}
                         </div>

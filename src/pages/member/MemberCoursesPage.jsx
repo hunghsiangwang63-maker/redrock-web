@@ -2471,6 +2471,12 @@ export default function MemberCoursesPage() {
                         style={{ marginTop:8, height:30, padding:'0 14px', borderRadius:6, background:'#8B1A1A', color:'#fff', border:'none', fontSize:12, fontWeight:600, cursor:'pointer' }}>
                         {t('填寫轉帳資訊')}
                       </button>
+                      {onlinePayEnabled && (
+                        <button onClick={() => setPayFor({ enrollmentId: primary.id, fee: primary.enrollmentFee || 0, gymId: primary.gymId })}
+                          style={{ marginTop:8, marginLeft:8, height:30, padding:'0 14px', borderRadius:6, background:'#fff', color:'#8B1A1A', border:'0.5px solid #8B1A1A', fontSize:12, fontWeight:600, cursor:'pointer' }}>
+                          {tt('改用線上付款（LINE Pay／街口）', 'Pay online instead (LINE Pay / JKOPay)', 'オンライン決済に切り替える（LINE Pay／街口）')}
+                        </button>
+                      )}
                     </div>
                   )}
 
