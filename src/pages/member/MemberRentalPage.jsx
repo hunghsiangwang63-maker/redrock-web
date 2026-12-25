@@ -210,6 +210,9 @@ export default function MemberRentalPage() {
       showMsg(res.data.message || t('申請成功！'));
       const rentalId = res.data.id;
       const total = (res.data.totalRentalFee || 0) + (res.data.totalDeposit || 0);
+      // 線上付款時只付租金（押金取件時現金／轉帳另收；管理員可在器材費率設定調整）——實際金額以後端試算為準
+      const depositOnlineAllowed = (settings?.depositPaymentMethods || ['cash','transfer']).some(m => ['linepay','jkopay','taiwanpay'].includes(m));
+      const onlineTotal = depositOnlineAllowed ? total : (res.data.totalRentalFee || 0);
       // 轉帳：建立 transferRecords → 待辦頁確認收款（確認時自動確認付款+取件啟用）
       if (payMethod === 'transfer' && rentalId) {
         try {
@@ -217,7 +220,7 @@ export default function MemberRentalPage() {
           await submitTransferRecord({
             memberId: member.id, memberName: member.name, gymId,
             orderType: 'rental', refId: rentalId, orderName: rentalMode === 'locker' ? '置物櫃月租' : '器材租借',
-            amount: total, bankLastFive, bankName, paymentDate: payDate, paidAmount: rentPaidAmount || null,
+            amount: (onlinePayEnabled && !depositOnlineAllowed) ? (res.data.totalDeposit || 0) : total, bankLastFive, bankName, paymentDate: payDate, paidAmount: rentPaidAmount || null,
           });
         } catch (e) { /* 不阻斷申請 */ }
       }
@@ -226,7 +229,7 @@ export default function MemberRentalPage() {
       setPickupDate(''); setReturnDate('');
       await refreshMyRentals();
       setTab('history');
-      if (onlinePayEnabled && rentalId && total > 0) setPayFor({ rentalId, total, gymId });
+      if (onlinePayEnabled && rentalId && onlineTotal > 0) setPayFor({ rentalId, total: onlineTotal, gymId });
     } catch (err) {
       showMsg(err.response?.data?.message || t('申請失敗'), 'red');
     } finally { setSubmitting(false); }

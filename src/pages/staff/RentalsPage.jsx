@@ -575,6 +575,27 @@ export default function RentalsPage({ embedded = false }) {
       {/* 費率設定 Modal */}
       {settingsModal && rentalSettings && (
         <Modal title="器材費率設定" onClose={() => setSettingsModal(false)}>
+          {/* 押金可用付款方式（與器材費率一起儲存）：預設只能現金／轉帳；勾選線上付款＝押金也可線上付 */}
+          <div style={{ background:'#FFF8E6', borderRadius:10, padding:14, marginBottom:12, border:'0.5px solid #F2DFA6' }}>
+            <div style={{ fontWeight:600, fontSize:13, marginBottom:4 }}>💰 押金可用付款方式</div>
+            <div style={{ fontSize:11, color:'#555', marginBottom:8, lineHeight:1.6 }}>
+              預設只能現金或轉帳：會員線上付款（LINE Pay／街口）時只付租金，押金取件時以現金或轉帳另收，退押金也只退現金或轉帳。至少要保留現金或轉帳其中一種。若勾選線上付款方式，線上付款就會連押金一起收。
+            </div>
+            <div style={{ display:'flex', gap:14, flexWrap:'wrap' }}>
+              {[['cash','現金'],['transfer','轉帳'],['linepay','LINE Pay'],['jkopay','街口支付']].map(([k,label]) => {
+                const cur = rentalSettings.depositPaymentMethods || ['cash','transfer'];
+                return (
+                  <label key={k} style={{ fontSize:13, display:'flex', alignItems:'center', gap:5, cursor:'pointer' }}>
+                    <input type="checkbox" checked={cur.includes(k)} onChange={e => setRentalSettings(rs => {
+                      const base = rs.depositPaymentMethods || ['cash','transfer'];
+                      const next = e.target.checked ? [...new Set([...base, k])] : base.filter(x => x !== k);
+                      return { ...rs, depositPaymentMethods: next };
+                    })} />{label}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
           {/* 抱石墊數量管制（與下方費率分開儲存，不會互相覆蓋） */}
           {stockForm && (
             <div style={{ background:'#EEF5FF', borderRadius:10, padding:14, marginBottom:12, border:'0.5px solid #C9D9F2' }}>
@@ -677,7 +698,7 @@ function RentalCard({ r, onAction, onCancel, onEdit, onNote, onDeposit, onPayCor
         {r.crashPadOverStock && <span style={{ marginLeft:8, fontSize:11, fontWeight:600, padding:'1px 7px', borderRadius:6, background:'#FFF1D6', color:'#B26A00' }}>⚠ 抱石墊超過常態數量，需調度</span>}
       </div>
       <div style={{ fontSize:12, color:'#8B1A1A', marginBottom:10 }}>
-        租金 NT${r.totalRentalFee}　押金 NT${r.totalDeposit}
+        租金 NT${r.totalRentalFee}{r.feePaidOnline ? '（已線上付款）' : ''}　押金 NT${r.totalDeposit}
         {r.paymentMethod==='transfer' && r.bankLastFive && ` ｜ 末五碼 ${r.bankLastFive}`}
       </div>
       {r.staffNote && (

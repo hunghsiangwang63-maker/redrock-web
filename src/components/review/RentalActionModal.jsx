@@ -51,7 +51,10 @@ export default function RentalActionModal({ action, rental, onClose, onDone }) {
           租金 NT${rental.totalRentalFee}　押金 NT${rental.totalDeposit}
           {rental.paymentMethod === 'transfer' && rental.bankLastFive ? `　末五碼 ${rental.bankLastFive}` : ''}
         </div>
-        {rental.paymentMethod === 'cash' && (
+        {rental.feePaidOnline && action === 'confirm' && (
+          <div style={{ fontSize:12, color:'#2D7D46', marginTop:6, fontWeight:600 }}>✅ 租金 NT${rental.totalRentalFee} 已線上付款；取件時只需收押金 NT${rental.totalDeposit}（{rental.paymentMethod === 'transfer' ? '轉帳' : '現金'}）。</div>
+        )}
+        {rental.paymentMethod === 'cash' && !rental.feePaidOnline && (
           <div style={{ fontSize:12, color:'#8A5A00', marginTop:6 }}>臨櫃現金：請收妥租金＋押金後再按確認。</div>
         )}
         {action === 'return' && rental.staffNote && (
