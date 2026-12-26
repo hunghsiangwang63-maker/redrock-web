@@ -1074,7 +1074,7 @@ export default function CheckinPage() {
                 )}
                 {scanResult.partnerGymMember && (
                   <div style={{ background:'#FEF3E2', border:'1px solid #F0C889', borderRadius:8, padding:'10px 12px', marginBottom:8, fontSize:13, color:'#8A5A00', fontWeight:600 }}>
-                    ⚠ 友館隊員優惠（9折）：請會員出示友館隊員證明確認後再放行
+                    ⚠ 友館隊員優惠（9折）{scanResult.partnerGymName ? `・${scanResult.partnerGymName}（當期隊員）` : ''}：請會員出示友館隊員證明確認後再放行
                   </div>
                 )}
                 {scanResult.entryType === 'student_free' && (
