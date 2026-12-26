@@ -687,7 +687,7 @@ export default function SettingsPage() {
   };
 
   // ─── 特約廠商入場優惠（啟用 + 折扣金額）──────────────────────────
-  const [partnerVendor, setPartnerVendor] = useState({ enabled: true, discount: 20 });
+  const [partnerVendor, setPartnerVendor] = useState({ enabled: true, discount: 20, vendors: [] });
   const [partnerVendorDirty, setPartnerVendorDirty] = useState(false);
   const [partnerGyms, setPartnerGyms] = useState([]);   // [{id?,name}]
   const [partnerGymsDirty, setPartnerGymsDirty] = useState(false);
@@ -720,13 +720,13 @@ export default function SettingsPage() {
     finally { setLoading(false); }
   };
   const loadPartnerVendor = async () => {
-    try { const res = await client.get('/settings/partner-vendor'); setPartnerVendor({ enabled: res.data.enabled !== false, discount: res.data.discount ?? 20 }); setPartnerVendorDirty(false); } catch (e) {}
+    try { const res = await client.get('/settings/partner-vendor'); setPartnerVendor({ enabled: res.data.enabled !== false, discount: res.data.discount ?? 20, vendors: res.data.vendors || [] }); setPartnerVendorDirty(false); } catch (e) {}
   };
   const handleSavePartnerVendor = async () => {
     setLoading(true);
     try {
-      const res = await client.put('/settings/partner-vendor', { enabled: !!partnerVendor.enabled, discount: Number(partnerVendor.discount) });
-      setPartnerVendor({ enabled: res.data.enabled, discount: res.data.discount }); setPartnerVendorDirty(false);
+      const res = await client.put('/settings/partner-vendor', { enabled: !!partnerVendor.enabled, discount: Number(partnerVendor.discount), vendors: (partnerVendor.vendors || []).map(v => ({ id: v.id, name: v.name, description: v.description })) });
+      setPartnerVendor({ enabled: res.data.enabled, discount: res.data.discount, vendors: res.data.vendors || partnerVendor.vendors || [] }); setPartnerVendorDirty(false);
       showMsg('特約廠商優惠設定已儲存');
     } catch (err) { showMsg(err.response?.data?.message || '儲存失敗', 'err'); }
     finally { setLoading(false); }
@@ -1614,6 +1614,27 @@ export default function SettingsPage() {
                 onChange={e => { setPartnerVendor(p => ({ ...p, discount: e.target.value })); setPartnerVendorDirty(true); }}
                 style={{ ...s.input, width:'100%' }} />
               <div style={{ fontSize:11, color:'#999', marginTop:6 }}>可填 0～1000 元，預設 20 元。停用或金額 0 時，會員端不顯示特約選項。</div>
+            </div>
+            <div style={{ marginTop:22, opacity: partnerVendor.enabled ? 1 : 0.5 }}>
+              <label style={{ ...s.label, fontSize:13, marginBottom:6, display:'block' }}>特約廠商清單</label>
+              <div style={{ fontSize:11, color:'#999', lineHeight:1.6, marginBottom:10 }}>會員勾選特約優惠時，會看到這份清單與說明，選擇自己所屬的廠商並按「我確認」才套用優惠；櫃檯掃碼時會顯示會員選的廠商名稱。清單留空則只顯示一般提醒（不用選廠商）。最多 50 家。</div>
+              {(partnerVendor.vendors || []).map((v, i) => (
+                <div key={v.id || i} style={{ border:'0.5px solid #E8D5D5', borderRadius:10, padding:10, marginBottom:8 }}>
+                  <div style={{ display:'flex', gap:8, marginBottom:6 }}>
+                    <input value={v.name || ''} placeholder="廠商名稱（必填）" maxLength={40}
+                      onChange={e => { const list = [...partnerVendor.vendors]; list[i] = { ...list[i], name: e.target.value }; setPartnerVendor(p => ({ ...p, vendors: list })); setPartnerVendorDirty(true); }}
+                      style={{ ...s.input, flex:1 }} />
+                    <button onClick={() => { setPartnerVendor(p => ({ ...p, vendors: p.vendors.filter((_, j) => j !== i) })); setPartnerVendorDirty(true); }}
+                      style={{ height:36, padding:'0 12px', borderRadius:8, border:'0.5px solid #C0392B', background:'#fff', color:'#C0392B', fontSize:12, cursor:'pointer' }}>刪除</button>
+                  </div>
+                  <textarea value={v.description || ''} placeholder="說明（選填：適用對象、需出示的證件等）" maxLength={300} rows={2}
+                    onChange={e => { const list = [...partnerVendor.vendors]; list[i] = { ...list[i], description: e.target.value }; setPartnerVendor(p => ({ ...p, vendors: list })); setPartnerVendorDirty(true); }}
+                    style={{ ...s.input, width:'100%', height:'auto', padding:'8px 10px', resize:'vertical', fontFamily:'inherit', boxSizing:'border-box' }} />
+                </div>
+              ))}
+              <button onClick={() => { setPartnerVendor(p => ({ ...p, vendors: [...(p.vendors || []), { id: '', name: '', description: '' }] })); setPartnerVendorDirty(true); }}
+                disabled={(partnerVendor.vendors || []).length >= 50}
+                style={{ height:36, padding:'0 16px', borderRadius:8, border:'0.5px solid #8B1A1A', background:'#fff', color:'#8B1A1A', fontSize:13, cursor:'pointer' }}>＋ 新增特約廠商</button>
             </div>
           </div>
         </div>

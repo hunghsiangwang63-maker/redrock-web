@@ -11,7 +11,7 @@
 
 export function buildOnlinePayment(sel = {}) {
   const { gymId, selectedEntry, selectedCard = null, rentShoes = false, rentChalk = false,
-    partnerVendor = false, partnerGymMember = false, passContractData = null,
+    partnerVendor = false, partnerVendorId = null, partnerGymMember = false, passContractData = null,
     buyPassPlan = 'full', renewOptIn = false, renewPlan = 'full', renewalPassId = null } = sel;
   if (!selectedEntry) return null;
 
@@ -48,7 +48,7 @@ export function buildOnlinePayment(sel = {}) {
   if (kind === 'pay' && ['single_ticket', 'student_free', 'child_free'].includes(type)) {
     const ref = { ...base };
     if (partnerGymMember) ref.partnerGymMember = true;      // 友館與特約互斥，友館優先；資格由後端覆核
-    else if (partnerVendor) ref.partnerVendor = true;
+    else if (partnerVendor) { ref.partnerVendor = true; if (partnerVendorId) ref.partnerVendorId = partnerVendorId; }
     return { orderType: 'entry', orderRef: ref };
   }
   return null;

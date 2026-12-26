@@ -86,6 +86,8 @@ export default function MemberQRPage() {
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [buyPassPlan, setBuyPassPlan] = useState('full'); // 購定期票：'full' | 'installment'
   const [partnerVendor, setPartnerVendor] = useState(false); // 特約廠商優惠（−20，需出示證件；後端權威）
+  const [partnerVendorId, setPartnerVendorId] = useState(''); // 會員確認的特約廠商（清單由員工端維護；後端以清單驗證 id）
+  const [pvModal, setPvModal] = useState(null);                // 特約廠商資訊確認視窗：null｜{ pick }
   const [partnerGymMember, setPartnerGymMember] = useState(false); // 友館隊員優惠（9折，需出示證明；後端權威；與特約廠商互斥）
   const [renewOptIn, setRenewOptIn] = useState(false);    // 續約：是否順便續約
   const [renewPlan, setRenewPlan] = useState('full');     // 續約：'full' | 'installment'
@@ -384,7 +386,7 @@ export default function MemberQRPage() {
         const pvCut = pvActive ? (verifyResult?.partnerVendorDiscount || 20) : 0;
         payload.amount = pgmActive ? Math.round(_base * pgmRate) : Math.max(0, _base - pvCut);
         payload.isTeamDiscount = selectedEntry.teamDiscount || false;
-        if (pvActive) payload.partnerVendor = true;
+        if (pvActive) { payload.partnerVendor = true; if (partnerVendorId) payload.partnerVendorId = partnerVendorId; }
         if (pgmActive) payload.partnerGymMember = true;
       }
       // 免費入場但有加租器材（岩鞋/粉袋）：帶「租借付款方式」（供結帳付款方式正確歸類，不再一律現金）
@@ -724,7 +726,7 @@ export default function MemberQRPage() {
             <div key={m.kind}
               onClick={() => {
                 const cardId = m.cards && m.cards.length === 1 ? m.cards[0].id : (m.cards && m.cards.length ? m.cards[0].id : null);
-                setPartnerVendor(false); // 換方式時重置特約勾選
+                setPartnerVendor(false); setPartnerVendorId(''); // 換方式時重置特約勾選
                 setSelectedPayment(null);
                 setSelectedEntry({ ...m, baseEntryType: m.baseEntryType || m.type, cardId });
                 setStep('shoes'); // 先問租借器材，付費方式改到租借之後
@@ -798,7 +800,7 @@ export default function MemberQRPage() {
         </div>
         {/* 友館隊員優惠（僅成人全票、非隊員、非票券）：勾選 9折，需櫃檯出示友館隊員證明；與特約廠商互斥；金額後端權威 */}
         {pgmEligible && (
-          <div onClick={() => { setPartnerGymMember(v => !v); setPartnerVendor(false); }}
+          <div onClick={() => { setPartnerGymMember(v => !v); setPartnerVendor(false); setPartnerVendorId(''); }}
             style={{ display:'flex', alignItems:'flex-start', gap:12, padding:'12px 14px', marginBottom:12, borderRadius:12, border:`1.5px solid ${partnerGymMember?'#8B1A1A':'#E8D5D5'}`, background: partnerGymMember?'#FBF5F5':'#fff', cursor:'pointer' }}>
             <div style={{ width:22, height:22, borderRadius:6, border:`1.5px solid ${partnerGymMember?'#8B1A1A':'#ccc'}`, background:partnerGymMember?'#8B1A1A':'#fff', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', marginTop:1 }}>
               {partnerGymMember && <CheckTick color="#fff" size={11} />}
@@ -811,7 +813,7 @@ export default function MemberQRPage() {
         )}
         {/* 特約廠商優惠（僅成人全票、非隊員、非票券）：勾選 −NT$20，需櫃檯出示證件；金額後端權威 */}
         {pvEligible && (
-          <div onClick={() => { setPartnerVendor(v => !v); setPartnerGymMember(false); }}
+          <div onClick={() => { if (partnerVendor) { setPartnerVendor(false); setPartnerVendorId(''); } else { setPvModal({ pick: partnerVendorId || '' }); } }}
             style={{ display:'flex', alignItems:'flex-start', gap:12, padding:'12px 14px', marginBottom:16, borderRadius:12, border:`1.5px solid ${partnerVendor?'#8B1A1A':'#E8D5D5'}`, background: partnerVendor?'#FBF5F5':'#fff', cursor:'pointer' }}>
             <div style={{ width:22, height:22, borderRadius:6, border:`1.5px solid ${partnerVendor?'#8B1A1A':'#ccc'}`, background:partnerVendor?'#8B1A1A':'#fff', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', marginTop:1 }}>
               {partnerVendor && <CheckTick color="#fff" size={11} />}
@@ -819,9 +821,42 @@ export default function MemberQRPage() {
             <div style={{ flex:1, textAlign:'left' }}>
               <div style={{ fontWeight:600, fontSize:14, color:'#1a1a1a' }}>{tt(`特約廠商優惠（−NT$${pvDiscount}）`, `Partner discount (−NT$${pvDiscount})`, `提携業者割引（−NT$${pvDiscount}）`)}</div>
               <div style={{ fontSize:11.5, color:'#999', marginTop:3 }}>{t('需於櫃檯出示特約廠商證件核對，未出示或不符將以原價計。')}</div>
+              {partnerVendor && partnerVendorId && (verifyResult?.partnerVendors || []).find(v => v.id === partnerVendorId) && (
+                <div style={{ fontSize:12, color:'#8B1A1A', marginTop:4, fontWeight:600 }}>✓ {(verifyResult.partnerVendors || []).find(v => v.id === partnerVendorId).name}</div>
+              )}
             </div>
           </div>
         )}
+        {pvModal && (() => {
+          const vendors = verifyResult?.partnerVendors || [];
+          const canConfirm = vendors.length === 0 || !!pvModal.pick;
+          return (
+            <div onClick={(e) => { if (e.target === e.currentTarget) setPvModal(null); }}
+              style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.45)', zIndex:3200, display:'flex', alignItems:'flex-end', justifyContent:'center' }}>
+              <div style={{ width:'100%', maxWidth:480, background:'#fff', borderRadius:'16px 16px 0 0', padding:20, maxHeight:'85vh', overflowY:'auto', textAlign:'left' }}>
+                <div style={{ fontWeight:700, fontSize:16, marginBottom:6 }}>{tt(`特約廠商優惠（−NT$${pvDiscount}）`, `Partner discount (−NT$${pvDiscount})`, `提携業者割引（−NT$${pvDiscount}）`)}</div>
+                <div style={{ fontSize:12.5, color:'#666', lineHeight:1.7, marginBottom:12 }}>{tt('僅限成人單次票，不含學生票；不與其他折扣併用。請確認您是下列特約廠商的員工／會員，並於入場時在櫃檯出示證件核對；未出示或不符將以原價計。', 'Adult single entry only (not the student rate); cannot combine with other discounts. Please confirm you belong to one of the partners below and show your ID at the counter; otherwise full price applies.', '一般1回入場のみ（学生料金は対象外）。他の割引との併用不可。下記の提携業者の所属であることをご確認のうえ、入場時にフロントで証明をご提示ください。提示がない場合は通常料金となります。')}</div>
+                {vendors.length > 0 && (
+                  <div style={{ marginBottom:14 }}>
+                    <div style={{ fontSize:12, color:'#999', marginBottom:6 }}>{tt('請選擇您所屬的特約廠商', 'Select your partner', '所属の提携業者を選択してください')}</div>
+                    {vendors.map(v => (
+                      <div key={v.id} onClick={() => setPvModal(m => ({ ...m, pick: v.id }))}
+                        style={{ padding:'10px 12px', marginBottom:8, borderRadius:10, cursor:'pointer', border:`1.5px solid ${pvModal.pick===v.id?'#8B1A1A':'#E8D5D5'}`, background: pvModal.pick===v.id?'#FBF5F5':'#fff' }}>
+                        <div style={{ fontWeight:600, fontSize:14, color:'#1a1a1a' }}>{v.name}</div>
+                        {v.description && <div style={{ fontSize:12, color:'#777', marginTop:3, lineHeight:1.6, whiteSpace:'pre-wrap' }}>{v.description}</div>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div style={{ display:'flex', gap:10 }}>
+                  <button onClick={() => setPvModal(null)} style={{ flex:1, height:44, borderRadius:10, border:'0.5px solid #E8D5D5', background:'#fff', color:'#666', fontSize:14, cursor:'pointer' }}>{tt('取消', 'Cancel', 'キャンセル')}</button>
+                  <button disabled={!canConfirm} onClick={() => { setPartnerVendor(true); setPartnerGymMember(false); setPartnerVendorId(pvModal.pick || ''); setPvModal(null); }}
+                    style={{ flex:2, height:44, borderRadius:10, border:'none', background: canConfirm ? '#8B1A1A' : '#C0B8B8', color:'#fff', fontSize:14, fontWeight:600, cursor: canConfirm ? 'pointer' : 'not-allowed' }}>{tt('我確認，套用優惠', 'I confirm — apply discount', '確認して割引を適用')}</button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
         {selectedEntry?.type === 'buy_pass' && selectedEntry?.installment?.enabled && (
           <PaymentPlanChoice installment={selectedEntry.installment} price={selectedEntry.price}
             plan={buyPassPlan} hideMethod onChange={({ plan }) => setBuyPassPlan(plan)} />
@@ -832,7 +867,7 @@ export default function MemberQRPage() {
           displayAmount={(selectedEntry?.type === 'buy_pass' && buyPassPlan === 'installment' && selectedEntry?.installment?.periods?.[0]
             ? Math.round((selectedEntry.price || 0) * (Number(selectedEntry.installment.periods[0].percent) || 0) / 100)
             : pvShownPrice) + (rentShoes ? 100 : 0) + (rentChalk ? 50 : 0)}
-          selection={{ selectedEntry, selectedCard, rentShoes, rentChalk, partnerVendor: _pvOn, partnerGymMember: _pgmOn, renewOptIn: false, buyPassPlan, passContractData }}
+          selection={{ selectedEntry, selectedCard, rentShoes, rentChalk, partnerVendor: _pvOn, partnerVendorId, partnerGymMember: _pgmOn, renewOptIn: false, buyPassPlan, passContractData }}
         />
         <div style={{ fontSize:13, color:'#666', marginBottom:12 }}>
           {selectedEntry?.type === 'buy_pass' && buyPassPlan === 'installment' ? t('請選擇「頭款（第一期）」付款方式') : t('請選擇付款方式')}
