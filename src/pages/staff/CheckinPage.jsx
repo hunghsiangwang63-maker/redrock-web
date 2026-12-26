@@ -243,6 +243,7 @@ export default function CheckinPage() {
   const [phoneSelectedMember, setPhoneSelectedMember] = useState(null);
   const [memberEligibility, setMemberEligibility] = useState(null);
   const [phoneInstrument, setPhoneInstrument] = useState(null); // 票券：null=一般付款
+  const [phoneGymId, setPhoneGymId] = useState('');   // 電話入場友館隊員優惠：櫃檯確認的所屬友館（清單＝友館設定；有清單時必選）
   const [phoneDiscountKind, setPhoneDiscountKind] = useState(null); // 電話入場優惠：null｜'partnerGymMember'（友館隊員 9 折）｜'partnerVendor'（特約廠商 −N）；僅成人單次票、一般付款、非有效隊員
   const [phoneSubMembers, setPhoneSubMembers] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -565,7 +566,7 @@ export default function CheckinPage() {
     loadTransition(0);   // 背景再確認一次轉換期設定（不等待、失敗不影響入場流程）
     setPhoneSelectedMember(m);
     setMemberEligibility(null);
-    setPhoneDiscountKind(null);
+    setPhoneDiscountKind(null); setPhoneGymId('');
     setPhoneInstrument(null);
     try {
       const res = await client.get(`/checkin/eligibility/${m.id}`, { params: { gymId: targetGymId } });
@@ -634,6 +635,10 @@ export default function CheckinPage() {
       setPhoneError('請先選擇入場人員');
       return;
     }
+    if (phoneDiscountActive === 'partnerGymMember' && (memberEligibility?.partnerGymMember?.gyms || []).length > 0 && !phoneGymId) {
+      setPhoneError('請先選擇會員所屬的友館（當期攀岩隊員）');
+      return;
+    }
     setPhoneLoading(true);
     try {
       let res;
@@ -663,7 +668,7 @@ export default function CheckinPage() {
           rentShoes: phoneRentShoes,
           rentChalk: phoneRentChalk,
           legacyDiscountCard: phoneInstrument?.kind === 'legacyDiscount', // 轉換期舊折扣卡8折
-          ...(phoneDiscountActive === 'partnerGymMember' ? { partnerGymMember: true } : {}),   // 友館隊員 9 折（櫃檯已確認證明；後端權威判斷是否成立）
+          ...(phoneDiscountActive === 'partnerGymMember' ? { partnerGymMember: true, ...(phoneGymId ? { partnerGymId: phoneGymId } : {}) } : {}),   // 友館隊員 9 折（櫃檯已確認證明；後端權威判斷是否成立）
           ...(phoneDiscountActive === 'partnerVendor' ? { partnerVendor: true } : {}),         // 特約廠商 −N
         });
       }
@@ -677,7 +682,7 @@ export default function CheckinPage() {
       setPhoneRentShoes(false);
       setPhoneRentChalk(false);
       setPhoneInstrument(null);
-      setPhoneDiscountKind(null);
+      setPhoneDiscountKind(null); setPhoneGymId('');
       await loadStats();
     } catch (e) {
       setPhoneError(e.response?.data?.message || '入場失敗');
@@ -1325,12 +1330,23 @@ export default function CheckinPage() {
                         <div style={{ fontSize:11, color:'#666', marginBottom:6 }}>入場優惠（僅成人單次票，不含學生票；不與其他折扣併用）</div>
                         <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginBottom: phoneDiscountActive ? 6 : 12 }}>
                           {opts.map(o => (
-                            <button key={o.key} type="button" onClick={() => setPhoneDiscountKind(phoneDiscountKind === o.key ? null : o.key)}
+                            <button key={o.key} type="button" onClick={() => { setPhoneDiscountKind(phoneDiscountKind === o.key ? null : o.key); setPhoneGymId(''); }}
                               style={{ height:34, padding:'0 12px', borderRadius:8, border:`0.5px solid ${phoneDiscountKind===o.key?'#8B1A1A':'#E8D5D5'}`, background: phoneDiscountKind===o.key?'#8B1A1A':'#fff', color: phoneDiscountKind===o.key?'#fff':'#666', fontSize:12, cursor:'pointer' }}>
                               {o.label}
                             </button>
                           ))}
                         </div>
+                        {phoneDiscountActive === 'partnerGymMember' && (memberEligibility.partnerGymMember?.gyms || []).length > 0 && (
+                          <div style={{ marginBottom:8 }}>
+                            <div style={{ fontSize:11, color:'#666', marginBottom:4 }}>請會員選擇所屬友館（當期攀岩隊員，並出示證明）</div>
+                            <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+                              {memberEligibility.partnerGymMember.gyms.map(g => (
+                                <button key={g.id} type="button" onClick={() => setPhoneGymId(phoneGymId === g.id ? '' : g.id)}
+                                  style={{ height:32, padding:'0 12px', borderRadius:8, border:`0.5px solid ${phoneGymId===g.id?'#8B1A1A':'#E8D5D5'}`, background: phoneGymId===g.id?'#FBF5F5':'#fff', color: phoneGymId===g.id?'#8B1A1A':'#666', fontWeight: phoneGymId===g.id?600:400, fontSize:12, cursor:'pointer' }}>{g.name}</button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         {phoneDiscountActive && <div style={{ fontSize:12, color:'#854F0B', background:'#FAEEDA', borderRadius:6, padding:'6px 10px', marginBottom:12 }}>⚠ 請會員出示{phoneDiscountActive === 'partnerGymMember' ? '友館隊員證明' : '特約廠商證件'}確認後再入場；不符請改回原價。</div>}
                       </>
                     );
