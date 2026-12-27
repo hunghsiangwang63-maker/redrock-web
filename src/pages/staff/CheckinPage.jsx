@@ -244,7 +244,7 @@ export default function CheckinPage() {
   const [memberEligibility, setMemberEligibility] = useState(null);
   const [phoneInstrument, setPhoneInstrument] = useState(null); // 票券：null=一般付款
   const [phoneGymId, setPhoneGymId] = useState('');   // 電話入場友館隊員優惠：櫃檯確認的所屬友館（清單＝友館設定；有清單時必選）
-  const [phoneDiscountKind, setPhoneDiscountKind] = useState(null); // 電話入場優惠：null｜'partnerGymMember'（友館隊員 9 折）｜'partnerVendor'（特約廠商 −N）；僅成人單次票、一般付款、非有效隊員
+  const [phoneDiscountKind, setPhoneDiscountKind] = useState(null); // 電話入場優惠：null｜'partnerGymMember'（友館隊員 9 折）；特約廠商優惠只開放會員在 App 自行選擇（需選廠商並確認），電話入場不提供；僅成人單次票、一般付款、非有效隊員
   const [phoneSubMembers, setPhoneSubMembers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [stats, setStats] = useState(null);
@@ -627,7 +627,7 @@ export default function CheckinPage() {
   const phoneDiscountEligible = !!memberEligibility && phoneEntryType === 'single_ticket' && !phoneInstrument && !memberEligibility.isTeam
     && !memberEligibility.isVip && !memberEligibility.hasValidPass && !memberEligibility.hasCourseAccess;
   const phoneDiscountActive = phoneDiscountEligible
-    && ((phoneDiscountKind === 'partnerGymMember' && memberEligibility.partnerGymMember?.enabled) || (phoneDiscountKind === 'partnerVendor' && memberEligibility.partnerVendor?.enabled))
+    && (phoneDiscountKind === 'partnerGymMember' && memberEligibility.partnerGymMember?.enabled)
     ? phoneDiscountKind : null;
 
   const handlePhoneCheckin = async () => {
@@ -669,7 +669,6 @@ export default function CheckinPage() {
           rentChalk: phoneRentChalk,
           legacyDiscountCard: phoneInstrument?.kind === 'legacyDiscount', // 轉換期舊折扣卡8折
           ...(phoneDiscountActive === 'partnerGymMember' ? { partnerGymMember: true, ...(phoneGymId ? { partnerGymId: phoneGymId } : {}) } : {}),   // 友館隊員 9 折（櫃檯已確認證明；後端權威判斷是否成立）
-          ...(phoneDiscountActive === 'partnerVendor' ? { partnerVendor: true } : {}),         // 特約廠商 −N
         });
       }
       setPhoneCheckedIn({
@@ -1320,11 +1319,10 @@ export default function CheckinPage() {
                   )}
 
                   {/* 電話入場優惠：友館隊員 9 折／特約廠商 −N（僅成人單次票、一般付款、非有效隊員；二擇一，需請會員出示證明確認） */}
-                  {phoneDiscountEligible && (memberEligibility.partnerGymMember?.enabled || memberEligibility.partnerVendor?.enabled) && (() => {
+                  {phoneDiscountEligible && memberEligibility.partnerGymMember?.enabled && (() => {
                     const base = entryTypes.find(t => t.id === 'single_ticket')?.price || 0;
                     const opts = [];
                     if (memberEligibility.partnerGymMember?.enabled) opts.push({ key:'partnerGymMember', label:`友館隊員 ${Math.round(memberEligibility.partnerGymMember.rate*10)}折 NT$${Math.round(base*memberEligibility.partnerGymMember.rate)}` });
-                    if (memberEligibility.partnerVendor?.enabled) opts.push({ key:'partnerVendor', label:`特約廠商 −NT$${memberEligibility.partnerVendor.discount} → NT$${Math.max(0, base - memberEligibility.partnerVendor.discount)}` });
                     return (
                       <>
                         <div style={{ fontSize:11, color:'#666', marginBottom:6 }}>入場優惠（僅成人單次票，不含學生票；不與其他折扣併用）</div>
@@ -1395,7 +1393,6 @@ export default function CheckinPage() {
                     const basePrice = (entryTypes.find(t => t.id === phoneEntryType)?.price || 0);
                     let entryPrice = basePrice;
                     if (phoneDiscountActive === 'partnerGymMember') entryPrice = Math.round(basePrice * (memberEligibility.partnerGymMember.rate || 0.9));
-                    else if (phoneDiscountActive === 'partnerVendor') entryPrice = Math.max(0, basePrice - (memberEligibility.partnerVendor.discount || 0));
                     if (phoneInstrument) {
                       if (phoneInstrument.kind === 'discountCard' || phoneInstrument.kind === 'legacyDiscount') {
                         const rate = memberEligibility?.instruments?.discountCard?.rate || 0.8; // 8折(或隊員疊9折=0.72)
