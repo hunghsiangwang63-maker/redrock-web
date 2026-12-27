@@ -9,7 +9,7 @@ const STATUS_ICON = { ok: '✅', no_participant: '❓', no_member: '⏳', no_sig
 const STAMP_LABEL = { big: '大章', small: '小章' };
 const btn = (bg, color = '#fff', extra = {}) => ({ height: 30, padding: '0 12px', borderRadius: 6, background: bg, color, border: 'none', fontSize: 12, cursor: 'pointer', ...extra });
 
-export default function InsuranceDocsModal({ booking, isAdmin, onClose }) {
+export default function InsuranceDocsModal({ booking, isAdmin, canGenerate = isAdmin, onClose }) {
   const [docs, setDocs] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
@@ -100,9 +100,9 @@ export default function InsuranceDocsModal({ booking, isAdmin, onClose }) {
             {!d.hasRoster && <div style={{ color: '#999', marginTop: 4 }}>此文件沒有名冊頁（只有一位被保險人）</div>}
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-            {isAdmin && <button disabled={!d.ready || busy === d.id} onClick={() => download(d, false)} style={btn(d.ready ? '#2D7D46' : '#B5B5B5')}>
+            {canGenerate && <button disabled={!d.ready || busy === d.id} onClick={() => download(d, false)} style={btn(d.ready ? '#2D7D46' : '#B5B5B5')}>
               {busy === d.id ? '產生中…' : '⬇ 產生簽名要保書 PDF'}</button>}
-            {isAdmin && !d.ready && d.people.length > 0 && (
+            {canGenerate && !d.ready && d.people.length > 0 && (
               <button disabled={busy === d.id} onClick={() => { if (window.confirm('有項目尚未齊全，缺的簽名會留白。仍要產生嗎？')) download(d, true); }}
                 style={btn('#fff', '#854F0B', { border: '0.5px solid #854F0B' })}>仍要產生（缺的留白）</button>)}
             <button disabled={busy === d.id} onClick={() => remove(d)} style={btn('#fff', '#A32D2D', { border: '0.5px solid #A32D2D' })}>刪除</button>

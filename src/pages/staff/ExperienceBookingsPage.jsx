@@ -37,9 +37,10 @@ const inp = { height:36, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'
 const tinp = { width:'100%', height:36, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 10px', fontSize:13, background:'#fff', color:'#1a1a1a', outline:'none', boxSizing:'border-box' };
 
 export default function ExperienceBookingsPage() {
-  const { staff, operator } = useAuth();
+  const { staff, operator, station } = useAuth();
   const isAdmin = ['super_admin','gym_manager'].includes(staff?.role);
   const canInvoice = isAdmin || !!operator; // 開立發票比照後端 requireManagerOrStation（管理員或值班）
+  const canGenerateInsDoc = isAdmin || !!operator || !!station; // 產生簽名要保書 PDF：管理員／館長、值班、場館電腦（後端 requireManagerOrStation，且限本館預約）
   const [tab, setTab] = useState('bookings');
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkQr, setLinkQr] = useState('');
@@ -881,7 +882,7 @@ export default function ExperienceBookingsPage() {
       )}
 
       {/* 開立發票（共用元件，與課程/比賽/入場/POS/租借同一套；依開關自動切換真列印／手動記帳版） */}
-      {insDocsFor && <InsuranceDocsModal booking={insDocsFor} isAdmin={isAdmin} onClose={()=>setInsDocsFor(null)} />}
+      {insDocsFor && <InsuranceDocsModal booking={insDocsFor} isAdmin={isAdmin} canGenerate={canGenerateInsDoc} onClose={()=>setInsDocsFor(null)} />}
       {payCorrId && <PaymentCorrectionModal kind="experience" id={payCorrId} onClose={()=>setPayCorrId(null)} onDone={()=>{ load(); }} />}
       {invoiceTarget && (() => {
         const b = invoiceTarget;
