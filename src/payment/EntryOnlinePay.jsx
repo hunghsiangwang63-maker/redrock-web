@@ -37,6 +37,11 @@ export default function EntryOnlinePay({ gymId, selection, displayAmount, disabl
           : tt('付款成功後系統會開出一張入場券並自動帶出 QR；若超過 30 天未使用，請洽櫃檯處理退款。', 'After payment an entry ticket is issued and your QR appears automatically. If unused for 30 days, contact the front desk for a refund.', 'お支払い後、入場券が発行されQRが自動表示されます。30日間未使用の場合はフロントへ返金をご依頼ください。')
             + (built.orderRef?.paymentPlan === 'installment' ? tt('分期購買線上只付首期，其餘各期日後繳款。', ' For installments only the first payment is made online.', '分割購入はオンラインで初回分のみお支払いです。') : '')}
       </div>
+      {enabledPay.jkopay && (
+        <div style={{ fontSize: 11.5, color: '#8B5A00', background: '#FFF6E0', borderRadius: 8, padding: '6px 10px', marginTop: 6, lineHeight: 1.6 }}>
+          {tt('用街口付款：付款完成後，請在街口 App 按「完成」回到本頁，QR 才會自動出現。（已付款也可回到這裡，用綠色「已付款完成」按鈕出示 QR）','Paying with JKOPay: after paying, tap “Done” in the JKOPay app to return here and your QR will appear. (If you already paid, come back and use the green “Paid” button.)','街口支払いの場合：お支払い後、街口アプリで「完了」をタップするとこのページに戻りQRが表示されます。（お支払い済みの場合は戻って緑の「お支払い完了」ボタンをご利用ください）')}
+        </div>
+      )}
       {open && (
         <div onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 3000 }}>

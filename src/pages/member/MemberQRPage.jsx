@@ -249,6 +249,7 @@ export default function MemberQRPage() {
   // 蓋掉畫面（可能顯示錯誤的入場資格/金額）。序號只採用最新一次回應——上方清空選取狀態是同步、
   // 每次呼叫都該立即生效，只有 await 之後的結果套用需要防過期。
   const verifySeqRef = useRef(0);
+  const autoPaidTriedRef = useRef(new Set()); // 已自動帶出 QR 的線上付款入場券 id（每張只自動一次）
   const autoGenRentalRef = useRef({ shoes: false, chalk: false }); // 快速入場自動產 QR 時帶入的租借選擇
   // 用一張「已線上付款」的入場券直接產生 QR（付款完成導回、或會員按保底按鈕時共用）
   const useOnlinePaidTicket = (ticket, fromResume = false) => {
@@ -331,7 +332,19 @@ export default function MemberQRPage() {
         setSelectedEntry({ type: data.entryType, freeEntry: true, passId: data.pass?.id });
         setStep('shoes');
       } else {
-        setStep('select_entry');
+        // 保底：剛（20 分鐘內）線上付款、尚未使用的入場券 → 直接帶出 QR（iPhone 付完款停在街口 App、沒回到網頁時，
+        // 之後打開入場頁就自動出示；同一張券只自動帶一次，之後仍可返回改選，綠色保底橫幅也還在）
+        const fresh = findOnlinePaidTickets(data).find(tk => {
+          const c = tk.createdAt; const ms = c ? (c._seconds ? c._seconds * 1000 : Date.parse(c)) : NaN;
+          return Number.isFinite(ms) && Date.now() - ms < 20 * 60 * 1000 && !autoPaidTriedRef.current.has(tk.id);
+        });
+        if (fresh) {
+          autoPaidTriedRef.current.add(fresh.id);
+          setStep('select_entry');
+          useOnlinePaidTicket(fresh, true);
+        } else {
+          setStep('select_entry');
+        }
       }
     } catch (err) {
       if (seq !== verifySeqRef.current) return;

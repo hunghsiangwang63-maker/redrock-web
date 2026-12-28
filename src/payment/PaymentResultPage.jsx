@@ -77,6 +77,11 @@ export default function PaymentResultPage() {
         <div style={{ fontSize: 40, marginBottom: 12 }}>⏳</div>
         <div style={{ fontSize: 16, fontWeight: 600, color: '#1a1a1a' }}>{tt('正在確認付款結果…', 'Checking your payment…', 'お支払い結果を確認しています…')}</div>
         <div style={{ fontSize: 13, color: '#888', marginTop: 8 }}>{tt('請稍候，不要關閉此頁。', 'Please wait and keep this page open.', 'このページを閉じずにお待ちください。')}</div>
+        {payment?.provider === 'jkopay' && (
+          <div style={{ fontSize: 12, color: '#8B5A00', background: '#FFF6E0', borderRadius: 8, padding: '8px 10px', marginTop: 14, lineHeight: 1.7 }}>
+            {tt('若您還停留在街口 App，請在付款成功畫面按「完成」，就會回到這裡。', 'If you are still in the JKOPay app, tap “Done” on the success screen to return here.', 'まだ街口アプリにいる場合は、支払い完了画面で「完了」をタップするとここに戻ります。')}
+          </div>
+        )}
       </>)}
 
       {state === 'paid' && action && (<>
