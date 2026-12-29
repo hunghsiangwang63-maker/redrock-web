@@ -114,7 +114,7 @@ export default function CompetitionActionModal({ action, reg, onClose, onDone })
             <div><span style={{ color:'#999' }}>申請日期：</span>{fmtTs(reg.cancelledAt)}</div>
             <div><span style={{ color:'#999' }}>已收金額：</span>NT${reg.paidAmount || reg.registrationFee || '—'}</div>
             {reg.refundViaOnline ? (
-              <div style={{ gridColumn:'1 / -1', color:'#2D7D46' }}>此筆為線上付款，會員不需提供帳號；退費金額以下方輸入為準，確認後系統自動原路退回（街口需自行到金流商後台退款）。</div>
+              <div style={{ gridColumn:'1 / -1', color:'#2D7D46' }}>此筆為線上付款，會員不需提供帳號；退費金額以下方輸入為準，確認後系統自動原路退回。</div>
             ) : (<>
             <div><span style={{ color:'#999' }}>戶名：</span>{reg.refundAccountName || '—'}</div>
             <div><span style={{ color:'#999' }}>銀行：</span>{reg.refundBankCode ? `(${reg.refundBankCode}) ` : ''}{reg.refundBankName || '—'}</div>
@@ -167,7 +167,7 @@ export default function CompetitionActionModal({ action, reg, onClose, onDone })
       {action === 'refund' && reg.refundViaOnline && (
         <label style={{ display:'flex', alignItems:'flex-start', gap:8, fontSize:12, color:'#444', lineHeight:1.6, marginBottom:14, cursor:'pointer' }}>
           <input type="checkbox" checked={onlineRefundManual} onChange={e => setOnlineRefundManual(e.target.checked)} style={{ marginTop:3 }}/>
-          <span>手動退款：已（或將）自行到金流商後台退款，系統只標記為已退款，不呼叫自動退款。（LINE Pay 自動退款失敗、或街口時勾選）</span>
+          <span>手動退款：已（或將）自行到金流商後台退款，系統只標記為已退款，不呼叫自動退款。（僅在自動退款失敗、或已先到金流商後台退過時勾選，否則請不要勾）</span>
         </label>
       )}
       {existingInvoice && (

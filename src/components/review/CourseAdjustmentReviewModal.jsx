@@ -138,7 +138,7 @@ export default function CourseAdjustmentReviewModal({ request, onClose, onDone }
       {request.type === 'refund' && request.refundViaOnline && (
         <label style={{ display:'flex', alignItems:'flex-start', gap:8, fontSize:12, color:'#444', lineHeight:1.6, marginBottom:14, cursor:'pointer' }}>
           <input type="checkbox" checked={onlineRefundManual} onChange={e => setOnlineRefundManual(e.target.checked)} style={{ marginTop:3 }}/>
-          <span>手動退款：已（或將）自行到金流商後台退款，系統只標記為已退款，不呼叫自動退款。（LINE Pay 自動退款失敗、或街口時勾選）</span>
+          <span>手動退款：已（或將）自行到金流商後台退款，系統只標記為已退款，不呼叫自動退款。（僅在自動退款失敗、或已先到金流商後台退過時勾選，否則請不要勾）</span>
         </label>
       )}
       {request.type === 'refund' && (
@@ -151,7 +151,7 @@ export default function CourseAdjustmentReviewModal({ request, onClose, onDone }
             </div>
           ) : (
             request.refundViaOnline
-              ? <div style={{ color:'#2D7D46' }}>線上付款：核准時系統會原路退回（街口需自行到金流商後台退款），會員不需提供帳號。</div>
+              ? <div style={{ color:'#2D7D46' }}>線上付款：核准時系統會自動原路退回，會員不需提供帳號。</div>
               : <div style={{ color:'#999' }}>會員未填寫（可能尚未實際付款、無款可退）</div>
           )}
         </div>
