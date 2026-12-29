@@ -412,7 +412,7 @@ export default function VipPage({ embedded = false, section = null }) {
         <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
           <select value={teamYear} onChange={e => setTeamYear(Number(e.target.value))}
             style={{ height:40, borderRadius:8, border:'0.5px solid #E8D5D5', padding:'0 12px', fontSize:13, background:'#fff', color:'#1a1a1a', cursor:'pointer' }}>
-            {Array.from({ length: 4 }, (_, i) => dayjs().year() - i).map(y => (
+            {Array.from({ length: 5 }, (_, i) => dayjs().year() + 1 - i).map(y => (   // 含明年度（開放明年申請時要能看到）
               <option key={y} value={y}>{y} 年度</option>
             ))}
           </select>
