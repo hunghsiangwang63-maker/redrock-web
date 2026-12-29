@@ -39,7 +39,7 @@ export default function EntryOnlinePay({ gymId, selection, displayAmount, disabl
       </div>
       {enabledPay.jkopay && (
         <div style={{ fontSize: 11.5, color: '#8B5A00', background: '#FFF6E0', borderRadius: 8, padding: '6px 10px', marginTop: 6, lineHeight: 1.6 }}>
-          {tt('用街口付款：付款完成後，請在街口 App 按「完成」回到本頁，QR 才會自動出現。（已付款也可回到這裡，用綠色「已付款完成」按鈕出示 QR）','Paying with JKOPay: after paying, tap “Done” in the JKOPay app to return here and your QR will appear. (If you already paid, come back and use the green “Paid” button.)','街口支払いの場合：お支払い後、街口アプリで「完了」をタップするとこのページに戻りQRが表示されます。（お支払い済みの場合は戻って緑の「お支払い完了」ボタンをご利用ください）')}
+          {tt('用街口付款：付款完成後，請在街口 App 按「完成」回到本頁，QR 才會自動出現。（若跳到登入畫面，請重新登入一次；已付款也可回到這裡，用綠色「已付款完成」按鈕出示 QR）','Paying with JKOPay: after paying, tap “Done” in the JKOPay app to return here and your QR will appear. (If you are sent to a login screen, just log in again. If you already paid, come back and use the green “Paid” button.)','街口支払いの場合：お支払い後、街口アプリで「完了」をタップするとこのページに戻りQRが表示されます。（ログイン画面が出たら、もう一度ログインしてください。お支払い済みの場合は戻って緑の「お支払い完了」ボタンをご利用ください）')}
         </div>
       )}
       {open && (

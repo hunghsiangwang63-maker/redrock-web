@@ -30,7 +30,8 @@ export default function MemberLoginPage() {
 
   // 等 isLoggedIn 真的變成 true 才跳頁，避免手機上 setState 還沒完成就 navigate 的 race condition
   useEffect(() => {
-    if (isLoggedIn) navigate((_redirect && (_redirect.startsWith('/member/') || _redirect.startsWith('/comp/'))) ? _redirect : '/member/home', { replace: true });
+    // /payment/result：線上付款完成後導回的結果頁（街口常在另一個瀏覽器／App 內建瀏覽器開啟，沒有登入狀態，登入後要回到結果頁才會續接入場 QR）
+    if (isLoggedIn) navigate((_redirect && (_redirect.startsWith('/member/') || _redirect.startsWith('/comp/') || _redirect.startsWith('/payment/result'))) ? _redirect : '/member/home', { replace: true });
   }, [isLoggedIn]);
 
   const normId = () => identifier.includes('@') ? identifier.trim() : identifier.replace(/[\s-]/g, '');
@@ -150,6 +151,12 @@ export default function MemberLoginPage() {
             </div>
           ) : (
             /* ── 登入表單 ── */
+            <>
+            {_redirect && _redirect.startsWith('/payment/result') && (
+              <div style={{ background:'#EAF6EE', border:'1px solid #9BD3AE', borderRadius:10, padding:'10px 12px', marginBottom:12, fontSize:13, color:'#2D7D46', lineHeight:1.6, textAlign:'left' }}>
+                {tt('付款已送出。因為付款後換了瀏覽器視窗，需要重新登入一次；登入後會自動確認付款結果，並顯示入場 QR。', 'Your payment was sent. Because the payment opened in a different browser window, please log in again — your payment result and entry QR will then appear automatically.', 'お支払いを送信しました。決済後にブラウザが切り替わったため、もう一度ログインしてください。ログイン後に結果確認と入場QRが自動で表示されます。')}
+              </div>
+            )}
             <form onSubmit={handleSubmit}>
               <div style={{ marginBottom:14 }}>
                 <label style={{ fontSize:12, color:'#6b6b6b', display:'block', marginBottom:5 }}>{t('手機號碼 / Email')}</label>
@@ -179,6 +186,7 @@ export default function MemberLoginPage() {
                 {t('忘記密碼？')}
               </button>
             </form>
+            </>
           )}
 
           {!needsVerify && (
