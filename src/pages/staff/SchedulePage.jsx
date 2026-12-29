@@ -154,7 +154,7 @@ export default function SchedulePage() {
         getMonthlyShifts(targetGymId, month),
         canManage ? getScheduleStaffList(targetGymId) : Promise.resolve({ data: { staffList: [] } }),
         getScheduleEvents(targetGymId, month).catch(() => ({ data: { events: [] } })),
-        (staff && !operator) ? getMyCourses(month).catch(() => ({ data: { sessions: [] } })) : Promise.resolve({ data: { sessions: [] } }),
+        (staff || operator) ? getMyCourses(month).catch(() => ({ data: { sessions: [] } })) : Promise.resolve({ data: { sessions: [] } }),
       ]);
       if (seq !== loadDataSeqRef.current) return;
       setShifts(shiftsRes.data.shifts || []);
