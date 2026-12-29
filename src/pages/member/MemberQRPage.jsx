@@ -72,6 +72,11 @@ const QUICK_EXHAUST_MSG = {
   pay: '這個入場方案目前不可選',
 };
 
+// 已自動帶出 QR 的線上付款入場券 id：存在本機（重新整理、切回 App 後仍記得），同一張券不會因為頁面重新載入又自動產生一張新 QR
+const AUTO_PAID_KEY = 'memberAutoPaidTickets';
+const autoPaidSeen = (id) => { try { const m = JSON.parse(localStorage.getItem(AUTO_PAID_KEY) || '{}'); return !!m[id] && Date.now() - m[id] < 24 * 3600 * 1000; } catch (e) { return false; } };
+const autoPaidMark = (id) => { try { const m = JSON.parse(localStorage.getItem(AUTO_PAID_KEY) || '{}'); const now = Date.now(); for (const k of Object.keys(m)) if (now - m[k] > 24 * 3600 * 1000) delete m[k]; m[id] = now; localStorage.setItem(AUTO_PAID_KEY, JSON.stringify(m)); } catch (e) { /* 無痕等無法存取就略過 */ } };
+
 export default function MemberQRPage() {
   const { member } = useMember();
   const navigate = useNavigate();
@@ -336,10 +341,11 @@ export default function MemberQRPage() {
         // 之後打開入場頁就自動出示；同一張券只自動帶一次，之後仍可返回改選，綠色保底橫幅也還在）
         const fresh = findOnlinePaidTickets(data).find(tk => {
           const c = tk.createdAt; const ms = c ? (c._seconds ? c._seconds * 1000 : Date.parse(c)) : NaN;
-          return Number.isFinite(ms) && Date.now() - ms < 20 * 60 * 1000 && !autoPaidTriedRef.current.has(tk.id);
+          return Number.isFinite(ms) && Date.now() - ms < 20 * 60 * 1000 && !autoPaidTriedRef.current.has(tk.id) && !autoPaidSeen(tk.id);
         });
         if (fresh) {
           autoPaidTriedRef.current.add(fresh.id);
+          autoPaidMark(fresh.id);
           setStep('select_entry');
           useOnlinePaidTicket(fresh, true);
         } else {
