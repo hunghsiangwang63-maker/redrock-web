@@ -264,10 +264,10 @@ export default function MemberCoursesPage() {
   const [enrollPartnerGymId, setEnrollPartnerGymId] = useState('');
   const [partnerGymList, setPartnerGymList] = useState([]);
   useEffect(() => { memberClient.get('/settings/partner-gyms').then(r => setPartnerGymList(r.data.gyms || [])).catch(() => {}); }, []);
-  // 運動按摩：已「確認收款」報名某年度（如 2027）攀岩隊的會員，該年度場次視同隊員（可在隊員專屬期報名、用隊員價；
+  // 運動按摩：已送出某年度（如 2027）攀岩隊申請（含待確認收款）的會員，該年度場次視同隊員（可在隊員專屬期報名、用隊員價；
   // 與後端 enrollCourse 判斷一致，實際以後端為準）。只記年度清單，載入失敗就維持原本 member.isTeamMember 判斷。
   const [myTeamYears, setMyTeamYears] = useState([]);
-  useEffect(() => { memberClient.get('/team/my').then(r => setMyTeamYears((r.data.records || []).filter(x => x.status === 'active').map(x => String(x.year)))).catch(() => {}); }, []);
+  useEffect(() => { memberClient.get('/team/my').then(r => setMyTeamYears((r.data.records || []).filter(x => ['active', 'pending'].includes(x.status)).map(x => String(x.year)))).catch(() => {}); }, []);
   const teamFor = (course, dateStr) => !!member?.isTeamMember
     || (/運動按摩/.test(String(course?.name || '')) && myTeamYears.includes(String(dateStr || course?.startDate || '').slice(0, 4)));
   // 工作坊三級收費（隊員／一般／友館）擇一——隊員身分優先於友館選擇（與後端 enrollCourse 判斷一致，僅供前端預覽，
