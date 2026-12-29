@@ -264,11 +264,17 @@ export default function MemberCoursesPage() {
   const [enrollPartnerGymId, setEnrollPartnerGymId] = useState('');
   const [partnerGymList, setPartnerGymList] = useState([]);
   useEffect(() => { memberClient.get('/settings/partner-gyms').then(r => setPartnerGymList(r.data.gyms || [])).catch(() => {}); }, []);
+  // 運動按摩：已「確認收款」報名某年度（如 2027）攀岩隊的會員，該年度場次視同隊員（可在隊員專屬期報名、用隊員價；
+  // 與後端 enrollCourse 判斷一致，實際以後端為準）。只記年度清單，載入失敗就維持原本 member.isTeamMember 判斷。
+  const [myTeamYears, setMyTeamYears] = useState([]);
+  useEffect(() => { memberClient.get('/team/my').then(r => setMyTeamYears((r.data.records || []).filter(x => x.status === 'active').map(x => String(x.year)))).catch(() => {}); }, []);
+  const teamFor = (course, dateStr) => !!member?.isTeamMember
+    || (/運動按摩/.test(String(course?.name || '')) && myTeamYears.includes(String(dateStr || course?.startDate || '').slice(0, 4)));
   // 工作坊三級收費（隊員／一般／友館）擇一——隊員身分優先於友館選擇（與後端 enrollCourse 判斷一致，僅供前端預覽，
   // 實際收費以後端權威計算為準）；只有選了友館清單中的一間、且該工作坊有開放友館價時才生效。
   const workshopEffectiveFee = () => {
     const base = enrollSession?.fee ?? selectedCourse?.price;
-    if (!member?.isTeamMember && enrollPartnerGymId && selectedCourse?.partnerGymPrice != null) return selectedCourse.partnerGymPrice;
+    if (!teamFor(selectedCourse, enrollSession?.date) && enrollPartnerGymId && selectedCourse?.partnerGymPrice != null) return selectedCourse.partnerGymPrice;
     return base;
   };
   const [familyMembers, setFamilyMembers] = useState([]);
@@ -1742,7 +1748,7 @@ export default function MemberCoursesPage() {
               {selectedCourse.type === 'workshop' && sessions.filter(s => s.status !== 'cancelled').map(s => {
                 const enrolled = isEnrolled(s.id);
                 const full = s.enrolledCount >= s.maxStudents;
-                const _wsTeam = !!member?.isTeamMember;
+                const _wsTeam = teamFor(selectedCourse, s.date);
                 const _wsStaff = !!member?.isStaff; // 員工會員：比照隊員於 teamOpenDate 起可報
                 const _wsPriority = _wsTeam || _wsStaff;
                 const _hasTeamPrice = selectedCourse.teamPrice != null;
@@ -2761,7 +2767,7 @@ export default function MemberCoursesPage() {
                   {(enrollSession?.fee ?? selectedCourse?.price) != null ? <><br/><span style={{ fontSize:12, color:'#999' }}>{tt(`遞補後費用約 NT$${((enrollSession?.fee ?? selectedCourse?.price) || 0).toLocaleString()}（依實際堂數計算）`, `Estimated fee after promotion: NT$${((enrollSession?.fee ?? selectedCourse?.price) || 0).toLocaleString()} (based on actual sessions remaining)`, `繰り上がり後の料金目安：NT$${((enrollSession?.fee ?? selectedCourse?.price) || 0).toLocaleString()}（実際の受講回数により算出）`)}</span></> : null}
                 </div>
               ) : (<>
-              {!enrollSession.isCourse && !member?.isTeamMember && selectedCourse?.partnerGymPrice != null && partnerGymList.length > 0 && (
+              {!enrollSession.isCourse && !teamFor(selectedCourse, enrollSession?.date) && selectedCourse?.partnerGymPrice != null && partnerGymList.length > 0 && (
                 <div style={{ marginBottom:12 }}>
                   <label style={{ fontSize:12, color:'#666', display:'block', marginBottom:5 }}>{tt(`友館隊員優惠（NT$${selectedCourse.partnerGymPrice}，選填）`, `Partner Gym Team Discount (NT$${selectedCourse.partnerGymPrice}, optional)`, `提携ジムチーム会員割引（NT$${selectedCourse.partnerGymPrice}、任意）`)}</label>
                   <select value={enrollPartnerGymId} onChange={e=>setEnrollPartnerGymId(e.target.value)}
@@ -2776,7 +2782,7 @@ export default function MemberCoursesPage() {
                 sessionDates={sessions.filter(s => s.courseId === selectedCourse?.id && s.status !== 'cancelled' && s.date >= dayjs().format('YYYY-MM-DD')).map(s => s.date).sort()}
                 installment={selectedCourse?.installment} price={workshopEffectiveFee()}
                 plan={enrollPlan} hideMethod onChange={({ plan }) => setEnrollPlan(plan)} />
-              {!!member?.isTeamMember && Number(selectedCourse?.teamDepositAmount) > 0 && (
+              {teamFor(selectedCourse, enrollSession?.date) && Number(selectedCourse?.teamDepositAmount) > 0 && (
                 <div style={{ background:'#FFF8E6', border:'0.5px solid #F5D87A', borderRadius:8, padding:'10px 12px', marginBottom:12, fontSize:12, color:'#8B6914', lineHeight:1.7, textAlign:'left' }}>
                   {tt('本次報名須另收', 'This registration also requires a ', '今回の登録には別途')}<b>{tt(`保證金 NT$${Number(selectedCourse.teamDepositAmount).toLocaleString()}`, `deposit of NT$${Number(selectedCourse.teamDepositAmount).toLocaleString()}`, `保証金 NT$${Number(selectedCourse.teamDepositAmount).toLocaleString()}`)}</b>{tt('，', ', which will be ', 'が必要です。')}<b>{tt('當天報到後全額退還', 'fully refunded upon check-in on the day', '当日の受付後に全額返金')}</b>{tt('；未出席則保證金沒收。', '; the deposit will be forfeited if you do not attend.', '。欠席の場合、保証金は返金されません。')}
                 </div>
@@ -2794,7 +2800,7 @@ export default function MemberCoursesPage() {
                   const full = workshopEffectiveFee() ?? 0;
                   const fp = (selectedCourse?.installment?.periods||[])[0]?.percent;
                   const feeToPay = (enrollPlan==='installment' && fp) ? Math.round(full*(Number(fp)||0)/100) : full;
-                  const deposit = (member?.isTeamMember && Number(selectedCourse?.teamDepositAmount)) || 0;
+                  const deposit = (teamFor(selectedCourse, enrollSession?.date) && Number(selectedCourse?.teamDepositAmount)) || 0;
                   return feeToPay + deposit; // 保證金一律全額隨本次繳清，不併入分期
                 })()}
                 bankInfo={(() => { const bk = bankAccounts[selectedCourse?.gymId || enrollSession?.gymId || gymId]; return bk ? { bankName: bk.bankName, branch: bk.branch||'', account: bk.accountNumber, accountName: bk.accountName } : null; })()}
