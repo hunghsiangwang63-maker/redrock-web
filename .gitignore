@@ -24,3 +24,5 @@ dist-member/
 # log
 *.log
 dist-comp/
+dist-member-stg/
+dist-staff-stg/

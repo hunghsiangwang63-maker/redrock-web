@@ -61,7 +61,7 @@ const buildId = `${target}-${hashSourceTree()}`
 const buildVersionPlugin = {
   name: 'build-version',
   writeBundle() {
-    const outDir = target === 'member' ? 'dist-member' : target === 'comp' ? 'dist-comp' : 'dist-staff'
+    const outDir = (target === 'member' ? 'dist-member' : target === 'comp' ? 'dist-comp' : 'dist-staff') + (process.env.BUILD_SUFFIX || '')
     writeFileSync(resolve(outDir, 'version.json'), JSON.stringify({ buildId }))
   },
 }
@@ -73,6 +73,6 @@ export default defineConfig({
     'import.meta.env.VITE_BUILD_ID': JSON.stringify(buildId),
   },
   build: {
-    outDir: target === 'member' ? 'dist-member' : target === 'comp' ? 'dist-comp' : 'dist-staff',
+    outDir: (target === 'member' ? 'dist-member' : target === 'comp' ? 'dist-comp' : 'dist-staff') + (process.env.BUILD_SUFFIX || ''),   // BUILD_SUFFIX=-stg：測試環境 build 輸出到獨立資料夾，避免覆蓋要部署到正式站的 dist
   }
 })
