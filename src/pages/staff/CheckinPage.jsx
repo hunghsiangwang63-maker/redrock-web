@@ -377,13 +377,17 @@ export default function CheckinPage() {
     a.href = url; a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(url), 3000);
   };
 
-  const handleCancelCheckin = async (checkInId, force = false) => {
+  const handleCancelCheckin = async (checkInId, force = false, refundMode = null) => {
     setCancellingId(checkInId);
     try {
-      await client.post('/checkin/cancel', { checkInId, force });
+      const res = await client.post('/checkin/cancel', { checkInId, force, refundMode });
       setTodayCheckIns(prev => prev.filter(c => c.id !== checkInId));
       setHistoryCheckIns(prev => prev.filter(c => c.id !== checkInId));
+      setConfirmedCheckIn(prev => (prev && prev.id === checkInId ? null : prev));
       await loadStats();
+      // 要求退款但失敗：取消本身已完成、入場券已還給客人；明確告知員工，可改用手動退款或稍後處理
+      if (refundMode && res.data?.refundError) alert('入場已取消，但線上退款失敗：' + res.data.refundError + '\n入場券目前已還給客人（仍可使用）。請到金流商後台手動退款後，再用「已手動退款」處理，或聯絡系統管理員。');
+      else if (refundMode && res.data?.refund) alert(res.data.message);
     } catch(err) {
       alert(err.response?.data?.message || '取消失敗');
     } finally { setCancellingId(null); }
@@ -393,10 +397,13 @@ export default function CheckinPage() {
   // 有的話彈窗要醒目警示店員「務必取回原紙本」並附發票號碼/品名/金額；
   // 沒有（未列印過，或該館尚未開啟真列印）則只顯示一般確認文字。
   const openCancelConfirm = (checkInId, force = false) => {
-    setCancelConfirm({ checkInId, force, invoice: null, checking: true });
+    setCancelConfirm({ checkInId, force, invoice: null, checking: true, online: null, refundMode: '' });
+    const done = (patch) => setCancelConfirm(prev => (prev && prev.checkInId === checkInId) ? { ...prev, ...patch } : prev);
+    // 線上付款開出的入場券：取消時可選擇同時退款（自動／手動）；查不到就當一般入場
+    client.get(`/checkin/${checkInId}/online-payment`).then(r => done({ online: r.data?.online ? r.data : null })).catch(() => {});
     client.get('/invoices/active', { params: { sourceType: 'checkin', refId: checkInId } })
-      .then(r => setCancelConfirm(prev => (prev && prev.checkInId === checkInId) ? { ...prev, invoice: r.data.invoice || null, checking: false } : prev))
-      .catch(() => setCancelConfirm(prev => (prev && prev.checkInId === checkInId) ? { ...prev, invoice: null, checking: false } : prev));
+      .then(r => done({ invoice: r.data.invoice || null, checking: false }))
+      .catch(() => done({ invoice: null, checking: false }));
   };
 
   // 更正入場付款方式（僅管理員）：開啟彈窗時預帶目前的付款方式方便對照
@@ -711,17 +718,8 @@ export default function CheckinPage() {
     finally { setPhoneLoading(false); }
   };
 
-  const handleCancel = async (checkInId) => {
-    if (!window.confirm('確定要取消此次入場？相關票券將退回。')) return;
-    try {
-      await cancelCheckIn(checkInId);
-      setConfirmedCheckIn(null);
-      await loadStats();
-      alert('入場已取消，票券已退回');
-    } catch (err) {
-      alert(err.response?.data?.message || '取消失敗');
-    }
-  };
+  // 確認入場後立刻取消：改走與列表相同的確認彈窗（含發票提醒、線上付款可選擇同時退款）
+  const handleCancel = (checkInId) => openCancelConfirm(checkInId, false);
 
   return (
     <div style={{ display: isMobile ? 'block' : 'grid', gridTemplateColumns: isMobile ? undefined : '1fr 300px', gap:16, padding: isMobile ? 12 : 20, minHeight:'100vh', background:'#F7F3F3', boxSizing:'border-box' }}>
@@ -2154,12 +2152,28 @@ export default function CheckinPage() {
                   {cancelConfirm.force ? '確定要強制取消這筆入場紀錄？（超管限定，可超過10分鐘時限）' : '確定要取消這筆入場紀錄？'}
                 </div>
               )}
+              {cancelConfirm.online && (
+                <div style={{ background:'#EAF6EE', border:'1px solid #9BD3AE', borderRadius:8, padding:12, marginBottom:16 }}>
+                  <div style={{ fontSize:13, fontWeight:700, color:'#2D7D46', marginBottom:6 }}>此入場是用「線上付款」的入場券（{{ jkopay:'街口', linepay:'LINE Pay' }[cancelConfirm.online.provider] || cancelConfirm.online.provider}　NT${cancelConfirm.online.amount}）</div>
+                  {[
+                    ['', '不退款，入場券還給客人（可再使用）'],
+                    ['auto', '退款：系統呼叫金流商退回客人，入場券作廢'],
+                    ['manual', '已到金流商後台手動退款：只標記，入場券作廢'],
+                  ].map(([v, label]) => (
+                    <label key={v || 'none'} style={{ display:'flex', gap:8, alignItems:'flex-start', fontSize:12.5, color:'#333', padding:'4px 0', cursor:'pointer' }}>
+                      <input type="radio" name="cancelRefundMode" checked={cancelConfirm.refundMode === v} onChange={() => setCancelConfirm(prev => ({ ...prev, refundMode: v }))} style={{ marginTop:2 }} />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                  <div style={{ fontSize:11, color:'#777', marginTop:4, lineHeight:1.5 }}>選「退款」或「手動退款」後，客人的 QR 與入場券都會作廢；請勿同時自動退款又到金流商後台再退一次。</div>
+                </div>
+              )}
               <div style={{ display:'flex', gap:8 }}>
                 <button onClick={() => setCancelConfirm(null)}
                   style={{ flex:1, height:40, borderRadius:9, border:'1px solid #E8D5D5', background:'#fff', color:'#444', fontSize:13, cursor:'pointer' }}>
                   取消
                 </button>
-                <button onClick={() => { const { checkInId, force } = cancelConfirm; setCancelConfirm(null); handleCancelCheckin(checkInId, force); }}
+                <button onClick={() => { const { checkInId, force, refundMode } = cancelConfirm; setCancelConfirm(null); handleCancelCheckin(checkInId, force, refundMode || null); }}
                   style={{ flex:2, height:40, borderRadius:9, background:'#8B1A1A', color:'#fff', border:'none', fontSize:13, fontWeight:500, cursor:'pointer' }}>
                   確定{cancelConfirm.force ? '強制取消' : '取消'}入場
                 </button>
