@@ -520,7 +520,7 @@ export default function CoursesPage({ embedded = false }) {
     try {
       const evRes = await getScheduleEvents(effectiveGymId || 'gym-hsinchu', calendarMonth);
       const map = {};
-      (evRes.data.events || []).filter(e => e.category === 'closure').forEach(e => { map[e.date] = e.title; });
+      (evRes.data.events || []).filter(e => e.category === 'closure' || e.category === 'holiday').forEach(e => { map[e.date] = e.title; });
       setCalendarHolidays(map);
     } catch (e) { setCalendarHolidays({}); }
   };
