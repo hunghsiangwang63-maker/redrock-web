@@ -386,6 +386,8 @@ export default function CheckinPage() {
       setConfirmedCheckIn(prev => (prev && prev.id === checkInId ? null : prev));
       await loadStats();
       // 要求退款但失敗：取消本身已完成、入場券已還給客人；明確告知員工，可改用手動退款或稍後處理
+      if (res.data?.rentalRefundError) alert('入場已取消，但補租款線上退款失敗：' + res.data.rentalRefundError + '\n該筆補租付款仍是已付款，請稍後重試或到待辦「線上付款需退款」改用手動退款。');
+      else if (!refundMode && res.data?.rentalFlagged > 0) alert('入場已取消。此入場有線上付款的補租款，尚未退款，已列入待辦「線上付款需退款」，請記得處理。');
       if (refundMode && res.data?.refundError) alert('入場已取消，但線上退款失敗：' + res.data.refundError + '\n入場券目前已還給客人（仍可使用）。請到金流商後台手動退款後，再用「已手動退款」處理，或聯絡系統管理員。');
       else if (refundMode && res.data?.refund) alert(res.data.message);
     } catch(err) {
@@ -2154,11 +2156,16 @@ export default function CheckinPage() {
               )}
               {cancelConfirm.online && (
                 <div style={{ background:'#EAF6EE', border:'1px solid #9BD3AE', borderRadius:8, padding:12, marginBottom:16 }}>
-                  <div style={{ fontSize:13, fontWeight:700, color:'#2D7D46', marginBottom:6 }}>此入場是用「線上付款」的入場券（{{ jkopay:'街口', linepay:'LINE Pay' }[cancelConfirm.online.provider] || cancelConfirm.online.provider}　NT${cancelConfirm.online.amount}）</div>
+                  <div style={{ fontSize:13, fontWeight:700, color:'#2D7D46', marginBottom:6 }}>
+                    此入場有「線上付款」（{{ jkopay:'街口', linepay:'LINE Pay' }[cancelConfirm.online.provider] || cancelConfirm.online.provider}　共 NT${cancelConfirm.online.amount}）
+                  </div>
+                  <div style={{ fontSize:12, color:'#444', marginBottom:6, lineHeight:1.6 }}>
+                    {(cancelConfirm.online.items || []).map((x, i) => <div key={i}>・{x.kind === 'rental' ? '補租器材' : '入場券'} NT${x.amount}</div>)}
+                  </div>
                   {[
-                    ['', '不退款，入場券還給客人（可再使用）'],
-                    ['auto', '退款：系統呼叫金流商退回客人，入場券作廢'],
-                    ['manual', '已到金流商後台手動退款：只標記，入場券作廢'],
+                    ['', '不退款（入場券還給客人可再使用；補租款會列入待辦「線上付款需退款」）'],
+                    ['auto', '退款：系統呼叫金流商退回客人（入場券作廢、補租款一併退）'],
+                    ['manual', '已到金流商後台手動退款：只標記（入場券作廢、補租款一併標記）'],
                   ].map(([v, label]) => (
                     <label key={v || 'none'} style={{ display:'flex', gap:8, alignItems:'flex-start', fontSize:12.5, color:'#333', padding:'4px 0', cursor:'pointer' }}>
                       <input type="radio" name="cancelRefundMode" checked={cancelConfirm.refundMode === v} onChange={() => setCancelConfirm(prev => ({ ...prev, refundMode: v }))} style={{ marginTop:2 }} />
