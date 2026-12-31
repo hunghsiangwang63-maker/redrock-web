@@ -368,7 +368,7 @@ const runAffectClosure = async () => {
 
   return (
     <div style={{ padding:20, background:'#F7F3F3', minHeight:'100vh' }}>
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap:16, marginBottom:16 }}>
         {(isSuperAdmin ? gyms : gyms.filter(g => g.id === myGymId)).map(g => (
           <div key={g.id} onClick={() => setSelected(g)}
             style={{ background:'#fff', borderRadius:12, border:`1.5px solid ${selected?.id===g.id ? '#8B1A1A' : '#E8D5D5'}`, padding:16, cursor:'pointer', transition:'border-color .15s' }}>
@@ -403,7 +403,7 @@ const runAffectClosure = async () => {
         ))}
       </div>
 
-      <div style={{ display:'grid', gridTemplateColumns: annOnly ? '1fr' : '1fr 1fr', gap:16 }}>
+      <div style={{ display:'grid', gridTemplateColumns: annOnly ? '1fr' : 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap:16 }}>
         {/* 標準營業時間（僅 super_admin）*/}
         {selected && !annOnly && (
           <div style={{ background:'#fff', borderRadius:12, border:'1px solid #E8D5D5', padding:16 }}>
