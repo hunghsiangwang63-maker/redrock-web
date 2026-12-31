@@ -287,7 +287,7 @@ export default function InstallmentsPage({ embedded = false }) {
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
                   {p.installments.map(i => (
-                    <div key={i.seq} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 10px', background: i.status==='overdue' ? '#FCEBEB' : '#FBFBFB', borderRadius:6 , cursor: i.status==='paid' ? 'pointer' : undefined }} onClick={i.status==='paid' ? () => openDetail(p, i) : undefined} title={i.status==='paid' ? '點擊查看付款資訊' : undefined}>
+                    <div key={i.seq} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 10px', background: i.status==='overdue' ? '#FCEBEB' : '#FBFBFB', borderRadius:6 , cursor:'pointer' }} onClick={() => openDetail(p, i)} title={i.status==='paid' ? '點擊查看付款資訊' : '點擊查看轉帳單／學員回報（尚未繳款）'}>
                       <div style={{ fontSize:12 }}>
                         第 {i.seq} 期 · NT${i.amount.toLocaleString()} · 到期 {i.dueDate}
                         {i.status === 'paid' && i.paidAt && (
@@ -304,12 +304,12 @@ export default function InstallmentsPage({ embedded = false }) {
                       {i.status === 'paid' ? (
                         <Tag type="ok">已繳款</Tag>
                       ) : i.status === 'overdue' ? (
-                        <button onClick={() => openPayModal(p, i.seq)}
+                        <button onClick={(e) => { e.stopPropagation(); openPayModal(p, i.seq); }}
                           style={{ height:26, padding:'0 10px', borderRadius:6, background:'#A32D2D', color:'#fff', border:'none', fontSize:11, cursor:'pointer' }}>
                           逾期 · 標記繳款
                         </button>
                       ) : (
-                        <button onClick={() => openPayModal(p, i.seq)}
+                        <button onClick={(e) => { e.stopPropagation(); openPayModal(p, i.seq); }}
                           style={{ height:26, padding:'0 10px', borderRadius:6, background:'#fff', border:'0.5px solid #E8D5D5', color:'#666', fontSize:11, cursor:'pointer' }}>
                           標記繳款
                         </button>
@@ -333,16 +333,20 @@ export default function InstallmentsPage({ embedded = false }) {
         const transfers = (detailInfo?.transfers || []).filter(t => t.status === 'confirmed' || t.status === 'pending');
         const payments = (detailInfo?.payments || []).filter(p => !p.seq || p.seq === inst.seq);
         return (
-          <Modal title={`第 ${inst.seq} 期付款資訊`} onClose={() => setDetail(null)} width={460}>
+          <Modal title={`第 ${inst.seq} 期${inst.status === 'paid' ? '付款資訊' : '繳款資訊（尚未繳款）'}`} onClose={() => setDetail(null)} width={460}>
             <div style={{ fontSize:12, color:'#999', marginBottom:8 }}>{plan.memberName} — {plan.itemName}</div>
             <Row k="期別金額" v={`NT$${inst.amount.toLocaleString()}（第 ${inst.seq}/${plan.installments.length} 期）`} />
             <Row k="到期日" v={inst.dueDate} />
-            <Row k="繳款時間" v={toDate(inst.paidAt)} />
-            <Row k="付款方式" v={methodLabel} />
-            <Row k="登記方式" v={online ? '會員線上付款（系統自動登記）' : (inst.paidByName ? `櫃檯登記・${inst.paidByName}` : (inst.paidBy ? '櫃檯登記' : '系統自動'))} />
+            {inst.status === 'paid' ? (<>
+              <Row k="繳款時間" v={toDate(inst.paidAt)} />
+              <Row k="付款方式" v={methodLabel} />
+              <Row k="登記方式" v={online ? '會員線上付款（系統自動登記）' : (inst.paidByName ? `櫃檯登記・${inst.paidByName}` : (inst.paidBy ? '櫃檯登記' : '系統自動'))} />
+            </>) : (
+              <Row k="狀態" v={inst.status === 'overdue' ? '逾期未繳' : '尚未繳款'} />
+            )}
             {inst.note ? <Row k="備註" v={inst.note} /> : null}
             {inst.memberReported && <Row k="學員回報" v={`${PAY_METHODS.find(m=>m.key===inst.memberReported.paymentMethod)?.label || inst.memberReported.paymentMethod}${inst.memberReported.note ? `・${inst.memberReported.note}` : ''}`} />}
-            <div style={{ fontSize:12, fontWeight:600, margin:'14px 0 4px' }}>付款佐證</div>
+            <div style={{ fontSize:12, fontWeight:600, margin:'14px 0 4px' }}>{inst.status === 'paid' ? '付款佐證' : '相關轉帳單（會員報名時上傳；請依匯款日期與金額對照是哪一期）'}</div>
             {detailInfo === null && <div style={{ fontSize:12, color:'#999' }}>查詢中…</div>}
             {detailInfo?.error && <div style={{ fontSize:12, color:'#A32D2D' }}>佐證資料載入失敗（上方期別資訊不受影響）</div>}
             {detailInfo && !detailInfo.error && transfers.length === 0 && payments.length === 0 && (
