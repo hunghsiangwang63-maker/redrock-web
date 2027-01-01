@@ -611,11 +611,16 @@ export default function MemberProfilePage() {
                   const emergencyContact = ecParts.some(Boolean) ? ecParts.join(' / ') : '';
                   const payload = { name: editForm.name, email: editForm.email, birthday: editForm.birthday, gender: editForm.gender, nickname: editForm.nickname, emergencyContact };
                   const { memberClient } = await import('../../api/client');
-                  await memberClient.put('/auth/member/profile', payload);
-                  updateMember(payload);
-                  setMsg(t('資料已更新')); setMsgOk(true);
-                  setTimeout(() => { setMsg(''); setShowEditProfile(false); }, 1500);
-                } catch { setMsg(t('更新失敗，請稍後再試')); setMsgOk(false); }
+                  const res = await memberClient.put('/auth/member/profile', payload);
+                  const sm = res.data?.member;
+                  // 以後端回傳為準（Email 改了會變成未驗證、生日會重算未成年、封鎖狀態也會更新）
+                  updateMember(sm ? { ...payload, emailVerified: sm.emailVerified, isMinor: sm.isMinor, blockReasons: sm.blockReasons, email: sm.email, birthday: sm.birthday } : payload);
+                  setMsg(res.data?.emailChanged
+                    ? tt('資料已更新。Email 已變更，請到新信箱收驗證信並完成驗證（驗證前無法入場）。', 'Profile updated. Your email changed — please check your new inbox and verify it (you cannot check in until verified).', '更新しました。メールアドレスが変更されたため、新しいメールの認証が必要です（認証完了まで入場できません）。')
+                    : t('資料已更新'));
+                  setMsgOk(true);
+                  setTimeout(() => { setMsg(''); setShowEditProfile(false); }, res.data?.emailChanged ? 5000 : 1500);
+                } catch (e) { setMsg(e.response?.data?.message || t('更新失敗，請稍後再試')); setMsgOk(false); }
               }}     style={{ flex:2, height:48, borderRadius:12, background:'#8B1A1A', color:'#fff', border:'none', fontSize:14, fontWeight:500, cursor:'pointer' }}>{t('儲存')}</button>
             </div>
           </div>

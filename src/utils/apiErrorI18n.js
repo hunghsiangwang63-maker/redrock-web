@@ -1182,6 +1182,16 @@ const DATA = [
 "4歳未満の方は体験クラスに申し込めません"
 ],
 [
+"生日格式不正確",
+"Invalid birthday format",
+"生年月日の形式が正しくありません"
+],
+[
+"生日不可晚於今天",
+"Birthday cannot be in the future",
+"生年月日に未来の日付は指定できません"
+],
+[
 "未滿 4 歲無法成為會員",
 "Children under 4 cannot become members",
 "4歳未満の方は会員になれません"
