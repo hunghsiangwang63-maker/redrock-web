@@ -46,3 +46,6 @@ export const updateReceivedAmount = (enrollmentId, amount) =>
 // 櫃檯修正「尚未完成註冊」會員的 Email／家長 Email／電話（僅管理員、館長、值班櫃檯；限制由後端判斷）
 export const getContactFixEligibility = (id) => client.get(`/members/${id}/contact-fix-eligibility`);
 export const applyContactFix = (id, body) => client.post(`/members/${id}/contact-fix`, body);
+
+// 個資異動紀錄（姓名／生日／Email／電話／家長 Email）
+export const getMemberChangeLogs = (id) => client.get(`/members/${id}/change-logs`);

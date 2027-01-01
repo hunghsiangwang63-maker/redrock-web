@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { entryLabelOf } from '../../utils/entryLabel';
 import PasswordInput from '../../components/PasswordInput';
-import { searchMembers, getMember, promoteChild, getMemberWaiver, resetMemberWaiver, getActivePasses, getActiveCourseStudents, downloadActiveCourseStudents, getCourseInvoices, createCourseInvoice, voidCourseInvoice, updateReceivedAmount, getCourseStudentsHistoryList, getCourseStudentsHistoryDetail, getFutureCourseStudents, downloadFutureCourseStudents } from '../../api/members';
+import { getMemberChangeLogs, searchMembers, getMember, promoteChild, getMemberWaiver, resetMemberWaiver, getActivePasses, getActiveCourseStudents, downloadActiveCourseStudents, getCourseInvoices, createCourseInvoice, voidCourseInvoice, updateReceivedAmount, getCourseStudentsHistoryList, getCourseStudentsHistoryDetail, getFutureCourseStudents, downloadFutureCourseStudents } from '../../api/members';
 import { refundTicketOnline } from '../../api/passes';
 import { getStaffFallTestSignature, recordFallTestResult, resetFallTestSignature } from '../../api/fallTests';
 import client from '../../api/client';
@@ -353,6 +353,15 @@ export default function MembersPage() {
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [showContactFix, setShowContactFix] = useState(false);
+  const [changeLogs, setChangeLogs] = useState(null); // null＝未展開；陣列＝已載入
+  const [changeLogsErr, setChangeLogsErr] = useState('');
+  useEffect(() => { setChangeLogs(null); setChangeLogsErr(''); }, [detail?.member?.id]);
+  const toggleChangeLogs = async () => {
+    if (changeLogs) { setChangeLogs(null); return; }
+    setChangeLogsErr('');
+    try { const r = await getMemberChangeLogs(detail.member.id); setChangeLogs(r.data.logs || []); }
+    catch (e) { setChangeLogsErr(e.response?.data?.message || '載入失敗'); }
+  };
   const [promotingChild, setPromotingChild] = useState(null);
   const [downloading, setDownloading] = useState(false);
   const [deleteModal, setDeleteModal] = useState(false);   // 刪除會員確認
@@ -1249,6 +1258,22 @@ export default function MembersPage() {
                 <button onClick={() => setShowContactFix(true)} style={{ fontSize:12, padding:'4px 10px', borderRadius:6, border:'0.5px solid #B5762B', background:'#FFF8EE', color:'#B5762B', cursor:'pointer' }}>✏️ 修正聯絡資料（Email／家長 Email／電話）</button>
               </div>
             )}
+
+            <div style={{ padding:'6px 0', borderBottom:'1px solid #F5EFEF', fontSize:13 }}>
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                <span style={{ color:'#6b6b6b' }}>異動紀錄（姓名／生日／Email／電話）</span>
+                <button onClick={toggleChangeLogs} style={{ fontSize:11, padding:'2px 8px', borderRadius:6, border:'0.5px solid #E8D5D5', background:'#fff', color:'#666', cursor:'pointer' }}>{changeLogs ? '收起' : '查看'}</button>
+              </div>
+              {changeLogsErr && <div style={{ color:'#A32D2D', fontSize:12, marginTop:6 }}>{changeLogsErr}</div>}
+              {changeLogs && (changeLogs.length === 0
+                ? <div style={{ color:'#999', fontSize:12, marginTop:6 }}>尚無異動紀錄（2027/1/1 起開始記錄）</div>
+                : changeLogs.map((l, i) => (
+                  <div key={i} style={{ fontSize:12, marginTop:6, lineHeight:1.6, color:'#444' }}>
+                    <span style={{ color:'#999' }}>{dayjs(l.at).format('YYYY/MM/DD HH:mm')}　{l.by}</span><br/>
+                    {({ name:'姓名', birthday:'生日', email:'Email', phone:'電話', parentEmail:'家長 Email' }[l.field] || l.field)}：{l.before || '—'} → {l.after || '—'}
+                  </div>
+                )))}
+            </div>
 
             {detail.member?.notes ? (
               <div style={{ marginTop:10, padding:'10px 12px', background:'#FBF5F5', borderRadius:8, marginBottom:8 }}>
