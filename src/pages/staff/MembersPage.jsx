@@ -14,6 +14,7 @@ import SegmentedTabs from '../../components/SegmentedTabs';
 import InvoiceIssuer from '../../components/InvoiceIssuer';
 import { InvoiceButtonView } from '../../components/InvoiceButton';
 import CourseRegDetailModal from '../../components/CourseRegDetailModal';
+import ContactFixModal from '../../components/ContactFixModal';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import { getMemberReminders, createMemberReminder, updateMemberReminder, deleteMemberReminder, uploadReminderImage } from '../../api/memberReminders';
 import ReminderFormFields from '../../components/ReminderFormFields';
@@ -351,6 +352,7 @@ export default function MembersPage() {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [showContactFix, setShowContactFix] = useState(false);
   const [promotingChild, setPromotingChild] = useState(null);
   const [downloading, setDownloading] = useState(false);
   const [deleteModal, setDeleteModal] = useState(false);   // 刪除會員確認
@@ -1241,6 +1243,13 @@ export default function MembersPage() {
               </div>
             ))}
 
+            {/* 尚未完成註冊（Email 未驗證或待家長簽署）→ 櫃檯可修正聯絡資料；可改哪些欄位由後端判斷 */}
+            {(detail.member?.emailVerified === false || (detail.waiver?.parentRequired && !detail.waiver?.parentSignedAt && !detail.waiver?.isComplete)) && (
+              <div style={{ padding:'8px 0', textAlign:'right' }}>
+                <button onClick={() => setShowContactFix(true)} style={{ fontSize:12, padding:'4px 10px', borderRadius:6, border:'0.5px solid #B5762B', background:'#FFF8EE', color:'#B5762B', cursor:'pointer' }}>✏️ 修正聯絡資料（Email／家長 Email／電話）</button>
+              </div>
+            )}
+
             {detail.member?.notes ? (
               <div style={{ marginTop:10, padding:'10px 12px', background:'#FBF5F5', borderRadius:8, marginBottom:8 }}>
                 <div style={{ fontSize:11, color:'#6b6b6b', fontWeight:600, marginBottom:4 }}>備註</div>
@@ -1461,6 +1470,10 @@ export default function MembersPage() {
           </>
         ) : null}
       </div>
+
+      {showContactFix && detail?.member && (
+        <ContactFixModal memberId={detail.member.id} onClose={() => setShowContactFix(false)} onDone={reloadDetail} />
+      )}
 
       {deleteModal && detail?.member && (
         <Modal title="刪除會員" onClose={() => !deleteLoading && setDeleteModal(false)}>
