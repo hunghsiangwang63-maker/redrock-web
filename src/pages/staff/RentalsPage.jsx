@@ -4,6 +4,7 @@ import { useAuth } from '../../store/authStore';
 import { GYM_LABEL } from '../../utils/gymLabel';
 import dayjs from 'dayjs';
 import RentalActionModal from '../../components/review/RentalActionModal';
+import OpenDrawerButton from '../../components/OpenDrawerButton';
 import SegmentedTabs from '../../components/SegmentedTabs';
 import InvoiceIssuer from '../../components/InvoiceIssuer';
 import { InvoiceButtonAuto } from '../../components/InvoiceButton';
@@ -563,6 +564,7 @@ export default function RentalsPage({ embedded = false }) {
                 <option value="cash">現金退回（自動寫入今日結帳「－押金退還」加減項）</option>
                 <option value="transfer">轉帳退回（不影響結帳現金）</option>
               </select>
+              {depositRefundMethod === 'cash' && <OpenDrawerButton />}
           </div>
           <div style={{ display:'flex', gap:8 }}>
             <button onClick={() => setDepositTarget(null)} style={{ flex:1, height:40, borderRadius:9, border:'0.5px solid #E8D5D5', background:'#fff', color:'#444', fontSize:13, cursor:'pointer' }}>返回</button>

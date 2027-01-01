@@ -1,3 +1,4 @@
+import OpenDrawerButton from '../OpenDrawerButton';
 import { useState } from 'react';
 import Modal from '../Modal';
 import { confirmRental, returnRental } from '../../api/rentals';
@@ -84,6 +85,7 @@ export default function RentalActionModal({ action, rental, onClose, onDone }) {
                 <option value="cash">現金退回（自動寫入今日結帳「－押金退還」加減項）</option>
                 <option value="transfer">轉帳退回（不影響結帳現金）</option>
               </select>
+              {refundMethod === 'cash' && <OpenDrawerButton />}
             </div>
           )}
           {!depositReturned && (
