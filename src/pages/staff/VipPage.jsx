@@ -480,7 +480,7 @@ export default function VipPage({ embedded = false, section = null }) {
       <div style={{ background:'#fff', borderRadius:12, border:'0.5px solid #E8D5D5', overflow:'hidden' }}>
         <div style={{ padding:'12px 16px', borderBottom:'0.5px solid #E8D5D5', display:'flex', justifyContent:'space-between', alignItems:'center', gap:8, flexWrap:'wrap' }}>
           <span style={{ fontWeight:600, fontSize:13 }}>{teamYear} 年度名單（共 {teamMembers.length} 人）</span>
-          <input value={teamFilter} onChange={e => setTeamFilter(e.target.value)} placeholder="搜尋姓名或手機..."
+          <input value={teamFilter} onChange={e => setTeamFilter(e.target.value)} placeholder="搜尋姓名、手機或匯款末五碼..."
             style={{ flex:1, minWidth:160, maxWidth:280, height:32, borderRadius:6, border:'0.5px solid #E8D5D5', padding:'0 10px', fontSize:12, background:'#FBF5F5', outline:'none', color:'#1a1a1a', boxSizing:'border-box' }} />
         </div>
 
@@ -488,7 +488,7 @@ export default function VipPage({ embedded = false, section = null }) {
           <div style={{ padding:40, textAlign:'center', color:'#999', fontSize:13 }}>載入中...</div>
         ) : (() => {
           const q = teamFilter.trim();
-          const ft = teamMembers.filter(a => !q || (a.memberName||'').includes(q) || (a.memberPhone||'').includes(q));
+          const ft = teamMembers.filter(a => !q || (a.memberName||'').includes(q) || (a.memberPhone||'').includes(q) || (a.bankLastFive||'').includes(q));
           if (ft.length === 0) return <div style={{ padding:40, textAlign:'center', color:'#999', fontSize:13 }}>{q ? '無符合搜尋的隊員' : '本年度尚無名單'}</div>;
           return (
           <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
@@ -525,6 +525,7 @@ export default function VipPage({ embedded = false, section = null }) {
                         <div style={{ fontWeight:600, color:'#B5762B' }}>應繳 NT${(a.expectedFee || 0).toLocaleString()}</div>
                       )}
                       <div style={{ color:'#999', marginTop:2 }}>{a.paymentDate || '—'}</div>
+                      <div style={{ color:'#999', marginTop:2 }}>末五碼 {a.bankLastFive || '—'}</div>
                     </td>
                     <td style={{ padding:'10px 8px', textAlign:'center', fontSize:14 }} title={paid ? '已收款' : '待確認付款'}>
                       {paid ? '✅' : '❌'}
@@ -559,6 +560,9 @@ export default function VipPage({ embedded = false, section = null }) {
             </div>
             <div style={{ fontSize:12, color:'#666', background:'#FBF5F5', borderRadius:10, padding:'10px 12px', marginBottom:16, textAlign:'left', lineHeight:1.8 }}>
               收款：{actionTarget.paymentStatus === 'confirmed' ? '✅ 已收款' : '❌ 待確認付款'}<br/>
+              匯款金額：{actionTarget.paymentAmount > 0 ? `NT$${Number(actionTarget.paymentAmount).toLocaleString()}` : `尚未填寫（應繳 NT$${Number(actionTarget.expectedFee || 0).toLocaleString()}）`}<br/>
+              匯款日期：{actionTarget.paymentDate || '—'}<br/>
+              匯款帳號末五碼：{actionTarget.bankLastFive || '—'}<br/>
               隊籍：{actionTarget.status === 'active' ? '✅ 正式隊員' : actionTarget.status === 'cancelled' ? '❌ 已退隊' : actionTarget.status === 'rejected' ? '❌ 已退回' : '❌ 待審核'}<br/>
               隊服：{actionTarget.noJersey ? '不拿隊服' : `${actionTarget.jerseyReceived ? '✅ 已領取' : '❌ 未領取'}${actionTarget.jerseySize ? `（${actionTarget.jerseySize}）` : ''}`}
             </div>
