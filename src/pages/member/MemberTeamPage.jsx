@@ -526,7 +526,7 @@ export default function MemberTeamPage() {
               value={paymentData}
               methods={['transfer']}
               onChange={setPaymentData}
-              bankInfo={bankInfoForGym(gymIdOf(currentYearRecord?.primaryGym))}
+              bankInfo={bankInfoForGym(gymIdOf(currentYearRecord?.primaryGym || primaryGym))}
             />
             <div style={{ display:'flex', gap:8, marginTop:14 }}>
               <button onClick={() => setShowPayModal(false)}
