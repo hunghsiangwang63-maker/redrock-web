@@ -125,6 +125,7 @@ export default function VipPage({ embedded = false, section = null }) {
       paymentAmount: app.paymentAmount ?? '', paymentDate: app.paymentDate || '', bankLastFive: app.bankLastFive || '',
       jerseySize: app.jerseySize || '', noJersey: !!app.noJersey, jerseyReceived: !!app.jerseyReceived,
       paymentStatus: app.paymentStatus || 'pending', status: app.status || 'pending',
+      staffNote: app.staffNote || '',
     });
   };
 
@@ -526,6 +527,7 @@ export default function VipPage({ embedded = false, section = null }) {
                       )}
                       <div style={{ color:'#999', marginTop:2 }}>{a.paymentDate || '—'}</div>
                       <div style={{ color:'#999', marginTop:2 }}>末五碼 {a.bankLastFive || '—'}</div>
+                      {a.staffNote ? <div style={{ color:'#B5762B', marginTop:2, maxWidth:160, whiteSpace:'normal' }} title={a.staffNote}>📝 {a.staffNote.length > 14 ? a.staffNote.slice(0,14)+'…' : a.staffNote}</div> : null}
                     </td>
                     <td style={{ padding:'10px 8px', textAlign:'center', fontSize:14 }} title={paid ? '已收款' : '待確認付款'}>
                       {paid ? '✅' : '❌'}
@@ -563,6 +565,7 @@ export default function VipPage({ embedded = false, section = null }) {
               匯款金額：{actionTarget.paymentAmount > 0 ? `NT$${Number(actionTarget.paymentAmount).toLocaleString()}` : `尚未填寫（應繳 NT$${Number(actionTarget.expectedFee || 0).toLocaleString()}）`}<br/>
               匯款日期：{actionTarget.paymentDate || '—'}<br/>
               匯款帳號末五碼：{actionTarget.bankLastFive || '—'}<br/>
+              {actionTarget.staffNote ? <span style={{ whiteSpace:'pre-wrap' }}>📝 備註：{actionTarget.staffNote}</span> : null}
               隊籍：{actionTarget.status === 'active' ? '✅ 正式隊員' : actionTarget.status === 'cancelled' ? '❌ 已退隊' : actionTarget.status === 'rejected' ? '❌ 已退回' : '❌ 待審核'}<br/>
               隊服：{actionTarget.noJersey ? '不拿隊服' : `${actionTarget.jerseyReceived ? '✅ 已領取' : '❌ 未領取'}${actionTarget.jerseySize ? `（${actionTarget.jerseySize}）` : ''}`}
             </div>
@@ -644,6 +647,10 @@ export default function VipPage({ embedded = false, section = null }) {
               <div><label style={feeLabel}>主要岩館</label><input style={feeInput} value={editForm.primaryGym} onChange={e=>setEditForm(f=>({...f, primaryGym:e.target.value}))} /></div>
               <div><label style={feeLabel}>繳費金額（NT$）</label><input type="text" inputMode="numeric" style={feeInput} value={editForm.paymentAmount} onChange={e=>setEditForm(f=>({...f, paymentAmount:e.target.value.replace(/[^\d]/g,'')}))} /></div>
               <div><label style={feeLabel}>匯款日期</label><input style={feeInput} value={editForm.paymentDate} onChange={e=>setEditForm(f=>({...f, paymentDate:e.target.value}))} placeholder="YYYY-MM-DD" /></div>
+              <div style={{ gridColumn:'1/-1' }}><label style={feeLabel}>員工備註（僅員工可見，最多 1000 字）</label>
+                <textarea style={{ ...feeInput, height:70, padding:'8px 10px', resize:'vertical', fontFamily:'inherit' }} maxLength={1000} value={editForm.staffNote || ''} onChange={e=>setEditForm(f=>({...f, staffNote:e.target.value}))} placeholder="例：待退隊費 300 元（現金）、特殊狀況…" />
+                {editingApp?.staffNoteBy && <div style={{ fontSize:10, color:'#999', marginTop:3 }}>最後編輯：{editingApp.staffNoteBy}{editingApp.staffNoteAt?._seconds ? `　${dayjs(editingApp.staffNoteAt._seconds*1000).format('YYYY/MM/DD HH:mm')}` : ''}</div>}
+              </div>
               <div><label style={feeLabel}>匯款末五碼</label><input style={feeInput} value={editForm.bankLastFive} onChange={e=>setEditForm(f=>({...f, bankLastFive:e.target.value}))} /></div>
               <div><label style={feeLabel}>隊服尺寸</label><input style={feeInput} value={editForm.jerseySize} onChange={e=>setEditForm(f=>({...f, jerseySize:e.target.value}))} disabled={editForm.noJersey} /></div>
               <div style={{ display:'flex', alignItems:'flex-end' }}>
