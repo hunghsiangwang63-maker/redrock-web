@@ -179,7 +179,7 @@ export default function CoursesPage({ embedded = false }) {
     // 續報/舊生優惠（比率＋開關，週課專用；未開啟時 rate 僅為 UI 預設顯示，不會送出）
     fullTermRenewalDiscountEnabled: false, fullTermRenewalDiscountRate: 90,
     alumniDiscountEnabled: false, alumniDiscountRate: 95,
-    earlyBirdEnabled: false, earlyBirdRate: 95, earlyBirdDeadline: '',
+    earlyBirdEnabled: false, earlyBirdRate: 95, earlyBirdDeadline: '', lateJoinSurcharge: '',
     unlimitedPracticeStart: '', unlimitedPracticeEnd: '',
     installment: { enabled: false, periods: [] },
   };
@@ -599,6 +599,7 @@ export default function CoursesPage({ embedded = false }) {
         alumniDiscountRate: isWorkshop ? undefined : (Number(courseForm.alumniDiscountRate) || 95) / 100,
         earlyBirdDeadline: isWorkshop ? undefined : (courseForm.earlyBirdEnabled && courseForm.earlyBirdDeadline ? courseForm.earlyBirdDeadline : null),
         earlyBirdRate: isWorkshop ? undefined : (courseForm.earlyBirdEnabled && courseForm.earlyBirdDeadline ? (Number(courseForm.earlyBirdRate) || 95) / 100 : null),
+        lateJoinSurcharge: isWorkshop ? undefined : (courseForm.lateJoinSurcharge === '' || courseForm.lateJoinSurcharge == null ? null : Number(courseForm.lateJoinSurcharge)),
         maxStudents: parseInt(courseForm.maxStudents),
         gymAccessDays: parseInt(courseForm.gymAccessDays), // 自開課日起算的入館有效天數（決定 unlimitedPracticeEnd）
         weekdays: courseForm.weekdays.map(Number),
@@ -660,6 +661,7 @@ export default function CoursesPage({ embedded = false }) {
       alumniDiscountRate: course.alumniDiscountRate != null ? Math.round(course.alumniDiscountRate * 100) : 95,
       earlyBirdEnabled: !!(course.earlyBirdDeadline && course.earlyBirdRate),
       earlyBirdRate: course.earlyBirdRate != null ? Math.round(course.earlyBirdRate * 100) : 95,
+      lateJoinSurcharge: course.lateJoinSurcharge ?? '',
       earlyBirdDeadline: course.earlyBirdDeadline || '',
       renewalDeadline: course.renewalDeadline || '',
       preStartFeeRate: course.preStartFeeRate != null ? Math.round(course.preStartFeeRate * 100) : '',
@@ -719,6 +721,7 @@ export default function CoursesPage({ embedded = false }) {
         alumniDiscountRate: isWorkshop ? undefined : (Number(editForm.alumniDiscountRate) || 95) / 100,
         earlyBirdDeadline: isWorkshop ? undefined : (editForm.earlyBirdEnabled && editForm.earlyBirdDeadline ? editForm.earlyBirdDeadline : null),
         earlyBirdRate: isWorkshop ? undefined : (editForm.earlyBirdEnabled && editForm.earlyBirdDeadline ? (Number(editForm.earlyBirdRate) || 95) / 100 : null),
+        lateJoinSurcharge: isWorkshop ? undefined : (editForm.lateJoinSurcharge === '' || editForm.lateJoinSurcharge == null ? null : Number(editForm.lateJoinSurcharge)),
         maxStudents: parseInt(editForm.maxStudents),
         // 規則：空＝null（清除覆寫、回到班別預設）
         leaveDeadlineHours: ovNum(editForm.leaveDeadlineHours),
@@ -2085,6 +2088,7 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
                       alumniDiscountRate: src.alumniDiscountRate != null ? Math.round(src.alumniDiscountRate * 100) : 95,
                       earlyBirdEnabled: !!(src.earlyBirdDeadline && src.earlyBirdRate),
                       earlyBirdRate: src.earlyBirdRate != null ? Math.round(src.earlyBirdRate * 100) : 95,
+                      lateJoinSurcharge: src.lateJoinSurcharge ?? '',
                       earlyBirdDeadline: src.earlyBirdDeadline || '',
                       weekdays: src.weekdays || [],
                       installment: src.installment || prev.installment,
@@ -2356,6 +2360,7 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
                     </div>
                   ))}
                   {courseForm.type === 'weekly' && (
+              <>
               <div style={{ gridColumn:'1/-1', display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', background:'#FBF5F5', borderRadius:8, padding:'8px 12px' }}>
                 <label style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:'#444', cursor:'pointer', flexShrink:0 }}>
                   <input type="checkbox" checked={!!courseForm.earlyBirdEnabled}
@@ -2375,6 +2380,14 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
                   </>
                 )}
               </div>
+              <div style={{ gridColumn:'1/-1', display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', background:'#FBF5F5', borderRadius:8, padding:'8px 12px' }}>
+                <span style={{ fontSize:12, color:'#444', flexShrink:0 }}>插班加成（已上超過一半堂數才插班）</span>
+                <input type="number" step="0.01" min={1} max={3} placeholder="1.1" value={courseForm.lateJoinSurcharge ?? ''}
+                  onChange={e => setCourseForm({...courseForm, lateJoinSurcharge: e.target.value})}
+                  style={{ width:80, height:32, borderRadius:6, border:'0.5px solid #E8D5D5', padding:'0 8px', fontSize:13, background:'#fff', outline:'none', color:'#1a1a1a' }}/>
+                <span style={{ fontSize:11, color:'#999', flexBasis:'100%' }}>單堂費用 × 此係數；留空＝預設 1.1、填 1＝不加成。已上堂數超過總堂數一半才適用（剛好一半不加成），折扣從加成後金額計算；無限練習結束日與一般學員相同</span>
+              </div>
+              </>
                   )}
                 </div>
               );
@@ -2688,6 +2701,7 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
               </div>
             ))}
             {(editForm.type || editingCourse?.type) === 'weekly' && (
+              <>
               <div style={{ gridColumn:'1/-1', display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', background:'#FBF5F5', borderRadius:8, padding:'8px 12px' }}>
                 <label style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:'#444', cursor:'pointer', flexShrink:0 }}>
                   <input type="checkbox" checked={!!editForm.earlyBirdEnabled}
@@ -2707,6 +2721,14 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
                   </>
                 )}
               </div>
+              <div style={{ gridColumn:'1/-1', display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', background:'#FBF5F5', borderRadius:8, padding:'8px 12px' }}>
+                <span style={{ fontSize:12, color:'#444', flexShrink:0 }}>插班加成（已上超過一半堂數才插班）</span>
+                <input type="number" step="0.01" min={1} max={3} placeholder="1.1" value={editForm.lateJoinSurcharge ?? ''}
+                  onChange={e => setEditForm({...editForm, lateJoinSurcharge: e.target.value})}
+                  style={{ width:80, height:32, borderRadius:6, border:'0.5px solid #E8D5D5', padding:'0 8px', fontSize:13, background:'#fff', outline:'none', color:'#1a1a1a' }}/>
+                <span style={{ fontSize:11, color:'#999', flexBasis:'100%' }}>單堂費用 × 此係數；留空＝預設 1.1、填 1＝不加成。已上堂數超過總堂數一半才適用（剛好一半不加成），折扣從加成後金額計算；無限練習結束日與一般學員相同</span>
+              </div>
+              </>
             )}
             <div style={{ gridColumn:'1/-1' }}>
               <label style={{ fontSize:11, color:'#666', display:'block', marginBottom:8 }}>上課星期（可複選）</label>
