@@ -2382,10 +2382,10 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
               </div>
               <div style={{ gridColumn:'1/-1', display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', background:'#FBF5F5', borderRadius:8, padding:'8px 12px' }}>
                 <span style={{ fontSize:12, color:'#444', flexShrink:0 }}>插班加成（已上超過一半堂數才插班）</span>
-                <input type="number" step="0.01" min={1} max={3} placeholder="1.1" value={courseForm.lateJoinSurcharge ?? ''}
+                <input type="number" step="0.01" min={1} max={3} placeholder="1.05" value={courseForm.lateJoinSurcharge ?? ''}
                   onChange={e => setCourseForm({...courseForm, lateJoinSurcharge: e.target.value})}
                   style={{ width:80, height:32, borderRadius:6, border:'0.5px solid #E8D5D5', padding:'0 8px', fontSize:13, background:'#fff', outline:'none', color:'#1a1a1a' }}/>
-                <span style={{ fontSize:11, color:'#999', flexBasis:'100%' }}>單堂費用 × 此係數；留空＝預設 1.1、填 1＝不加成。已上堂數超過總堂數一半才適用（剛好一半不加成），折扣從加成後金額計算；無限練習結束日與一般學員相同</span>
+                <span style={{ fontSize:11, color:'#999', flexBasis:'100%' }}>單堂費用 × 此係數；留空＝預設 1.05、填 1＝不加成。已上堂數超過總堂數一半才適用（剛好一半不加成），折扣從加成後金額計算；無限練習結束日與一般學員相同</span>
               </div>
               </>
                   )}
@@ -2723,10 +2723,10 @@ const [closureTarget, setClosureTarget] = useState(null); // 休館停課確認 
               </div>
               <div style={{ gridColumn:'1/-1', display:'flex', alignItems:'center', gap:10, flexWrap:'wrap', background:'#FBF5F5', borderRadius:8, padding:'8px 12px' }}>
                 <span style={{ fontSize:12, color:'#444', flexShrink:0 }}>插班加成（已上超過一半堂數才插班）</span>
-                <input type="number" step="0.01" min={1} max={3} placeholder="1.1" value={editForm.lateJoinSurcharge ?? ''}
+                <input type="number" step="0.01" min={1} max={3} placeholder="1.05" value={editForm.lateJoinSurcharge ?? ''}
                   onChange={e => setEditForm({...editForm, lateJoinSurcharge: e.target.value})}
                   style={{ width:80, height:32, borderRadius:6, border:'0.5px solid #E8D5D5', padding:'0 8px', fontSize:13, background:'#fff', outline:'none', color:'#1a1a1a' }}/>
-                <span style={{ fontSize:11, color:'#999', flexBasis:'100%' }}>單堂費用 × 此係數；留空＝預設 1.1、填 1＝不加成。已上堂數超過總堂數一半才適用（剛好一半不加成），折扣從加成後金額計算；無限練習結束日與一般學員相同</span>
+                <span style={{ fontSize:11, color:'#999', flexBasis:'100%' }}>單堂費用 × 此係數；留空＝預設 1.05、填 1＝不加成。已上堂數超過總堂數一半才適用（剛好一半不加成），折扣從加成後金額計算；無限練習結束日與一般學員相同</span>
               </div>
               </>
             )}
